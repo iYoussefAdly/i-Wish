@@ -1,0 +1,11 @@
+com\mycompany\iwishclient\App.class
+com\mycompany\iwishclient\auth\WelcomePanelController.class
+com\mycompany\iwishclient\layout\MainController.class
+com\mycompany\iwishclient\auth\SignInController$Screen.class
+com\mycompany\iwishclient\auth\CreateAccountController.class
+module-info.class
+com\mycompany\iwishclient\layout\ConnectionBannerController.class
+com\mycompany\iwishclient\layout\SidebarController.class
+com\mycompany\iwishclient\auth\SignInController.class
+com\mycompany\iwishclient\auth\CreateAccountController$Screen.class
+com\mycompany\iwishclient\navigation\SceneManager.class
