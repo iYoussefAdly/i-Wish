@@ -11,10 +11,7 @@
       
   <packaging>pom</packaging>
       
-  <modules>
-            
-    <module>../1/iWish-app/client/IWishClient</module>
-          
+  <modules>            
     <module>IWishServer</module>
     <module>Common</module>
     <module>IWishClient</module>
