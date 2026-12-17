@@ -1,5 +1,6 @@
 package com.mycompany.iwishclient.layout;
 
+import com.mycompany.iwishclient.navigation.SceneManager;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -21,14 +22,23 @@ public class MainController {
 
     @FXML
     private void initialize() {
-        sidebarController.setOnNavigate(this::showPlaceholder);
+        sidebarController.setOnNavigate(this::navigate);
         sidebarController.selectMyWishList();
     }
 
-    /**
-     * Replaces whatever is currently shown in the content area.
-     * Feature screens should be loaded through this method later.
-     */
+    private void navigate(String destination) {
+        if("Find friends".equals(destination)) {
+            pageTitle.setText("Find friends");
+            try {
+                loadContent(SceneManager.load("fxml/features/friends/friends.fxml"));  
+            }catch (java.io.IOException ex) {
+                throw new IllegalStateException("annot load Find friends screen", ex);
+            }
+        }else {
+            showPlaceholder(destination);
+        }
+       
+    }
     public void loadContent(Node content) {
         contentHost.getChildren().setAll(content);
     }
