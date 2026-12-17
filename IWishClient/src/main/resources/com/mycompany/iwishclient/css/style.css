@@ -747,3 +747,37 @@
     -fx-background-color: transparent;
     -fx-pref-height: 0;
 }
+
+.page-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.page-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.person-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 12 16;
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+
+.person-name {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-text-fill: #16312c;
+}
+
+.person-sub {
+    -fx-text-fill: #546b65;
+    -fx-font-family: "Rubik";
+    -fx-font-size: 13px;
+}
