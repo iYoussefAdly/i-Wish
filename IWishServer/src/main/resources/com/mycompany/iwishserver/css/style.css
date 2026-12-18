@@ -995,3 +995,74 @@
     -fx-border-color: transparent;
     -fx-text-fill: #5d746d;
 }
+.picture-picker {
+    -fx-background-color: #f2f8f5;
+    -fx-background-radius: 12;
+    -fx-border-color: #7fb8a6;
+    -fx-border-width: 2;
+    -fx-border-radius: 12;
+    -fx-border-style: segments(6, 5);
+    -fx-cursor: hand;
+}
+
+.picture-picker:hover {
+    -fx-background-color: #dcefe6;
+}
+
+
+
+/* ---- activity scroll: thin bar, no arrows ---- */
+.activity-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+    -fx-padding: 0 0 0 4;
+}
+
+.activity-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.activity-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: #d3e1db;
+    -fx-background-radius: 4;
+}
+
+.activity-scroll .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #b8cfc6;
+}
+
+.activity-scroll .scroll-bar .increment-button,
+.activity-scroll .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-pref-width: 0;
+    -fx-max-height: 0;
+    -fx-max-width: 0;
+}
+
+.activity-scroll .scroll-bar .increment-arrow,
+.activity-scroll .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: " ";
+}
+
+.activity-scroll .scroll-bar:horizontal,
+.activity-scroll .corner {
+    -fx-background-color: transparent;
+    -fx-pref-height: 0;
+}
+
+/* ---- header: port field ---- */
+.port-label {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 14px;
+    -fx-text-fill: #546b65;
+}
+
+.text-field.port-field {
+    -fx-pref-height: 40;
+    -fx-min-height: 40;
+    -fx-alignment: center;
+    -fx-padding: 8 10 8 10;
+}

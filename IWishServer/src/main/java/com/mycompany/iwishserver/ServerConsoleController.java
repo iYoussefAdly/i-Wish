@@ -43,7 +43,7 @@ import javafx.scene.shape.Circle;
     @FXML private TextField descriptionField;
     @FXML private TextField categoryField;
     @FXML private TextField priceField;
-    @FXML private TextField imageField;
+    @FXML private StackPane picturePicker;
     @FXML private Button addButton;
 
     private boolean running = false;
@@ -51,6 +51,8 @@ import javafx.scene.shape.Circle;
     @FXML
     private void initialize() {
         problemIcon.getChildren().setAll(Icons.of("alert", 20, "#16312c"));
+        picturePicker.getChildren().setAll(Icons.of("image", 36, "#0e6b57"));
+
         // the Add button depends on these fields, so it is checked again whenever one changes
         nameField.textProperty().addListener((o, a, b) -> refresh());
         categoryField.textProperty().addListener((o, a, b) -> refresh());
@@ -90,7 +92,7 @@ import javafx.scene.shape.Circle;
         descriptionField.clear();
         categoryField.clear();
         priceField.clear();
-        imageField.clear();
+        
     }
 
     // ---- screen state ---------------------------------------------------

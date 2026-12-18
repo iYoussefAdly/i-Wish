@@ -68,10 +68,13 @@
                     <TextField fx:id="priceField" />
                 </VBox>
             </HBox>
-            <VBox spacing="6" styleClass="field">
-                <Label styleClass="field-label" text="Picture address" />
-                <TextField fx:id="imageField" />
-            </VBox>
+           <VBox spacing="6" styleClass="field">
+            <Label styleClass="field-label" text="Picture (optional)" />
+            <HBox alignment="TOP_LEFT" fillHeight="false" spacing="14">
+             <StackPane fx:id="picturePicker" minHeight="94" maxHeight="94" minWidth="140" maxWidth="140" prefHeight="94" prefWidth="140" styleClass="picture-picker" />
+            <Label maxWidth="Infinity" styleClass="muted" text="Click the picture to choose a photo from this computer." wrapText="true" HBox.hgrow="ALWAYS" />
+            </HBox>
+        </VBox>
             <Region VBox.vgrow="ALWAYS" />
             <Button fx:id="addButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#onAdd" styleClass="button-primary" text="Add to catalog" />
         </VBox>
