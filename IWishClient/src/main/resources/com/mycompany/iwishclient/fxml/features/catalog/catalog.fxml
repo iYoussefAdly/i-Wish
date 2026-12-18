@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.feature.catalog.CatalogController" spacing="16" style="-fx-padding: 8 40 24 40;">
+  <HBox alignment="CENTER_LEFT" spacing="12">
+    <Label styleClass="muted" text="The price is fixed when you add a gift." maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+    <Button styleClass="button-secondary" text="Back to my list" onAction="#back"/>
+  </HBox>
+  <HBox spacing="12">
+    <TextField fx:id="searchField" promptText='Try "lamp" or "games"' onAction="#search" HBox.hgrow="ALWAYS"/>
+    <Button styleClass="button-primary" text="Search" onAction="#search"/>
+  </HBox>
+  <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: #eef5f1;">
+    <FlowPane fx:id="cards" hgap="24" vgap="24"/>
+  </ScrollPane>
+</VBox>

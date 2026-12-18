@@ -1,4 +1,4 @@
-package com.mycompany.iwishclient.catalog;
+package com.mycompany.iwishclient.feature.catalog;
 
 import java.util.ArrayList;
 import java.util.Arrays;

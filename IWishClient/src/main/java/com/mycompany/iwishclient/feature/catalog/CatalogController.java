@@ -1,4 +1,4 @@
-package com.mycompany.iwishclient.catalog;
+package com.mycompany.iwishclient.feature.catalog;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;

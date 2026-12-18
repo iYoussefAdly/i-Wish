@@ -1,4 +1,4 @@
-package com.mycompany.iwishclient.wishlist;
+package com.mycompany.iwishclient.feature.wishlist;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -7,9 +7,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
-import com.mycompany.iwishclient.catalog.CatalogItem;
-import com.mycompany.iwishclient.catalog.Store;
-import com.mycompany.iwishclient.catalog.WishCards;
+import com.mycompany.iwishclient.feature.catalog.CatalogItem;
+import com.mycompany.iwishclient.feature.catalog.Store;
+import com.mycompany.iwishclient.feature.catalog.WishCards;
 
 public class MyWishListController {
     @FXML private VBox createPane, listPane;
