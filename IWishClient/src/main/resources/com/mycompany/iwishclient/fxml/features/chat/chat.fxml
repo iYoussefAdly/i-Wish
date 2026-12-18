@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+
+<VBox spacing="20.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.chat.ChatController">
+   <HBox fx:id="tabs" spacing="8" />
+    <HBox spacing="24" VBox.vgrow="ALWAYS">
+        <VBox alignment="TOP_CENTER" spacing="16" HBox.hgrow="ALWAYS">
+            <Button fx:id="olderButton" onAction="#loadOlder" styleClass="button-secondary" text="Show older messages" />
+            <Label fx:id="emptyHint" styleClass="muted-body" />
+            <ScrollPane fx:id="scroll" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
+                <VBox fx:id="messageBox" alignment="BOTTOM_LEFT" spacing="12" />
+            </ScrollPane>
+            <HBox fx:id="composer" alignment="CENTER_LEFT" spacing="12">
+                <TextField fx:id="input" onAction="#send" HBox.hgrow="ALWAYS" />
+                <Button fx:id="sendButton" minWidth="-Infinity" onAction="#send" styleClass="button-primary" text="Send">
+                    <graphic><ImageView fitHeight="18.0" fitWidth="18.0" preserveRatio="true" mouseTransparent="true">
+                        <image>
+                        <Image url="@../../../images/icon-send.png" />
+                        </image>
+                        </ImageView>
+                    </graphic>
+                </Button>
+            </HBox>
+        </VBox>
+        <VBox fx:id="giftPanel" maxWidth="280" minWidth="280" prefWidth="280" spacing="18" styleClass="gift-panel" />
+    </HBox>
+</VBox>
