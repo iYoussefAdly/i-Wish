@@ -659,6 +659,40 @@
     -fx-background-color: #c4e2f5;
 }
 
+/* The picture tile follows the rounded top of the card it sits in. */
+.gift-picture {
+    -fx-background-radius: 15 15 0 0;
+}
+
+/* Scrolls normally, but the bar itself is invisible. */
+.hidden-scroll, .hidden-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+.hidden-scroll .scroll-bar {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-min-width: 0;
+    -fx-max-width: 0;
+    -fx-min-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+.hidden-scroll .scroll-bar .increment-button,
+.hidden-scroll .scroll-bar .decrement-button,
+.hidden-scroll .scroll-bar .increment-arrow,
+.hidden-scroll .scroll-bar .decrement-arrow {
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
 .surface-night {
     -fx-background-color: #232046;
     -fx-background-radius: 16;
@@ -753,17 +787,17 @@
     -fx-background-color: #dcefe6;
 }
 
-/* ===== Friend's wish list ===== */
+.muted-body { 
+    -fx-text-fill: #546b65;
+    -fx-font-family: "Rubik";
+    -fx-font-size: 15px; }
 
-.page-scroll {
-    -fx-background: transparent;
-    -fx-background-color: transparent;
-    -fx-border-width: 0;
-    -fx-padding: 0;
-}
-
+.page-scroll,
 .page-scroll > .viewport {
     -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
 }
 
 .tab-pill,
@@ -775,18 +809,6 @@
     -fx-font-family: "Rubik Medium";
     -fx-font-size: 13px;
     -fx-cursor: hand;
-}
-
-.tab-pill {
-    -fx-background-color: white;
-    -fx-border-color: #d3e1db;
-    -fx-text-fill: #16312c;
-}
-
-.tab-pill-selected {
-    -fx-background-color: #16312c;
-    -fx-border-color: #16312c;
-    -fx-text-fill: white;
 }
 
 .wish-card {
@@ -801,6 +823,16 @@
     -fx-max-width: 280;
 }
 
+.person-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 12 16;
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
 .wish-card-head {
     -fx-background-radius: 16 16 0 0;
     -fx-min-height: 104;
@@ -1079,3 +1111,179 @@
     -fx-font-family: "Rubik Medium";
     -fx-font-size: 13px;
 }
+=======
+.person-name {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-text-fill: #16312c;
+}
+
+.person-sub {
+    -fx-text-fill: #546b65;
+    -fx-font-family: "Rubik";
+    -fx-font-size: 13px;
+}
+
+.notice,
+.notice-unread {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 14;
+    -fx-padding: 14 18 14 18;
+    -fx-alignment: center-left;
+}
+
+.notice-unread {
+    -fx-background-color: #fff2ce;
+    -fx-border-color: #ffc53d;
+}
+
+.notice-icon {
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 22;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+    -fx-alignment: center;
+}
+
+.notice-unread .notice-icon {
+    -fx-background-color: #ffc53d;
+}
+
+.tab,
+.tab-selected {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 19;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 19;
+    -fx-text-fill: #16312c;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-padding: 8 18 8 18;
+}
+
+.tab-selected {
+    -fx-background-color: #16312c;
+    -fx-border-color: #16312c;
+    -fx-text-fill: white;
+}
+
+.bubble {
+    -fx-padding: 10 14 10 14;
+    -fx-background-color: white;
+    -fx-background-radius: 4 16 16 16;
+}
+
+.bubble-author {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+}
+
+.bubble-text {
+    -fx-font-size: 15px;
+}
+
+.bubble-time {
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+}
+
+.bubble-mine {
+    -fx-background-color: #0e6b57;
+    -fx-background-radius: 16 4 16 16;
+}
+
+.bubble-mine .label {
+    -fx-text-fill: white;
+}
+
+.bubble-mine .bubble-author,
+.bubble-mine .bubble-time {
+    -fx-text-fill: #dcefe6;
+}
+
+.night,
+.night .page-scroll {
+    -fx-background-color: #232046;
+}
+
+.night .label {
+    -fx-text-fill: #f4f2ff;
+}
+
+.night .muted-body,
+.night .text-night-muted,
+.night .bubble-author,
+.night .bubble-time {
+    -fx-text-fill: #bdb8e3;
+}
+
+.night .bubble {
+    -fx-background-color: #312d5e;
+}
+
+.night .bubble-mine {
+    -fx-background-color: #47418a;
+}
+
+.night .text-field {
+    -fx-background-color: #312d5e;
+    -fx-border-color: #47418a;
+    -fx-text-fill: #f4f2ff;
+    -fx-prompt-text-fill: #bdb8e3;
+}
+
+.night .text-field:focused {
+    -fx-border-color: #bdb8e3;
+}
+
+.night-lock {
+    -fx-background-color: #312d5e;
+    -fx-background-radius: 22;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+}
+
+.card-roomy {
+    -fx-padding: 36 40 36 40;
+}
+
+.avatar-choice-large {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 44;
+    -fx-background-radius: 44;
+    -fx-border-width: 3;
+    -fx-padding: 4;
+}
+.avatar-choice-large:selected {
+    -fx-border-color: #0e6b57;
+}
+
+.page-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8; 
+}
+.page-scroll .scroll-bar:vertical .track { 
+    -fx-background-color: transparent; 
+}
+.page-scroll .scroll-bar:vertical .thumb { 
+    -fx-background-color: #a9bfb6;
+    -fx-background-radius: 4; }
+.page-scroll .scroll-bar .increment-button,
+.page-scroll .scroll-bar .decrement-button { 
+    -fx-padding: 0; 
+    -fx-pref-height: 0; }
+.page-scroll .scroll-bar .increment-arrow,
+.page-scroll .scroll-bar .decrement-arrow { 
+    -fx-padding: 0; 
+    -fx-shape: ""; }
