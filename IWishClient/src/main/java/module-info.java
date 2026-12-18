@@ -11,6 +11,6 @@ module com.mycompany.iwishclient {
     opens com.mycompany.iwishclient.chat to javafx.fxml;
     opens com.mycompany.iwishclient.feature.wishlist to javafx.fxml;
     opens com.mycompany.iwishclient.feature.catalog to javafx.fxml;
-
+    opens com.mycompany.iwishclient.notification to javafx.fxml;
     exports com.mycompany.iwishclient;
 }

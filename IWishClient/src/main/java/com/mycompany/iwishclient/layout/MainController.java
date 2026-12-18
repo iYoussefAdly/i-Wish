@@ -45,7 +45,12 @@ public class MainController {
     @FXML
     private void openNotifications() {
         sidebarController.clearSelection();
-        showPlaceholder("Notifications");
+        pageTitle.setText("Notifications");
+        try {
+            loadContent(SceneManager.load("fxml/features/notification/notifications.fxml"));     
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not load Notifications screen", ex);
+        }
     }
 
     private void navigate(String destination) {
