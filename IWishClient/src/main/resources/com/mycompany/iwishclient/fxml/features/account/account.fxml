@@ -10,7 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 
 
-<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1">
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.fxml.features.account.AccountController">
    <content>
       <HBox maxHeight="-Infinity" spacing="48.0" styleClass="card, card-roomy">
          <children>
@@ -28,10 +28,6 @@
                </children>
             </VBox>
          </children>
-         <styleClass>
-            <String fx:value="card" />
-            <String fx:value="card-roomy" />
-         </styleClass>
       </HBox>
    </content>
 </ScrollPane>
