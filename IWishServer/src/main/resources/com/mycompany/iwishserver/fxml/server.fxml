@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox styleClass="console-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishserver.ServerConsoleController">
+    <HBox styleClass="console-header">
+        <ImageView fitHeight="30.0" fitWidth="35.0" preserveRatio="true">
+            <image>
+                <Image url="@../images/bow.png" />
+            </image>
+        </ImageView>
+        <Label styleClass="heading" text="i-Wish server" />
+        <HBox fx:id="statusPill" maxHeight="-Infinity" styleClass="status-pill,status-stopped">
+            <StackPane fx:id="statusIcon" />
+            <Label fx:id="statusText" text="Stopped" />
+        </HBox>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="startButton" mnemonicParsing="false" onAction="#onStart" styleClass="button-primary" text="Start" />
+        <Button fx:id="stopButton" mnemonicParsing="false" onAction="#onStop" styleClass="button-danger" text="Stop" />
+    </HBox>
+
+    <HBox fx:id="problemBanner" managed="false" styleClass="problem-banner" visible="false">
+        <StackPane fx:id="problemIcon" />
+        <Label fx:id="problemText" maxWidth="Infinity" styleClass="banner-text" wrapText="true" HBox.hgrow="ALWAYS" />
+    </HBox>
+
+    <HBox spacing="20" VBox.vgrow="ALWAYS">
+        <VBox spacing="20" HBox.hgrow="ALWAYS">
+            <VBox styleClass="panel">
+                <Label styleClass="panel-title" text="Connected now" />
+                <VBox fx:id="clientsBox" spacing="14" />
+                <Label fx:id="noClients" styleClass="muted" text="Nobody is connected. Start the server so friends can sign in." wrapText="true" />
+            </VBox>
+            <VBox minHeight="0" styleClass="panel" VBox.vgrow="ALWAYS">
+                <Label styleClass="panel-title" text="Activity" />
+                <ScrollPane fx:id="activityScroll" fitToWidth="true" minHeight="0" prefHeight="0" styleClass="activity-scroll" VBox.vgrow="ALWAYS">
+                    <VBox fx:id="activityBox" spacing="10" />
+                </ScrollPane>
+            </VBox>
+        </VBox>
+
+        <VBox maxWidth="360" minWidth="360" prefWidth="360" spacing="12" styleClass="panel">
+            <Label styleClass="panel-title" text="Add a gift to the catalog" />
+            <VBox spacing="6" styleClass="field">
+                <Label styleClass="field-label" text="Name" />
+                <TextField fx:id="nameField" />
+            </VBox>
+            <VBox spacing="6" styleClass="field">
+                <Label styleClass="field-label" text="Description" />
+                <TextField fx:id="descriptionField" />
+            </VBox>
+            <HBox spacing="14">
+                <VBox spacing="6" styleClass="field" HBox.hgrow="ALWAYS">
+                    <Label styleClass="field-label" text="Category" />
+                    <TextField fx:id="categoryField" />
+                </VBox>
+                <VBox spacing="6" styleClass="field" HBox.hgrow="ALWAYS">
+                    <Label styleClass="field-label" text="Price in EGP" />
+                    <TextField fx:id="priceField" />
+                </VBox>
+            </HBox>
+            <VBox spacing="6" styleClass="field">
+                <Label styleClass="field-label" text="Picture address" />
+                <TextField fx:id="imageField" />
+            </VBox>
+            <Region VBox.vgrow="ALWAYS" />
+            <Button fx:id="addButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#onAdd" styleClass="button-primary" text="Add to catalog" />
+        </VBox>
+    </HBox>
+</VBox>
