@@ -4,7 +4,8 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
-
+import java.io.IOException;
+import com.mycompany.iwishclient.navigation.SceneManager;
 public class MainController {
 
     @FXML
@@ -21,7 +22,7 @@ public class MainController {
 
     @FXML
     private void initialize() {
-        sidebarController.setOnNavigate(this::showPlaceholder);
+        sidebarController.setOnNavigate(this::navigate);
         sidebarController.selectMyWishList();
     }
 
@@ -47,4 +48,21 @@ public class MainController {
         pageTitle.setText(title);
         loadContent(new StackPane());
     }
+    
+    private void navigate(String destination) {
+    if ("Sara's birthday".equals(destination)) {
+        showFriendWishList();
+    } else {
+        showPlaceholder(destination);
+    }
+}
+
+private void showFriendWishList() {
+    pageTitle.setText("Sara's birthday");
+    try {
+        loadContent(SceneManager.load("fxml/features/friends/friend-wishlist.fxml"));
+    } catch (IOException ex) {
+        throw new IllegalStateException("Could not load friend wish list", ex);
+    }
+}
 }
