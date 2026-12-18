@@ -747,3 +747,125 @@
     -fx-background-color: transparent;
     -fx-pref-height: 0;
 }
+
+.friend-item-selected,
+.friend-item-selected:hover {
+    -fx-background-color: #dcefe6;
+}
+
+/* ===== Friend's wish list ===== */
+
+.page-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.page-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.tab-pill,
+.tab-pill-selected {
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    -fx-padding: 6 16;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+
+.tab-pill {
+    -fx-background-color: white;
+    -fx-border-color: #d3e1db;
+    -fx-text-fill: #16312c;
+}
+
+.tab-pill-selected {
+    -fx-background-color: #16312c;
+    -fx-border-color: #16312c;
+    -fx-text-fill: white;
+}
+
+.wish-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 0;
+    -fx-min-width: 280;
+    -fx-pref-width: 280;
+    -fx-max-width: 280;
+}
+
+.wish-card-head {
+    -fx-background-radius: 16 16 0 0;
+    -fx-min-height: 104;
+    -fx-pref-height: 104;
+    -fx-max-height: 104;
+}
+
+.wish-head-sun {
+    -fx-background-color: #ffe08f;
+}
+
+.wish-head-sky {
+    -fx-background-color: #c4e2f5;
+}
+
+.wish-head-lilac {
+    -fx-background-color: #e3d5f8;
+}
+
+.wish-head-pink {
+    -fx-background-color: #f8cfd8;
+}
+
+.wish-card-body {
+    -fx-padding: 14 14 16 14;
+    -fx-spacing: 7;
+}
+
+.wish-card-icon {
+    -fx-font-size: 34px;
+    -fx-text-fill: #16312c;
+}
+
+.wish-card-title {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 16px;
+    -fx-text-fill: #16312c;
+}
+
+.wish-card-price {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+}
+
+.wish-card-status {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #546b65;
+}
+
+.wish-card-status-done {
+    -fx-text-fill: #d43a33;
+    -fx-font-family: "Rubik Medium";
+}
+.ribbon-bow {
+    -fx-shape: "M13 11L7 22L11 21L13 23.5L15 12L13 11Z M15 11L21 22L17 21L15 23.5L13 12L15 11Z M14 10C10.5 2 1.5 0 1 6.5C0.5 13 9.5 16 14 10Z M14 10C17.5 2 26.5 0 27 6.5C27.5 13 18.5 16 14 10Z M11 9C11 8.17157 11.6716 7.5 12.5 7.5H15.5C16.3284 7.5 17 8.17157 17 9V11.5C17 12.3284 16.3284 13 15.5 13H12.5C11.6716 13 11 12.3284 11 11.5V9Z";
+    -fx-scale-shape: true;
+}
+
+.ribbon-bow-track {
+    -fx-background-color: #d3e1db;
+}
+
+.ribbon-bow-done {
+    -fx-background-color: #d43a33;
+}
+

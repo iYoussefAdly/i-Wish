@@ -19,6 +19,9 @@ public class SidebarController {
     private Button findFriendsButton;
 
     @FXML
+    private Button saraButton;
+
+    @FXML
     private HBox userArea;
 
     private Consumer<String> onNavigate;
@@ -64,6 +67,7 @@ public class SidebarController {
         myWishListButton.getStyleClass().remove("nav-item-selected");
         findFriendsButton.getStyleClass().remove("nav-item-selected");
         userArea.getStyleClass().remove("user-area-selected");
+        saraButton.getStyleClass().remove("friend-item-selected");
     }
 
     private void selectNav(Button button) {
@@ -77,5 +81,14 @@ public class SidebarController {
         if (onNavigate != null) {
             onNavigate.accept(destination);
         }
+    }
+
+    @FXML
+    private void openFriendWishList() {
+        clearSelection();
+        if (!saraButton.getStyleClass().contains("friend-item-selected")) {
+            saraButton.getStyleClass().add("friend-item-selected");
+        }
+        navigate("Sara's birthday");
     }
 }
