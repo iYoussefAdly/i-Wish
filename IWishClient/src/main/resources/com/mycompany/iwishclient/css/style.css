@@ -747,3 +747,49 @@
     -fx-background-color: transparent;
     -fx-pref-height: 0;
 }
+
+
+.muted-body { 
+    -fx-text-fill: #546b65;
+    -fx-font-family: "Rubik";
+    -fx-font-size: 15px; }
+
+.page-scroll,
+.page-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.notice,
+.notice-unread {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 14;
+    -fx-padding: 14 18 14 18;
+    -fx-alignment: center-left;
+}
+
+.notice-unread {
+    -fx-background-color: #fff2ce;
+    -fx-border-color: #ffc53d;
+}
+
+.notice-icon {
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 22;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+    -fx-alignment: center;
+}
+
+.notice-unread .notice-icon {
+    -fx-background-color: #ffc53d;
+}
+
+

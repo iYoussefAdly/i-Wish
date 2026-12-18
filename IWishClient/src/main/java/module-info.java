@@ -1,6 +1,7 @@
 module com.mycompany.iwishclient {
     requires javafx.controls;
     requires javafx.fxml;
+    requires java.base;
 
     opens com.mycompany.iwishclient to javafx.fxml;
     opens com.mycompany.iwishclient.layout to javafx.fxml;
