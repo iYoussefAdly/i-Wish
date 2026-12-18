@@ -1,0 +1,11 @@
+# Maven build files
+target/
+
+# NetBeans
+nbproject/private/
+
+# Compiled Java files
+*.class
+
+# macOS
+.DS_Store
