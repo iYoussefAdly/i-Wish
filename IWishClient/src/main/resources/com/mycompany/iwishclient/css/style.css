@@ -1087,3 +1087,39 @@
     -fx-max-width: 44;
     -fx-max-height: 44;
 }
+
+.card-roomy {
+    -fx-padding: 36 40 36 40;
+}
+
+.avatar-choice-large {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 44;
+    -fx-background-radius: 44;
+    -fx-border-width: 3;
+    -fx-padding: 4;
+}
+.avatar-choice-large:selected {
+    -fx-border-color: #0e6b57;
+}
+
+.page-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8; 
+}
+.page-scroll .scroll-bar:vertical .track { 
+    -fx-background-color: transparent; 
+}
+.page-scroll .scroll-bar:vertical .thumb { 
+    -fx-background-color: #a9bfb6;
+    -fx-background-radius: 4; }
+.page-scroll .scroll-bar .increment-button,
+.page-scroll .scroll-bar .decrement-button { 
+    -fx-padding: 0; 
+    -fx-pref-height: 0; }
+.page-scroll .scroll-bar .increment-arrow,
+.page-scroll .scroll-bar .decrement-arrow { 
+    -fx-padding: 0; 
+    -fx-shape: ""; }
