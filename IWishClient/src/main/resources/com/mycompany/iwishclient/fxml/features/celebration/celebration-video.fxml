@@ -34,7 +34,7 @@
                         </ImageView>
                     </children>
                 </HBox>
-                <Label alignment="CENTER" styleClass="celebration-title" text="Your desk lamp is on its way!" textAlignment="CENTER" wrapText="true" />
+                <Label fx:id="celebrationTitle" alignment="CENTER" styleClass="celebration-title" text="Your desk lamp is on its way!" textAlignment="CENTER" wrapText="true" />
                 <Label alignment="CENTER" styleClass="celebration-subtitle" text="Omar, Mona and Youssef got it for you." textAlignment="CENTER" wrapText="true" />
                 <AnchorPane fx:id="videoContainer" styleClass="celebration-video">
                     <children>

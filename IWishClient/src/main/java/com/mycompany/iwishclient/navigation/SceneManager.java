@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.celebration.CelebrationVideoController;
 
 /**
  * Switches top-level scenes. Sign in and create account are full screens.
@@ -44,7 +45,22 @@ public final class SceneManager {
     }
 
     public static void showCelebrationVideo() throws IOException {
-        switchScene(load("fxml/features/celebration/celebration-video.fxml"));
+        showCelebrationVideo(null);
+    }
+
+    /**
+     * Shows the full screen celebration (no sidebar) once a friend's wish is
+     * fully funded. The wish title is used in the "on its way" heading.
+     */
+    public static void showCelebrationVideo(String wishTitle) throws IOException {
+        URL url = App.class.getResource("fxml/features/celebration/celebration-video.fxml");
+        if (url == null) {
+            throw new IOException("FXML resource not found: fxml/features/celebration/celebration-video.fxml");
+        }
+        FXMLLoader loader = new FXMLLoader(url);
+        Parent root = loader.load();
+        loader.<CelebrationVideoController>getController().setWishTitle(wishTitle);
+        switchScene(root);
     }
 
     public static void switchScene(Parent root) {

@@ -1,8 +1,10 @@
 package com.mycompany.iwishclient.celebration;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Label;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -72,6 +74,9 @@ public class CelebrationVideoController {
     private StackPane rootPane;
 
     @FXML
+    private Label celebrationTitle;
+
+    @FXML
     private AnchorPane confettiLayer;
 
     @FXML
@@ -90,6 +95,14 @@ public class CelebrationVideoController {
         videoContainer.setClip(videoClip);
 
         populateConfetti();
+    }
+
+    /** Sets the wish name shown in "Your <wish> is on its way!". */
+    public void setWishTitle(String wishTitle) {
+        if (wishTitle == null || wishTitle.isBlank()) {
+            return;
+        }
+        celebrationTitle.setText("Your " + wishTitle.toLowerCase(Locale.US) + " is on its way!");
     }
 
     @FXML
