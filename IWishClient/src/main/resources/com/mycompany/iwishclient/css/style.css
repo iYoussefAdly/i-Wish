@@ -753,8 +753,6 @@
     -fx-background-color: #dcefe6;
 }
 
-/* ===== Friend's wish list ===== */
-
 .page-scroll {
     -fx-background: transparent;
     -fx-background-color: transparent;
@@ -801,6 +799,16 @@
     -fx-max-width: 280;
 }
 
+.person-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 12 16;
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
 .wish-card-head {
     -fx-background-radius: 16 16 0 0;
     -fx-min-height: 104;
@@ -948,4 +956,16 @@
     -fx-font-family: "Rubik";
     -fx-font-size: 12.5px;
     -fx-text-fill: #546b65;
+}
+
+.person-name {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-text-fill: #16312c;
+}
+
+.person-sub {
+    -fx-text-fill: #546b65;
+    -fx-font-family: "Rubik";
+    -fx-font-size: 13px;
 }

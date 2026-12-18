@@ -1,5 +1,6 @@
 package com.mycompany.iwishclient.layout;
 
+import com.mycompany.iwishclient.navigation.SceneManager;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -26,10 +27,21 @@ public class MainController {
         sidebarController.selectMyWishList();
     }
 
-    /**
-     * Replaces whatever is currently shown in the content area.
-     * Feature screens should be loaded through this method later.
-     */
+    private void navigate(String destination) {
+        if("Find friends".equals(destination)) {
+            pageTitle.setText("Find friends");
+            try {
+                loadContent(SceneManager.load("fxml/features/friends/friends.fxml"));  
+            }catch (java.io.IOException ex) {
+                throw new IllegalStateException("annot load Find friends screen", ex);
+            }
+        } else if ("Sara's birthday".equals(destination)) {
+            showFriendWishList();
+        } else {
+            showPlaceholder(destination);
+        }
+    }
+    
     public void loadContent(Node content) {
         contentHost.getChildren().setAll(content);
     }
@@ -49,13 +61,6 @@ public class MainController {
         loadContent(new StackPane());
     }
     
-    private void navigate(String destination) {
-    if ("Sara's birthday".equals(destination)) {
-        showFriendWishList();
-    } else {
-        showPlaceholder(destination);
-    }
-}
 
 private void showFriendWishList() {
     pageTitle.setText("Sara's birthday");
