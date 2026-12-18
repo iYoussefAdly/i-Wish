@@ -3,6 +3,7 @@ package com.mycompany.iwishclient.layout;
 import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.feature.catalog.CatalogController;
 import com.mycompany.iwishclient.feature.wishlist.MyWishListController;
+import com.mycompany.iwishclient.friend.FriendWishListController;
 import com.mycompany.iwishclient.navigation.SceneManager;
 import java.io.IOException;
 import javafx.fxml.FXML;
@@ -72,10 +73,15 @@ public class MainController {
 
     private void showFriendWishList() {
         pageTitle.setText("Sara's birthday");
+        FXMLLoader loader = load("friends", "friend-wishlist");
+        loader.<FriendWishListController>getController().setOnWishCompleted(this::showGiftReceived);
+    }
+
+    private void showGiftReceived(String wishTitle) {
         try {
-            loadContent(SceneManager.load("fxml/features/friends/friend-wishlist.fxml"));
+            SceneManager.showGiftReceived(wishTitle);
         } catch (IOException ex) {
-            throw new IllegalStateException("Could not load friend wish list", ex);
+            throw new IllegalStateException("Could not load the gift received screen", ex);
         }
     }
 

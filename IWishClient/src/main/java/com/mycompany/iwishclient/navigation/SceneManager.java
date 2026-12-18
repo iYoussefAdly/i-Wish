@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.gift.GiftReceivedController;
 
 /**
  * Switches top-level scenes. Sign in and create account are full screens.
@@ -41,6 +42,21 @@ public final class SceneManager {
 
     public static void showMain() throws IOException {
         switchScene(load("fxml/layout/main.fxml"));
+    }
+
+    /**
+     * Shows the full screen celebration (no sidebar) after a friend's wish is
+     * fully funded.
+     */
+    public static void showGiftReceived(String wishTitle) throws IOException {
+        URL url = App.class.getResource("fxml/features/gift/gift-received.fxml");
+        if (url == null) {
+            throw new IOException("FXML resource not found: fxml/features/gift/gift-received.fxml");
+        }
+        FXMLLoader loader = new FXMLLoader(url);
+        Parent root = loader.load();
+        loader.<GiftReceivedController>getController().setWishTitle(wishTitle);
+        switchScene(root);
     }
 
     public static void switchScene(Parent root) {

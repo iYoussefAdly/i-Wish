@@ -1157,3 +1157,77 @@
 .page-scroll .scroll-bar .decrement-arrow { 
     -fx-padding: 0; 
     -fx-shape: ""; }
+/* ===== Gift received (celebration) ===== */
+
+.gift-page {
+    -fx-background-color: #fbe7a8;
+}
+
+.gift-heading {
+    -fx-font-family: "Baloo Bhaijaan 2 ExtraBold";
+    -fx-font-size: 30px;
+    -fx-text-fill: #16312c;
+    -fx-text-alignment: center;
+}
+
+.gift-subheading {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 15px;
+    -fx-text-fill: #546b65;
+}
+
+.gift-video-panel {
+    -fx-background-color: #0e6b57;
+    -fx-background-radius: 18;
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.18), 24, 0, 0, 10);
+}
+
+.gift-play-button {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 30;
+    -fx-min-width: 58;
+    -fx-min-height: 58;
+    -fx-max-width: 58;
+    -fx-max-height: 58;
+    -fx-font-size: 18px;
+    -fx-text-fill: #0e6b57;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.gift-play-button:hover {
+    -fx-background-color: #eef5f1;
+}
+
+.gift-video-duration {
+    -fx-background-color: rgba(22, 49, 44, 0.55);
+    -fx-background-radius: 8;
+    -fx-text-fill: white;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 12px;
+    -fx-padding: 2 9;
+}
+
+.gift-back-button {
+    -fx-pref-height: 40;
+    -fx-min-height: 40;
+    -fx-padding: 8 22;
+    -fx-font-size: 14px;
+}
+
+.gift-video-dialog {
+    -fx-spacing: 12;
+}
+
+.gift-video-title {
+    -fx-font-family: "Baloo Bhaijaan 2 SemiBold";
+    -fx-font-size: 20px;
+    -fx-text-fill: #16312c;
+}
+
+.gift-video-message {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 14px;
+    -fx-text-fill: #546b65;
+}
