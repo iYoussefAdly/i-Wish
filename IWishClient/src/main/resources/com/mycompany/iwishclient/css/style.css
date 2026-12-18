@@ -747,3 +747,101 @@
     -fx-background-color: transparent;
     -fx-pref-height: 0;
 }
+
+.tab,
+.tab-selected {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 19;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 19;
+    -fx-text-fill: #16312c;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-padding: 8 18 8 18;
+}
+
+.tab-selected {
+    -fx-background-color: #16312c;
+    -fx-border-color: #16312c;
+    -fx-text-fill: white;
+}
+
+.bubble {
+    -fx-padding: 10 14 10 14;
+    -fx-background-color: white;
+    -fx-background-radius: 4 16 16 16;
+}
+
+.bubble-author {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+}
+
+.bubble-text {
+    -fx-font-size: 15px;
+}
+
+.bubble-time {
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+}
+
+.bubble-mine {
+    -fx-background-color: #0e6b57;
+    -fx-background-radius: 16 4 16 16;
+}
+
+.bubble-mine .label {
+    -fx-text-fill: white;
+}
+
+.bubble-mine .bubble-author,
+.bubble-mine .bubble-time {
+    -fx-text-fill: #dcefe6;
+}
+
+.night,
+.night .page-scroll {
+    -fx-background-color: #232046;
+}
+
+.night .label {
+    -fx-text-fill: #f4f2ff;
+}
+
+.night .muted-body,
+.night .text-night-muted,
+.night .bubble-author,
+.night .bubble-time {
+    -fx-text-fill: #bdb8e3;
+}
+
+.night .bubble {
+    -fx-background-color: #312d5e;
+}
+
+.night .bubble-mine {
+    -fx-background-color: #47418a;
+}
+
+.night .text-field {
+    -fx-background-color: #312d5e;
+    -fx-border-color: #47418a;
+    -fx-text-fill: #f4f2ff;
+    -fx-prompt-text-fill: #bdb8e3;
+}
+
+.night .text-field:focused {
+    -fx-border-color: #bdb8e3;
+}
+
+.night-lock {
+    -fx-background-color: #312d5e;
+    -fx-background-radius: 22;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+}
