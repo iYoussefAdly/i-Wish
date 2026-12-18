@@ -9,7 +9,7 @@
       <Label fx:id="emptyHint" styleClass="muted-body" text="Nothing yet. Friend requests and gifts will show up here." />
       <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
          <content>
-            <VBox fx:id="list" prefWidth="100.0" />
+            <VBox fx:id="list" spacing="12"/>
          </content>
       </ScrollPane>
    </children>

@@ -1,5 +1,7 @@
 package com.mycompany.iwishclient.layout;
 
+import com.mycompany.iwishclient.navigation.SceneManager;
+import java.io.IOException;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -40,7 +42,12 @@ public class MainController {
     @FXML
     private void openNotifications() {
         sidebarController.clearSelection();
-        showPlaceholder("Notifications");
+        pageTitle.setText("Notifications");
+        try {
+            loadContent(SceneManager.load("fxml/features/notification/notifications.fxml"));     
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not load Notifications screen", ex);
+        }
     }
 
     private void showPlaceholder(String title) {
