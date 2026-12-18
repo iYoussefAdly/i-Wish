@@ -982,6 +982,136 @@
     -fx-text-fill: #546b65;
 }
 
+/* ===== Celebration video ===== */
+
+.celebration-screen {
+    -fx-background-color: #fff2ce;
+}
+
+.celebration-confetti {
+    -fx-background-radius: 2;
+}
+
+.confetti-ribbon {
+    -fx-background-color: #d43a33;
+}
+
+.confetti-sun {
+    -fx-background-color: #ffc53d;
+}
+
+.confetti-primary {
+    -fx-background-color: #0e6b57;
+}
+
+.confetti-lilac {
+    -fx-background-color: #dcd1f6;
+}
+
+.confetti-pink {
+    -fx-background-color: #f8cfd8;
+}
+
+.confetti-sky {
+    -fx-background-color: #c4e2f5;
+}
+
+.celebration-title {
+    -fx-font-family: "Baloo Bhaijaan 2 ExtraBold";
+    -fx-font-size: 44px;
+    -fx-text-fill: #16312c;
+    -fx-text-alignment: center;
+}
+
+.celebration-subtitle {
+    -fx-font-family: "Baloo Bhaijaan 2 SemiBold";
+    -fx-font-size: 21px;
+    -fx-text-fill: #546b65;
+    -fx-text-alignment: center;
+}
+
+.celebration-video {
+    -fx-background-color: #0e6b57;
+    -fx-background-radius: 20;
+    -fx-min-width: 640;
+    -fx-pref-width: 640;
+    -fx-max-width: 640;
+    -fx-min-height: 360;
+    -fx-pref-height: 360;
+    -fx-max-height: 360;
+}
+
+.celebration-gift-box {
+    -fx-background-color: #ffc53d;
+    -fx-background-radius: 12;
+    -fx-min-width: 210;
+    -fx-pref-width: 210;
+    -fx-max-width: 210;
+    -fx-min-height: 190;
+    -fx-pref-height: 190;
+    -fx-max-height: 190;
+}
+
+.celebration-gift-ribbon {
+    -fx-background-color: #d43a33;
+    -fx-min-width: 32;
+    -fx-pref-width: 32;
+    -fx-max-width: 32;
+    -fx-min-height: 190;
+    -fx-pref-height: 190;
+    -fx-max-height: 190;
+}
+
+.celebration-gift-lid {
+    -fx-background-color: #ffe08f;
+    -fx-background-radius: 10;
+    -fx-min-width: 240;
+    -fx-pref-width: 240;
+    -fx-max-width: 240;
+    -fx-min-height: 50;
+    -fx-pref-height: 50;
+    -fx-max-height: 50;
+}
+
+.celebration-gift-lid-ribbon {
+    -fx-background-color: #d43a33;
+    -fx-min-width: 32;
+    -fx-pref-width: 32;
+    -fx-max-width: 32;
+    -fx-min-height: 50;
+    -fx-pref-height: 50;
+    -fx-max-height: 50;
+}
+
+.celebration-play-button {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 38;
+    -fx-border-width: 0;
+    -fx-min-width: 76;
+    -fx-pref-width: 76;
+    -fx-max-width: 76;
+    -fx-min-height: 76;
+    -fx-pref-height: 76;
+    -fx-max-height: 76;
+    -fx-padding: 0;
+    -fx-content-display: graphic-only;
+    -fx-cursor: hand;
+}
+
+.celebration-play-button:hover {
+    -fx-background-color: #eef5f1;
+}
+
+.celebration-video-time {
+    -fx-background-color: #16312c;
+    -fx-background-radius: 12;
+    -fx-padding: 4 10 4 10;
+    -fx-text-fill: white;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 13px;
+}
+=======
 .person-name {
     -fx-font-family: "Rubik Medium";
     -fx-font-size: 15px;
