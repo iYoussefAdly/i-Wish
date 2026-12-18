@@ -3,6 +3,7 @@ package com.mycompany.iwishclient.friend;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -100,6 +101,13 @@ public class FriendWishListController {
 
     private final List<Wish> wishes = new ArrayList<>();
     private Wish activeWish;
+
+    /** Called with the wish title when a contribution completes the wish. */
+    private Consumer<String> onWishCompleted;
+
+    public void setOnWishCompleted(Consumer<String> onWishCompleted) {
+        this.onWishCompleted = onWishCompleted;
+    }
 
     private static final class Wish {
         final String title;
@@ -214,9 +222,17 @@ public class FriendWishListController {
             return;
         }
         // TODO(net): send the contribution to the server and update from the response.
-        activeWish.paid += (int) amount;
-        updateWishCard(activeWish);
+        Wish wish = activeWish;
+        wish.paid += (int) amount;
+        updateWishCard(wish);
+
+        boolean completed = wish.isComplete();
+        String title = wish.title;
         closeChipDialog();
+
+        if (completed && onWishCompleted != null) {
+            onWishCompleted.accept(title);
+        }
     }
 
     /* ---- Internal logic ---- */
