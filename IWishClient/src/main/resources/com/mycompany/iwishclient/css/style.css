@@ -659,6 +659,40 @@
     -fx-background-color: #c4e2f5;
 }
 
+/* The picture tile follows the rounded top of the card it sits in. */
+.gift-picture {
+    -fx-background-radius: 15 15 0 0;
+}
+
+/* Scrolls normally, but the bar itself is invisible. */
+.hidden-scroll, .hidden-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+.hidden-scroll .scroll-bar {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-min-width: 0;
+    -fx-max-width: 0;
+    -fx-min-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+.hidden-scroll .scroll-bar .increment-button,
+.hidden-scroll .scroll-bar .decrement-button,
+.hidden-scroll .scroll-bar .increment-arrow,
+.hidden-scroll .scroll-bar .decrement-arrow {
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
 .surface-night {
     -fx-background-color: #232046;
     -fx-background-radius: 16;
