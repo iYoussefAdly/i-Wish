@@ -7,7 +7,7 @@ module com.mycompany.iwishclient {
     opens com.mycompany.iwishclient.layout to javafx.fxml;
     opens com.mycompany.iwishclient.auth to javafx.fxml;
     opens com.mycompany.iwishclient.friend to javafx.fxml;
-
+    opens com.mycompany.iwishclient.chat to javafx.fxml;
+    
     exports com.mycompany.iwishclient;
-    opens com.mycompany.iwishclient.friend to javafx.fxml;
 }
