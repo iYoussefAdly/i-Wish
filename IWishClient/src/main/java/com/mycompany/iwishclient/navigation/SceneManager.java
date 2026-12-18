@@ -43,6 +43,10 @@ public final class SceneManager {
         switchScene(load("fxml/layout/main.fxml"));
     }
 
+    public static void showCelebrationVideo() throws IOException {
+        switchScene(load("fxml/features/celebration/celebration-video.fxml"));
+    }
+
     public static void switchScene(Parent root) {
         if (stage == null) {
             throw new IllegalStateException("SceneManager.init must be called before switching scenes.");
