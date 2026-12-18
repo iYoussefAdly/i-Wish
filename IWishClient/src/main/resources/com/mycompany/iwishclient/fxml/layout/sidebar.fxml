@@ -43,7 +43,21 @@
     <VBox styleClass="sidebar-section">
         <Label styleClass="section-label" text="Friends" />
         <VBox fx:id="friendsList">
-            <Label maxWidth="212.0" styleClass="empty-hint" text="No friends yet. Find someone to share your wishes with." wrapText="true" />
+            <Button fx:id="saraButton"
+        alignment="CENTER_LEFT"
+        maxWidth="Infinity"
+        mnemonicParsing="false"
+        onAction="#openFriendWishList"
+        styleClass="friend-item"
+        text="Sara">
+    <graphic>
+        <ImageView fitHeight="28.0" fitWidth="28.0" mouseTransparent="true" preserveRatio="true">
+            <image>
+                <Image url="@../../images/avatars/avatar-cat.png" />
+            </image>
+        </ImageView>
+    </graphic>
+</Button>
         </VBox>
     </VBox>
 
