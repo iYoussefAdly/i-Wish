@@ -6,14 +6,16 @@
 <StackPane xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="com.mycompany.iwishclient.feature.wishlist.MyWishListController"
            style="-fx-padding: 8 40 24 40;">  <VBox fx:id="createPane" alignment="CENTER" spacing="14" maxWidth="480" maxHeight="-Infinity" styleClass="card">
-    <ImageView fitWidth="110" preserveRatio="true">
-      <image><Image url="@../../../images/wrapped-gift.png" /></image>
-    </ImageView>
-    <Label styleClass="heading" text="What are you wishing for?"/>
-    <Label styleClass="muted" text="Give your list a name, then pick gifts from the catalog."/>
-    <TextField fx:id="titleField" promptText="List name" onAction="#save"/>
-    <Button fx:id="saveButton" styleClass="button-primary" maxWidth="Infinity" onAction="#save"/>
-  </VBox>
+  <ImageView fitWidth="110" preserveRatio="true">
+    <image><Image url="@../../../images/wrapped-gift.png" /></image>
+  </ImageView>
+  <Label styleClass="heading" text="What are you wishing for?"/>
+  <Label styleClass="muted" text="Give your list a name, then pick gifts from the catalog."/>
+  <TextField fx:id="titleField" promptText="List name" onAction="#save"/>
+  <Label fx:id="errorLabel" visible="false" managed="false"
+         style="-fx-text-fill: #d32f2f;"/>
+  <Button fx:id="saveButton" styleClass="button-primary" maxWidth="Infinity" onAction="#save"/>
+</VBox>
   <VBox fx:id="listPane" spacing="20">
     <HBox alignment="CENTER_LEFT" spacing="12">
       <VBox HBox.hgrow="ALWAYS">

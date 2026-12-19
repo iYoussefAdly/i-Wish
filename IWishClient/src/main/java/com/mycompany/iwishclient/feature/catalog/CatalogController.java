@@ -1,4 +1,7 @@
 package com.mycompany.iwishclient.feature.catalog;
+import com.mycompany.common.model.CatalogItemDto;
+import com.mycompany.common.model.CatalogStore;
+import com.mycompany.iwishclient.feature.wishlist.MyWishListController;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -20,15 +23,15 @@ public class CatalogController {
     @FXML private void search() {
         String text = searchField.getText().trim().toLowerCase();
         cards.getChildren().clear();
-        for (CatalogItem item : Store.CATALOG) {
-            if (!(item.name + " " + item.category).toLowerCase().contains(text)) continue;
+        for (CatalogItemDto item : CatalogStore.giftItems) {
+            if (!(item.name() + " " + item.category()).toLowerCase().contains(text)) continue;
             Button add = new Button();
             add.getStyleClass().add("button-primary");
-            boolean added = Store.MINE.contains(item);
+            boolean added = MyWishListController.MINE.contains(item);
             add.setText(added ? "On your list" : "Add to my list");
             add.setDisable(added);
             add.setOnAction(e -> {
-                Store.MINE.add(item); // TODO: WISH_ITEM_ADD
+                MyWishListController.MINE.add(item); // TODO: WISH_ITEM_ADD
                 search();
             });
             cards.getChildren().add(WishCards.card(item, add));
