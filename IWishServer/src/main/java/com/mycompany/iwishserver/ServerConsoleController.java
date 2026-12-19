@@ -1,8 +1,10 @@
 package com.mycompany.iwishserver;
 
+import java.io.IOException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -20,7 +22,7 @@ import javafx.scene.shape.Circle;
 
  public class ServerConsoleController {
 
-    private static final int PORT = 5555;
+    private static final int PORT = TcpServer.PORT;
     private static final DateTimeFormatter SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter MINUTES = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -47,6 +49,7 @@ import javafx.scene.shape.Circle;
     @FXML private Button addButton;
 
     private boolean running = false;
+    private TcpServer tcpServer;
 
     @FXML
     private void initialize() {
@@ -60,28 +63,45 @@ import javafx.scene.shape.Circle;
         refresh();
     }
 
-    /** Called when the window closes. Step 2 will close the port here. */
+    /** Called when the window closes. Stops the TCP server and closes the port. */
     public void shutdown() {
+        if (tcpServer != null) {
+            tcpServer.stop();
+        }
+        running = false;
     }
 
     // ---- buttons --------------------------------------------------------
 
     @FXML
     private void onStart() {
-        running = true;
-        addActivity("Server started on port " + PORT, false);
-        // sample clients, only so you can see the design; step 2 removes them
-        addClient("Sara", "192.168.1.31");
-        addClient("Omar", "192.168.1.32");
-        addClient("Mona", "192.168.1.33");
+        if (running) {
+            return;
+        }
+        problemBanner.setVisible(false);
+        problemBanner.setManaged(false);
+
+        tcpServer = new TcpServer(PORT, message -> Platform.runLater(() -> addActivity(message, false)));
+        try {
+            tcpServer.start();
+            running = true;
+        } catch (IOException e) {
+            running = false;
+            problemText.setText("Could not start server on port " + PORT + ": " + e.getMessage());
+            problemBanner.setVisible(true);
+            problemBanner.setManaged(true);
+            addActivity("Failed to start server on port " + PORT + ": " + e.getMessage(), true);
+        }
         refresh();
     }
 
     @FXML
     private void onStop() {
+        if (tcpServer != null) {
+            tcpServer.stop();
+        }
         running = false;
         clientsBox.getChildren().clear();
-        addActivity("Server stopped", false);
         refresh();
     }
 
