@@ -14,15 +14,20 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        scene = new Scene(loadFXML("server"), 1100, 760);
+        FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource("/com/mycompany/iwishserver/fxml/server.fxml"));
+        Parent root = fxmlLoader.load();
+        ServerConsoleController controller = fxmlLoader.getController();
+
+        scene = new Scene(root, 1100, 760);
         stage.setScene(scene);
-           scene.getStylesheets().add(
-    App.class.getResource(
-        "/com/mycompany/iwishserver/css/style.css"
-    ).toExternalForm()
-);
+        scene.getStylesheets().add(
+                App.class.getResource(
+                        "/com/mycompany/iwishserver/css/style.css"
+                ).toExternalForm()
+        );
+        stage.setOnCloseRequest(event -> controller.shutdown());
         stage.show();
-        
+
     }
     
  
