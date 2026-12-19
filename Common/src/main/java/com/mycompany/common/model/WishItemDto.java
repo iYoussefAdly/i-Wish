@@ -1,14 +1,24 @@
 package com.mycompany.common.model;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
-/**
- *
- * @author MARINA
- */
-public class WishItemDto {
-    
+public record WishItemDto(
+        long wishItemId,
+        long wishListId,
+        long itemId,
+        BigDecimal targetPrice,
+        String status,          // ACTIVE / COMPLETED / CANCELLED
+        LocalDateTime addedAt,
+        LocalDateTime completedAt,
+        BigDecimal raised,
+        BigDecimal remaining
+) {
+
+    public WishItemDto(long wishItemId, long wishListId, long itemId,
+                       BigDecimal targetPrice, String status,
+                       LocalDateTime addedAt, LocalDateTime completedAt) {
+        this(wishItemId, wishListId, itemId, targetPrice, status,
+             addedAt, completedAt, BigDecimal.ZERO, targetPrice);
+    }
 }
