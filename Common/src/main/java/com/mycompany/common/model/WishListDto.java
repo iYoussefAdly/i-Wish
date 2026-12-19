@@ -1,13 +1,11 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.common.model;
 
-/**
- *
- * @author MARINA
- */
-public class WishListDto {
-    
-}
+import java.time.LocalDateTime;
+
+public record WishListDto(
+        long wishListId,
+        long ownerId,
+        String title,
+        boolean active,
+        LocalDateTime createdAt
+) {}
