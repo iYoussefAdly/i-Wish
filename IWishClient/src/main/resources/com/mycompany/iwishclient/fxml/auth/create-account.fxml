@@ -34,22 +34,22 @@
                                         <VBox styleClass="field">
                         <Label styleClass="field-label" text="Display name" />
                         <TextField fx:id="displayNameField" promptText="e.g. Omar Hassan" />
-                        <Label fx:id="displayNameError" managed="false" styleClass="field-help field-help-error" visible="false" wrapText="true" />
+                        <Label fx:id="displayNameError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox styleClass="field">
                         <Label styleClass="field-label" text="Email" />
                         <TextField fx:id="emailField" promptText="name@example.com" />
-                        <Label fx:id="emailError" managed="false" styleClass="field-help field-help-error" visible="false" wrapText="true" />
+                        <Label fx:id="emailError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox styleClass="field">
                         <Label styleClass="field-label" text="Password" />
                         <PasswordField fx:id="passwordField" promptText="At least 8 characters" />
-                        <Label fx:id="passwordError" managed="false" styleClass="field-help field-help-error" visible="false" wrapText="true" />
+                        <Label fx:id="passwordError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox styleClass="field">
                         <Label styleClass="field-label" text="Birthdate (optional)" />
                         <TextField fx:id="birthdateField" promptText="DD / MM / YYYY" />
-                        <Label fx:id="birthdateError" managed="false" styleClass="field-help field-help-error" visible="false" wrapText="true" />
+                        <Label fx:id="birthdateError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox spacing="8.0">
                         <HBox alignment="CENTER_LEFT">
