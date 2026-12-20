@@ -4,15 +4,18 @@
  */
 package com.mycompany.iwishserver.notification;
 
+import com.mycompany.iwishserver.RequestHandler;
+
 /**
  *
  * @author ranamustafa
  */
-public class NotificationHandler {
+public class NotificationHandler implements RequestHandler {
     public final NotificationService service = new NotificationService();
     
-    public boolean support(String action) {
-        switch(action){
+    @Override
+    public boolean supports(String action) {
+         switch(action){
             case NotificationActions.NOTIFICATION_LIST:
             case NotificationActions.NOTIFICATION_MARK_READ:
             case NotificationActions.NOTIFICATION_UNREAD_COUNT:
@@ -22,6 +25,7 @@ public class NotificationHandler {
         }
     }
     
+    @Override
     public String handle(long userId, String action, String payload) {
         switch(action){
             case NotificationActions.NOTIFICATION_LIST:
@@ -36,6 +40,6 @@ public class NotificationHandler {
                 return "UNKNOWN_ACTION:" + action;
         }
     }
-    
-    
+
+       
 }
