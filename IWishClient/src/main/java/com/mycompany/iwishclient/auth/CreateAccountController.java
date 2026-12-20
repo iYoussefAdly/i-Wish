@@ -108,7 +108,8 @@ public class CreateAccountController {
 
     @FXML
     private StackPane lionCheck;
-
+    
+    private final AuthService authService = new AuthService();
     @FXML
     private void initialize() {
         welcomeController.setSlogan("Let friends\nsurprise you");
@@ -135,6 +136,20 @@ public class CreateAccountController {
     @FXML
     private void createAccount() {
         if (!validateForm()) {
+            return;
+        }
+        String birthdateText = birthdateField.getText().trim();
+        LocalDate birthdate = birthdateText.isEmpty() ? null : parseBirthdate(birthdateText);
+
+        String response = authService.register(
+                displayNameField.getText().trim(),
+                emailField.getText().trim(),
+                passwordField.getText(),
+                birthdate,
+                selectedAvatarName()
+        );
+        if (!"OK".equals(response)) {
+            showFieldError(emailField, emailError, response);
             return;
         }
         open(SceneManager::showMain);
