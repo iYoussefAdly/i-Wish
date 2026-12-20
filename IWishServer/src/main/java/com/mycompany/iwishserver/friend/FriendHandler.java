@@ -39,7 +39,7 @@ public class FriendHandler implements RequestHandler {
                 service.sendRequest(0L, 0L);
                 return "OK";
             case FriendActions.FRIEND_REQUEST_RESPOND:
-                service.respondToRequest(0L, 0L, true);
+                service.respondToRequest(0L, userId, true);
                 return "OK";
             case FriendActions.FRIEND_REMOVE:
                 service.removeFriend(0L, 0L);

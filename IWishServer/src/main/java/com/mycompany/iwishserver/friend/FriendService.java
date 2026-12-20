@@ -24,7 +24,7 @@ public class FriendService {
     
     }
     
-    public void repondToRequest(long requesterId, long userId, boolean accept) {
+    public void respondToRequest(long requesterId, long userId, boolean accept) {
         if(accept) {
         
         }else{
