@@ -13,24 +13,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-/**
- * Friend's wish list screen.
- *
- * <p>Data is static sample data matching the Figma design for now; later the
- * cards will be filled from the server (WISHLIST_GET_FRIEND) and contributions
- * will be sent through the protocol layer.</p>
- */
+
 public class FriendWishListController {
 
-    /** Width available for a card progress bar (280px card - 2x14px padding). */
     private static final double CARD_BAR_WIDTH = 252.0;
 
-    /** Width available for the dialog progress bar (480px dialog - padding). */
     private static final double DIALOG_BAR_WIDTH = 430.0;
 
     private static final String FRIEND_NAME = "Sara";
 
-    /* ---- Wish cards ---- */
+ 
 
     @FXML
     private HBox fillDeskLamp;
@@ -102,7 +94,7 @@ public class FriendWishListController {
     private final List<Wish> wishes = new ArrayList<>();
     private Wish activeWish;
 
-    /** Called with the wish title when a contribution completes the wish. */
+    
     private Consumer<String> onWishCompleted;
 
     public void setOnWishCompleted(Consumer<String> onWishCompleted) {
@@ -157,7 +149,7 @@ public class FriendWishListController {
             updateWishCard(wish);
         }
 
-        // Only digits are allowed in the amount field.
+        
         chipAmountField.textProperty().addListener((obs, oldValue, newValue) -> {
             if (newValue != null && !newValue.matches("\\d*")) {
                 chipAmountField.setText(oldValue == null ? "" : oldValue);
@@ -168,7 +160,7 @@ public class FriendWishListController {
 
     }
 
-    /* ---- Card "Chip in" buttons ---- */
+    
 
     @FXML
     private void openDeskLampChipIn() {
@@ -185,7 +177,7 @@ public class FriendWishListController {
         openChipIn(wishes.get(2));
     }
 
-    /* ---- Dialog actions ---- */
+
 
     @FXML
     private void setAmount50() {
@@ -221,7 +213,7 @@ public class FriendWishListController {
         if (amount <= 0 || amount > remaining) {
             return;
         }
-        // TODO(net): send the contribution to the server and update from the response.
+        
         Wish wish = activeWish;
         wish.paid += (int) amount;
         updateWishCard(wish);
@@ -235,7 +227,7 @@ public class FriendWishListController {
         }
     }
 
-    /* ---- Internal logic ---- */
+   
 
     private void openChipIn(Wish wish) {
         activeWish = wish;

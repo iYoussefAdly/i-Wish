@@ -11,10 +11,7 @@ import javafx.stage.Stage;
 import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.celebration.CelebrationVideoController;
 
-/**
- * Switches top-level scenes. Sign in and create account are full screens.
- * Gift received will later be another full screen with no sidebar.
- */
+
 public final class SceneManager {
 
     public static final double DEFAULT_WIDTH = 1280;
@@ -48,10 +45,7 @@ public final class SceneManager {
         showCelebrationVideo(null);
     }
 
-    /**
-     * Shows the full screen celebration (no sidebar) once a friend's wish is
-     * fully funded. The wish title is used in the "on its way" heading.
-     */
+  
     public static void showCelebrationVideo(String wishTitle) throws IOException {
         URL url = App.class.getResource("fxml/features/celebration/celebration-video.fxml");
         if (url == null) {

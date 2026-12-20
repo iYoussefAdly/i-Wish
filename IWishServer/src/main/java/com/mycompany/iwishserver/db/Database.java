@@ -45,7 +45,7 @@ public final class Database {
         dataSource = new HikariDataSource(hikari);
     }
 
-    /** Closes every pooled connection. Safe to call more than once. */
+
     public static synchronized void stop() {
         if (dataSource != null) {
             dataSource.close();
@@ -53,7 +53,7 @@ public final class Database {
         }
     }
 
-    /** Returns the pool; throws if {@link #start()} has not been called. */
+
     public static synchronized HikariDataSource getDataSource() {
         if (dataSource == null || dataSource.isClosed()) {
             throw new IllegalStateException("Database is not started. Call Database.start() first.");
@@ -61,7 +61,7 @@ public final class Database {
         return dataSource;
     }
 
-    /** Borrows a connection from the pool. Close it with try-with-resources. */
+
     public static Connection getConnection() throws SQLException {
         return getDataSource().getConnection();
     }

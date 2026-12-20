@@ -8,14 +8,7 @@ import java.sql.ResultSet;
 import com.zaxxer.hikari.HikariDataSource;
 import com.zaxxer.hikari.HikariPoolMXBean;
 
-/**
- * Manual check for the database connection (task: "Test DB connectivity").
- *
- * <p>Run it from NetBeans with Run File, or from the command line with the
- * server's runtime classpath. Exit code 0 means the pool opened, MySQL
- * answered and the {@code contribution} table is reachable; exit code 1 means
- * something failed (message and cause are printed).</p>
- */
+
 public final class DbConnectivityCheck {
 
     private DbConnectivityCheck() {

@@ -63,7 +63,7 @@ import javafx.scene.shape.Circle;
         refresh();
     }
 
-    /** Called when the window closes. Stops the TCP server and closes the port. */
+    
     public void shutdown() {
         if (tcpServer != null) {
             tcpServer.stop();
@@ -71,7 +71,7 @@ import javafx.scene.shape.Circle;
         running = false;
     }
 
-    // ---- buttons --------------------------------------------------------
+    
 
     @FXML
     private void onStart() {
@@ -115,9 +115,7 @@ import javafx.scene.shape.Circle;
         
     }
 
-    // ---- screen state ---------------------------------------------------
 
-    /** Makes the whole window match the current state (running or stopped). */
     private void refresh() {
         statusPill.getStyleClass().removeAll("status-running", "status-stopped");
         statusPill.getStyleClass().add(running ? "status-running" : "status-stopped");

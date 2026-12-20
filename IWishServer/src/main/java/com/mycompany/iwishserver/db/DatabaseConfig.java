@@ -4,15 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
-/**
- * Connection and pool settings loaded from {@code db.properties}.
- *
- * <p>The file lives on the classpath at
- * {@code /com/mycompany/iwishserver/db.properties}. The connection values can
- * be overridden with environment variables so a real password never has to
- * be committed: {@code IWISH_DB_URL}, {@code IWISH_DB_USER} and
- * {@code IWISH_DB_PASSWORD}.</p>
- */
+
 public record DatabaseConfig(
         String url,
         String username,
@@ -26,7 +18,7 @@ public record DatabaseConfig(
 
     private static final String RESOURCE = "/com/mycompany/iwishserver/db.properties";
 
-    /** Reads {@code db.properties} and applies environment overrides. */
+  
     public static DatabaseConfig load() {
         Properties properties = new Properties();
         try (InputStream in = DatabaseConfig.class.getResourceAsStream(RESOURCE)) {
@@ -58,7 +50,7 @@ public record DatabaseConfig(
         );
     }
 
-    /** Environment variable wins when it is set; otherwise the properties file value is used. */
+
     private static String value(Properties properties, String propertyKey, String envKey) {
         String fromEnv = System.getenv(envKey);
         if (fromEnv != null && !fromEnv.isBlank()) {

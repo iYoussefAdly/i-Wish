@@ -34,7 +34,7 @@ public class MainController {
         sidebarController.selectMyWishList();
     }
 
-    /** Replaces whatever is currently shown in the content area. */
+   
     public void loadContent(Node content) {
         contentHost.getChildren().setAll(content);
     }
