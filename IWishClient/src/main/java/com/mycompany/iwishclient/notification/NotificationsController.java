@@ -27,11 +27,15 @@ public class NotificationsController implements Initializable {
     private Label emptyHint;
     @FXML
     private VBox list;
+    
+    private final NotificationService service = new NotificationService();
+    
     /**
      * Initializes the controller class.
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        service.listNotifications();
         emptyHint.setVisible (false);
         emptyHint.setManaged(false);
         

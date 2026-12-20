@@ -4,6 +4,8 @@
  */
 package com.mycompany.iwishserver.notification;
 
+import com.mycompany.common.model.NotificationType;
+
 /**
  *
  * @author ranamustafa
@@ -20,6 +22,11 @@ public class NotificationService {
     
     public int countUnreadNotifications(long userId) {
         return 0;
+    }
+    
+    public void create(long userId, NotificationType type, String body) {
+    
+
     }
     
 }
