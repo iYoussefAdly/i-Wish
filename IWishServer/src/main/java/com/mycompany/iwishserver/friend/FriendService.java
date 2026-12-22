@@ -114,7 +114,17 @@ public class FriendService {
 
     }
 
-    public void removeFriend(long userId, long friendId) {
+    public String removeFriend(long userId, long friendId) {
+        String sql = "DELETE FROM friendship WHERE user_low_id = ? AND user_high_id = ? AND status = 'ACCEPTED'";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, Math.min(userId, friendId));
+            preparedStatement.setLong(2, Math.max(userId, friendId));
+            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
+
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
 
     }
 
