@@ -39,6 +39,7 @@ CREATE TABLE catalog_item (
   category    VARCHAR(60)   NULL,
   price       DECIMAL(10,2) NOT NULL,
   image       VARCHAR(500)  NULL,                       -- address of the picture, not the picture itself
+  is_hidden   BOOLEAN       NOT NULL DEFAULT FALSE,     -- admin can hide a gift from users without deleting it
   PRIMARY KEY (item_id),
   KEY ix_catalog_name (name),
   CONSTRAINT ck_catalog_price CHECK (price > 0)
