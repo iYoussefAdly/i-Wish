@@ -11,11 +11,18 @@ import com.mycompany.iwishserver.db.Database;
  * @author ranamustafa
  */
 public class FriendTest {
-public static void main(String[] args) {
+
+    public static void main(String[] args) {
         Database.start();
         FriendService service = new FriendService();
-        System.out.println(service.sendRequest(1, 2));
-        System.out.println(service.sendRequest(2, 1));
+        //test send friend request
+        
+        //System.out.println(service.sendRequest(1, 2)); 
+        //System.out.println(service.sendRequest(2, 1));
+
+        // test list friend request 
+        System.out.println("requests of 2: " + service.listRequests(2));
+        System.out.println("requests of 1: " + service.listRequests(1));
         Database.stop();
     }
 }
