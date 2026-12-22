@@ -9,5 +9,7 @@ package com.mycompany.iwishserver.auth;
  * @author youssef adly
  */
 public class AuthActions {
-    
+    public static final String AUTH_REGISTER = "AUTH_REGISTER";
+    private AuthActions() {
+    }
 }
