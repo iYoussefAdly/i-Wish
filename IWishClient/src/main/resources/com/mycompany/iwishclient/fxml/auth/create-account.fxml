@@ -47,15 +47,12 @@
                         <Label fx:id="passwordError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox styleClass="field">
-                        <Label styleClass="field-label" text="Birthdate (optional)" />
+                        <Label styleClass="field-label" text="Birthdate" />
                         <TextField fx:id="birthdateField" promptText="DD / MM / YYYY" />
                         <Label fx:id="birthdateError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox spacing="8.0">
-                        <HBox alignment="CENTER_LEFT">
-                            <Label maxWidth="Infinity" styleClass="field-label" text="Avatar" HBox.hgrow="ALWAYS" />
-                            <Label styleClass="muted" text="You can change it later" />
-                        </HBox>
+                        <Label styleClass="field-label" text="Avatar" />
                         <HBox styleClass="avatar-row">
                             <StackPane>
                                 <ToggleButton fx:id="giftButton" mnemonicParsing="false" styleClass="avatar-choice" toggleGroup="$avatars">

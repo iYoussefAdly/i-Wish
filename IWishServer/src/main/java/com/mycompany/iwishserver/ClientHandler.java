@@ -1,17 +1,24 @@
 package com.mycompany.iwishserver;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import com.mycompany.iwishserver.auth.AuthHandler;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final Consumer<String> logger;
     private final Set<Socket> activeClients;
+    private final List<RequestHandler> handlers = List.of(new AuthHandler());
 
     public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients) {
         this.clientSocket = clientSocket;
@@ -25,9 +32,15 @@ public class ClientHandler implements Runnable {
         logger.accept("Client connected: " + clientAddress);
 
         try (Socket socket = clientSocket;
-             InputStream in = socket.getInputStream()) {
-            while (in.read() != -1) {
-                // Keep connection open until the client disconnects
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
+
+            String line;
+            while ((line = in.readLine()) != null) {
+                String response = dispatch(line);
+                out.write(response);
+                out.newLine();
+                out.flush();
             }
         } catch (IOException e) {
             // Connection closed or reset
@@ -37,5 +50,18 @@ public class ClientHandler implements Runnable {
             }
             logger.accept("Client disconnected: " + clientAddress);
         }
+    }
+
+    private String dispatch(String line) {
+        String[] parts = line.split("\\|", 2);
+        String action = parts[0].trim();
+        String payload = parts.length > 1 ? parts[1] : "";
+
+        for (RequestHandler handler : handlers) {
+            if (handler.supports(action)) {
+                return handler.handle(0L, action, payload);
+            }
+        }
+        return "UNKNOWN_ACTION:" + action;
     }
 }
