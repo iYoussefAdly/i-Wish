@@ -72,13 +72,28 @@ public class FriendService {
 
     }
 
-    public void respondToRequest(long requesterId, long userId, boolean accept) {
+    public String respondToRequest(long requesterId, long userId, boolean accept) {
+        String where = "WHERE user_low_id = ? AND user_high_id = ? AND requester_id = ? AND status = 'PENDING'";
+        String sql;
         if (accept) {
-
+        sql = "UPDATE friendship SET status = 'ACCEPTED', accepted_at = CURRENT_TIMESTAMP(3) " + where;    
         } else {
-
+            sql = "DELETE FROM friendship" + where;
+        }try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) 
+            
+        {   preparedStatement.setLong(1, Math.min(requesterId, userId)); 
+            preparedStatement.setLong(2, Math.max(requesterId, userId)); 
+            preparedStatement.setLong(3, requesterId); 
+            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
+        
+            
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
         }
+                 
     }
+        
 
     public void removeFriend(long userId, long friendId) {
 

@@ -16,12 +16,17 @@ public class FriendTest {
         Database.start();
         FriendService service = new FriendService();
         //test send friend request
-        
+
         //System.out.println(service.sendRequest(1, 2)); 
         //System.out.println(service.sendRequest(2, 1));
-
+        
         // test list friend request 
         System.out.println("requests of 2: " + service.listRequests(2));
+        System.out.println("requests of 1: " + service.listRequests(1));
+
+        // test respond to friend request
+        System.out.println(service.respondToRequest(2, 1, true));   // يوزر 1 يقبل طلب 2
+        System.out.println(service.respondToRequest(2, 1, true));   // تاني مرة
         System.out.println("requests of 1: " + service.listRequests(1));
         Database.stop();
     }
