@@ -18,14 +18,35 @@ public class FriendService {
 
     public String listFriends(long userId) {
 
-        return "";
+        String sql = "SELECT u.user_id, u.display_name FROM friendship f "
+                + "JOIN user_app u ON u.user_id = IF(f.user_low_id = ?, f.user_high_id, f.user_low_id) "
+                + "WHERE f.status = 'ACCEPTED' AND (f.user_low_id = ? OR f.user_high_id = ?) "
+                + "ORDER BY u.display_name";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, userId);
+            preparedStatement.setLong(2, userId);
+            preparedStatement.setLong(3, userId);
+            StringBuilder result = new StringBuilder();
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                while (rs.next()) {
+                    if (result.length() > 0) {
+                        result.append(",");
+                    }
+                    result.append(rs.getLong("user_id")).append(":").append(rs.getString("display_name"));
+                }
+            }
+            return result.toString();
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
     }
 
     public String listRequests(long userId) {
-       String sql = "SELECT u.user_id, u.display_name FROM friendship f "
-            + "JOIN user_app u ON u.user_id = f.requester_id "
-            + "WHERE f.status = 'PENDING' AND (f.user_low_id = ? OR f.user_high_id = ?) "
-            + "AND f.requester_id <> ?";
+        String sql = "SELECT u.user_id, u.display_name FROM friendship f "
+                + "JOIN user_app u ON u.user_id = f.requester_id "
+                + "WHERE f.status = 'PENDING' AND (f.user_low_id = ? OR f.user_high_id = ?) "
+                + "AND f.requester_id <> ?";
 
         try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, userId);
@@ -44,7 +65,7 @@ public class FriendService {
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " _ " + ex.getMessage());
             return "DB_ERROR";
-        }    
+        }
     }
 
     public String sendRequest(long fromId, long toId) {
@@ -76,24 +97,22 @@ public class FriendService {
         String where = "WHERE user_low_id = ? AND user_high_id = ? AND requester_id = ? AND status = 'PENDING'";
         String sql;
         if (accept) {
-        sql = "UPDATE friendship SET status = 'ACCEPTED', accepted_at = CURRENT_TIMESTAMP(3) " + where;    
+            sql = "UPDATE friendship SET status = 'ACCEPTED', accepted_at = CURRENT_TIMESTAMP(3) " + where;
         } else {
             sql = "DELETE FROM friendship" + where;
-        }try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) 
-            
-        {   preparedStatement.setLong(1, Math.min(requesterId, userId)); 
-            preparedStatement.setLong(2, Math.max(requesterId, userId)); 
-            preparedStatement.setLong(3, requesterId); 
+        }
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, Math.min(requesterId, userId));
+            preparedStatement.setLong(2, Math.max(requesterId, userId));
+            preparedStatement.setLong(3, requesterId);
             return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
-        
-            
+
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
             return "DB_ERROR";
         }
-                 
+
     }
-        
 
     public void removeFriend(long userId, long friendId) {
 
