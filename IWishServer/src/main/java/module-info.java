@@ -1,8 +1,7 @@
 module com.mycompany.iwishserver {
     requires javafx.controls;
     requires javafx.fxml;
-    requires Common;
-    requires com.google.gson;
+    requires Common;   
     requires java.sql;
     requires com.zaxxer.hikari;
     requires mysql.connector.j;

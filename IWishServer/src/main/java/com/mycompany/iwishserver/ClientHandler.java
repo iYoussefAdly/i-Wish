@@ -6,9 +6,7 @@ import java.net.Socket;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Handles a single accepted client Socket connection on its own thread.
- */
+
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;

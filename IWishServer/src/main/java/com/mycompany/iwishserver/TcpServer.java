@@ -9,9 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Basic TCP server using Java's ServerSocket on port 5005.
- */
+
 public class TcpServer {
 
     public static final int PORT = 5005;
@@ -33,9 +31,7 @@ public class TcpServer {
         this.logger = logger;
     }
 
-    /**
-     * Starts the TCP server and begins listening for incoming client connections.
-     */
+
     public synchronized void start() throws IOException {
         if (running) {
             return;
@@ -72,9 +68,7 @@ public class TcpServer {
         }
     }
 
-    /**
-     * Stops the TCP server and closes all active sockets.
-     */
+
     public synchronized void stop() {
         if (!running) {
             return;
@@ -114,9 +108,7 @@ public class TcpServer {
         }
     }
 
-    /**
-     * Simple console entry point to run the TCP server without the UI.
-     */
+
     public static void main(String[] args) {
         TcpServer server = new TcpServer();
         try {

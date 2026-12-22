@@ -7,8 +7,9 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.StackPane?>
 
-<VBox maxHeight="Infinity" styleClass="sidebar" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.layout.SidebarController">
+<VBox maxHeight="Infinity" styleClass="sidebar" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.layout.SidebarController">
     <HBox alignment="CENTER_LEFT" styleClass="logo">
         <ImageView fitHeight="30.0" fitWidth="35.0" preserveRatio="true">
             <image>
@@ -40,24 +41,18 @@
         </Button>
     </VBox>
 
-    <VBox styleClass="sidebar-section">
+    <VBox  styleClass="sidebar-section">
         <Label styleClass="section-label" text="Friends" />
         <VBox fx:id="friendsList">
-            <Button fx:id="saraButton"
-        alignment="CENTER_LEFT"
-        maxWidth="Infinity"
-        mnemonicParsing="false"
-        onAction="#openFriendWishList"
-        styleClass="friend-item"
-        text="Sara">
-    <graphic>
-        <ImageView fitHeight="28.0" fitWidth="28.0" mouseTransparent="true" preserveRatio="true">
-            <image>
-                <Image url="@../../images/avatars/avatar-cat.png" />
-            </image>
-        </ImageView>
-    </graphic>
-</Button>
+            <Button fx:id="saraButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openFriendWishList" styleClass="friend-item" text="Sara">
+                <graphic>
+                    <ImageView fitHeight="28.0" fitWidth="28.0" mouseTransparent="true" preserveRatio="true">
+                        <image>
+                            <Image url="@../../images/avatars/avatar-cat.png" />
+                        </image>
+                    </ImageView>
+                </graphic>
+            </Button>
         </VBox>
     </VBox>
 
@@ -69,7 +64,13 @@
     <Region VBox.vgrow="ALWAYS" />
 
     <HBox fx:id="userArea" alignment="CENTER_LEFT" onMouseClicked="#openProfile" styleClass="user-area">
-        <Region styleClass="avatar" />
+        <StackPane styleClass="avatar">
+            <ImageView fx:id="userAvatar" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                <image>
+                    <Image url="@../../images/avatars/avatar-gift.png" />
+                </image>
+            </ImageView>
+        </StackPane>
         <Label maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
         <Button mnemonicParsing="false" onMouseClicked="#logout" styleClass="icon-button">
             <graphic>
