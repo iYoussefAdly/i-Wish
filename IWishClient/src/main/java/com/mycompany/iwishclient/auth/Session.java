@@ -5,12 +5,14 @@
 package com.mycompany.iwishclient.auth;
 import com.mycompany.common.model.Avatar;
 import com.mycompany.common.model.User;
+import com.mycompany.iwishclient.network.ServerConnection;
 
 /**
  *
  * @author youssef adly
  */
 public class Session {
+    private static ServerConnection serverConnection;
     private static User currentUser;
 
     private Session() {
@@ -23,9 +25,30 @@ public class Session {
     public static void setCurrentUser(User user) {
         currentUser = user;
     }
+    
+      public static ServerConnection getServerConnection() {
+        return serverConnection;
+    }
+      
+       public static void setServerConnection(ServerConnection connection) {
+        if (serverConnection != null && serverConnection != connection) {
+            try {
+                serverConnection.close();
+            } catch (Exception ignored) {
+            }
+        }
+        serverConnection = connection;
+    }
 
     public static void clear() {
         currentUser = null;
+         if (serverConnection != null) {
+            try {
+                serverConnection.close();
+            } catch (Exception ignored) {
+            }
+            serverConnection = null;
+        }
     }
 
     public static Avatar avatarFor(long avatarId, String avatarName, String avatarImage) {

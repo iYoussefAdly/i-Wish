@@ -16,6 +16,9 @@ public class TcpServer {
 
     private final int port;
     private final Consumer<String> logger;
+    private final Consumer<String> onConnect;
+    private final Consumer<String> onDisconnect;
+    private final ClientHandler.LoginListener onLogin;
     private final Set<Socket> activeClients = Collections.synchronizedSet(new HashSet<>());
 
     private ServerSocket serverSocket;
@@ -23,14 +26,25 @@ public class TcpServer {
     private volatile boolean running;
 
     public TcpServer() {
-        this(PORT, null);
+        this(PORT, null, null, null, null);
     }
 
     public TcpServer(int port, Consumer<String> logger) {
-        this.port = port;
-        this.logger = logger;
+        this(port, logger, null, null, null);
     }
 
+    public TcpServer(int port, Consumer<String> logger, Consumer<String> onConnect, Consumer<String> onDisconnect) {
+        this(port, logger, onConnect, onDisconnect, null);
+    }
+
+    public TcpServer(int port, Consumer<String> logger, Consumer<String> onConnect, Consumer<String> onDisconnect,
+             ClientHandler.LoginListener onLogin) {
+        this.port = port;
+        this.logger = logger;
+        this.onConnect = onConnect;
+        this.onDisconnect = onDisconnect;
+        this.onLogin = onLogin;
+    }
 
     public synchronized void start() throws IOException {
         if (running) {
@@ -52,7 +66,7 @@ public class TcpServer {
                 Socket clientSocket = serverSocket.accept();
                 activeClients.add(clientSocket);
 
-                ClientHandler handler = new ClientHandler(clientSocket, this::log, activeClients);
+                ClientHandler handler = new ClientHandler(clientSocket, this::log, activeClients, onConnect, onDisconnect, onLogin);
                 Thread clientThread = new Thread(handler, "client-" + clientSocket.getPort());
                 clientThread.setDaemon(true);
                 clientThread.start();

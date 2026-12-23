@@ -11,8 +11,10 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -112,6 +114,12 @@ public class ServerController {
     private final Set<Long> hidden = new HashSet<>();
     private File selectedPicture;
 
+    private record OnlineClient(HBox row, Label nameLabel, ImageView avatarView) {
+
+    }
+
+    private final Map<String, OnlineClient> onlineClients = new ConcurrentHashMap<>();
+
     // ===== Lifecycle =====
     @FXML
     private void initialize() {
@@ -155,7 +163,12 @@ public class ServerController {
         clearFormErrors();
         setShown(problem, false);
 
-        tcpServer = new TcpServer(PORT, message -> Platform.runLater(() -> addActivity(message, false)));
+        tcpServer = new TcpServer(
+                PORT,
+                message -> Platform.runLater(() -> addActivity(message, false)),
+                client -> Platform.runLater(() -> addClient(client)),
+                client -> Platform.runLater(() -> removeClient(client)),
+                (client, name, avatarImage) -> Platform.runLater(() -> setClientName(client, name, avatarImage)));
         try {
             Database.start();
             tcpServer.start();
@@ -178,13 +191,15 @@ public class ServerController {
     @FXML
     private void onStop() {
         clearFormErrors();
-        setShown(problem,false);
+        setShown(problem, false);
         if (tcpServer != null) {
             tcpServer.stop();
         }
         Database.stop();
         running = false;
         onlineBox.getChildren().clear();
+        activity.getItems().clear();
+        onlineClients.clear();
         refresh();
     }
 
@@ -491,26 +506,77 @@ public class ServerController {
     }
 
     // ===== Online clients =====
-    private void addClient(String name, String ip) {
-        ImageView avatar = new ImageView(new Image(getClass().getResource("images/avatar-gift.png").toExternalForm()));
+    private void addClient(String clientAddress) {
+        ImageView avatar = new ImageView(loadAvatarImage(null));
         avatar.setFitWidth(32);
         avatar.setFitHeight(32);
         avatar.setPreserveRatio(true);
         avatar.setClip(new Circle(16, 16, 16));
 
-        Label nameLabel = new Label(name);
+        Label nameLabel = new Label(clientAddress);
         nameLabel.getStyleClass().add("client-name");
+
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label ipLabel = new Label(ip);
-        ipLabel.getStyleClass().add("client-ip");
-        Label since = new Label("since " + LocalTime.now().format(MINUTES));
-        since.getStyleClass().add("client-since");
 
-        HBox row = new HBox(12, avatar, nameLabel, spacer, ipLabel, since);
+        String port = clientAddress.contains(":")
+                ? clientAddress.substring(clientAddress.lastIndexOf(':') + 1)
+                : clientAddress;
+        Label portLabel = new Label("port " + port);
+        portLabel.getStyleClass().add("muted");
+
+        HBox row = new HBox(12, avatar, nameLabel, spacer, portLabel);
         row.setAlignment(Pos.CENTER_LEFT);
+        onlineClients.put(clientAddress, new OnlineClient(row, nameLabel, avatar));
         onlineBox.getChildren().add(row);
-        addActivity(name + " signed in", false);
+    }
+
+    private void removeClient(String clientAddress) {
+        OnlineClient client = onlineClients.remove(clientAddress);
+        if (client != null) {
+            onlineBox.getChildren().remove(client.row());
+        }
+    }
+
+    private void setClientName(String clientAddress, String displayName, String avatarImage) {
+        OnlineClient client = onlineClients.get(clientAddress);
+        if (client != null) {
+            client.nameLabel().setText(displayName);
+            Image img = loadAvatarImage(avatarImage);
+            if (img != null) {
+                client.avatarView().setImage(img);
+            }
+            addActivity(displayName + " signed in (" + clientAddress + ")", false);
+        }
+    }
+
+    private Image loadAvatarImage(String avatarImage) {
+        String file = (avatarImage == null || avatarImage.isBlank() || "null".equalsIgnoreCase(avatarImage))
+                ? "avatar-gift.svg"
+                : avatarImage.trim();
+        file = file.substring(file.lastIndexOf('/') + 1).replace(".png", ".svg");
+
+        var url = getClass().getResource("images/avatars/" + file);
+        if (url == null) {
+            url = getClass().getResource("images/avatars/avatar-gift.svg");
+        }
+        if (url == null) {
+            return null;
+        }
+        var document = new com.github.weisj.jsvg.parser.SVGLoader().load(url);
+        if (document == null) {
+            return null;
+        }
+
+        int size = 128;   // أكبر من 32 عشان تفضل واضحة
+        var buffer = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = buffer.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        document.render((java.awt.Component) null, g,
+                new com.github.weisj.jsvg.view.ViewBox(0, 0, size, size));
+        g.dispose();
+        return javafx.embed.swing.SwingFXUtils.toFXImage(buffer, null);
     }
 
     // ===== Catalog list cell =====

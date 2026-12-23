@@ -9,35 +9,62 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+import com.mycompany.iwishserver.auth.AuthActions;
 import com.mycompany.iwishserver.auth.AuthHandler;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final Consumer<String> logger;
+    private final Consumer<String> onConnect;
+    private final Consumer<String> onDisconnect;
     private final Set<Socket> activeClients;
     private final List<RequestHandler> handlers = List.of(new AuthHandler());
-
+ @FunctionalInterface
+    public interface LoginListener {
+        void onLogin(String clientAddress, String displayName, String avatarImage);
+    }
+ 
+  private final LoginListener onLogin;
+  
     public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients) {
+        this(clientSocket, logger, activeClients, null, null, null);
+    }
+
+    public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients,
+            Consumer<String> onConnect, Consumer<String> onDisconnect) {
+        this(clientSocket, logger, activeClients, onConnect, onDisconnect, null);
+    }
+
+    public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients,
+            Consumer<String> onConnect, Consumer<String> onDisconnect, LoginListener onLogin) {
         this.clientSocket = clientSocket;
         this.logger = logger;
         this.activeClients = activeClients;
-    }
+        this.onConnect = onConnect;
+        this.onDisconnect = onDisconnect;
+        this.onLogin = onLogin;
+    } 
 
     @Override
     public void run() {
         String clientAddress = clientSocket.getInetAddress().getHostAddress() + ":" + clientSocket.getPort();
         logger.accept("Client connected: " + clientAddress);
-
+         if (onConnect != null) {
+            onConnect.accept(clientAddress);
+        }
         try (Socket socket = clientSocket;
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
              BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
             String line;
             while ((line = in.readLine()) != null) {
+                String action = line.split("\\|", 2)[0].trim();
                 String response = dispatch(line);
+                notifyLogin(action, response, clientAddress);
                 out.write(response);
                 out.newLine();
                 out.flush();
@@ -49,6 +76,24 @@ public class ClientHandler implements Runnable {
                 activeClients.remove(clientSocket);
             }
             logger.accept("Client disconnected: " + clientAddress);
+             if (onDisconnect != null) {
+                onDisconnect.accept(clientAddress);
+            }
+        }
+    }
+
+    private void notifyLogin(String action, String response, String clientAddress) {
+        if (onLogin == null || response == null) {
+            return;
+        }
+        if (!AuthActions.AUTH_LOGIN.equals(action) && !AuthActions.AUTH_REGISTER.equals(action)) {
+            return;
+        }
+        String[] parts = response.split("\\|", -1);
+        if (parts.length >= 3 && "OK".equals(parts[0])) {
+            String displayName = parts[2];
+            String avatarImage = parts.length > 5 ? parts[5] : "";
+            onLogin.onLogin(clientAddress,displayName, avatarImage);
         }
     }
 
