@@ -1,0 +1,341 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package com.mycompany.iwishserver.contribution;
+
+import com.mycompany.iwishserver.db.Database;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/**
+ *
+ * @author mbp
+ */
+
+public class ContributionCheck {
+
+    private static final String OWNER_EMAIL = "check-owner@iwish.test";
+    private static final String USER_A_EMAIL = "check-a@iwish.test";
+    private static final String USER_B_EMAIL = "check-b@iwish.test";
+    private static final String CATALOG_ITEM_NAME = "Check item";
+
+    private static int failures = 0;
+
+    public static void main(String[] args) throws Exception {
+        ContributionService service = new ContributionService();
+
+        Database.start();
+        try {
+            cleanup();
+
+            long ownerId = insertUser(OWNER_EMAIL, "check_owner");
+            long userAId = insertUser(USER_A_EMAIL, "check_a");
+            long userBId = insertUser(USER_B_EMAIL, "check_b");
+
+            long catalogItemId = insertCatalogItem(CATALOG_ITEM_NAME, new BigDecimal("1000.00"));
+            long wishListId = insertWishList(ownerId, "Check List");
+
+            long wi1 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            long wi2 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            long wi3 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            long wi4 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+
+            String validKey = UUID.randomUUID().toString();
+            checkError("contributorId=0", service.contribute(0, wi1, "10.00", validKey), "UNAUTHENTICATED");
+            checkError("wishItemId=0", service.contribute(userAId, 0, "10.00", validKey), "VALIDATION");
+            checkError("key empty", service.contribute(userAId, wi1, "10.00", ""), "VALIDATION");
+            checkError("key null", service.contribute(userAId, wi1, "10.00", null), "VALIDATION");
+            checkError("key invalid", service.contribute(userAId, wi1, "10.00", "1-1-1-1-1"), "VALIDATION");
+            checkError("amount empty", service.contribute(userAId, wi1, "", validKey), "VALIDATION");
+            checkError("amount 0", service.contribute(userAId, wi1, "0", validKey), "VALIDATION");
+            checkError("amount -5", service.contribute(userAId, wi1, "-5", validKey), "VALIDATION");
+            checkError("amount 1.234", service.contribute(userAId, wi1, "1.234", validKey), "VALIDATION");
+            checkError("amount 1E+2", service.contribute(userAId, wi1, "1E+2", validKey), "VALIDATION");
+            checkError("amount abc", service.contribute(userAId, wi1, "abc", validKey), "VALIDATION");
+
+            checkError("wishItemId=999999999",
+                    service.contribute(userAId, 999999999L, "10.00", UUID.randomUUID().toString()), "NOT_FOUND");
+
+            checkError("owner contributes to WI1",
+                    service.contribute(ownerId, wi1, "100.00", UUID.randomUUID().toString()), "CONFLICT");
+
+            String k1 = UUID.randomUUID().toString();
+            ContributionResult r4 = service.contribute(userAId, wi1, "200.00", k1);
+            check("4. A 200 on WI1 ok & amounts",
+                    r4.ok()
+                    && eq(r4.raised(), "200.00")
+                    && eq(r4.remaining(), "800.00")
+                    && !r4.completed());
+            check("4. DB has 1 ACTIVE row on WI1", countContributions(wi1, "ACTIVE") == 1);
+
+            ContributionResult r5 = service.contribute(userAId, wi1, "200.00", k1);
+            check("5. Replay K1 ok & same amounts",
+                    r5.ok()
+                    && eq(r5.raised(), "200.00")
+                    && eq(r5.remaining(), "800.00")
+                    && !r5.completed());
+            check("5. DB still has 1 row on WI1", countContributions(wi1, "ACTIVE") == 1);
+
+            String k2 = UUID.randomUUID().toString();
+            checkError("6. B 900 exceeds remaining",
+                    service.contribute(userBId, wi1, "900.00", k2), "AMOUNT_EXCEEDS_REMAINING");
+            check("6. DB still has 1 row on WI1", countContributions(wi1, "ACTIVE") == 1);
+
+            String k3 = UUID.randomUUID().toString();
+            ContributionResult r7 = service.contribute(userBId, wi1, "800.00", k3);
+            check("7. B 800 completes WI1",
+                    r7.ok()
+                    && eq(r7.raised(), "1000.00")
+                    && eq(r7.remaining(), "0.00")
+                    && r7.completed());
+            check("7. DB WI1 status=COMPLETED & completed_at not null", isWishCompleted(wi1));
+
+            checkError("8a. A 10 new key after completion",
+                    service.contribute(userAId, wi1, "10.00", UUID.randomUUID().toString()), "CONFLICT");
+            ContributionResult r8b = service.contribute(userBId, wi1, "800.00", k3);
+            check("8b. Replay B K3 after completion ok & completed=true",
+                    r8b.ok()
+                    && eq(r8b.raised(), "1000.00")
+                    && eq(r8b.remaining(), "0.00")
+                    && r8b.completed());
+
+            ContributionResult[] r9 = runConcurrent(
+                    () -> service.contribute(userAId, wi2, "800.00", UUID.randomUUID().toString()),
+                    () -> service.contribute(userBId, wi2, "800.00", UUID.randomUUID().toString())
+            );
+            int ok9 = (r9[0].ok() ? 1 : 0) + (r9[1].ok() ? 1 : 0);
+            int exceeds9 = ("AMOUNT_EXCEEDS_REMAINING".equals(r9[0].errorCode()) ? 1 : 0)
+                    + ("AMOUNT_EXCEEDS_REMAINING".equals(r9[1].errorCode()) ? 1 : 0);
+            check("9. Concurrency WI2: 1 ok & 1 AMOUNT_EXCEEDS_REMAINING", ok9 == 1 && exceeds9 == 1);
+            check("9. DB WI2 raised=800, 1 row, status=ACTIVE",
+                    eq(sumActive(wi2), "800.00")
+                    && countContributions(wi2, "ACTIVE") == 1
+                    && "ACTIVE".equals(getWishStatus(wi2)));
+
+            String k4 = UUID.randomUUID().toString();
+            ContributionResult[] r10 = runConcurrent(
+                    () -> service.contribute(userAId, wi3, "800.00", k4),
+                    () -> service.contribute(userAId, wi3, "800.00", k4)
+            );
+            check("10. Concurrency WI3 same key: both ok, raised=800, remaining=200, completed=false",
+                    r10[0].ok() && r10[1].ok()
+                    && eq(r10[0].raised(), "800.00") && eq(r10[1].raised(), "800.00")
+                    && eq(r10[0].remaining(), "200.00") && eq(r10[1].remaining(), "200.00")
+                    && !r10[0].completed() && !r10[1].completed());
+            check("10. DB WI3 has 1 row for K4", countContributions(wi3, "ACTIVE") == 1);
+
+            ContributionResult[] r11 = runConcurrent(
+                    () -> service.contribute(userAId, wi4, "500.00", UUID.randomUUID().toString()),
+                    () -> service.contribute(userBId, wi4, "500.00", UUID.randomUUID().toString())
+            );
+            int completedTrue11 = (r11[0].completed() ? 1 : 0) + (r11[1].completed() ? 1 : 0);
+            int completedFalse11 = (!r11[0].completed() ? 1 : 0) + (!r11[1].completed() ? 1 : 0);
+            check("11. Concurrency WI4: both ok, one completed=false & one completed=true",
+                    r11[0].ok() && r11[1].ok() && completedTrue11 == 1 && completedFalse11 == 1);
+            check("11. DB WI4 status=COMPLETED & total=1000.00",
+                    isWishCompleted(wi4) && eq(sumActive(wi4), "1000.00"));
+
+        } finally {
+            cleanup();
+            Database.stop();
+        }
+
+        if (failures > 0) {
+            System.out.println("FAILED: " + failures + " check(s) failed.");
+            System.exit(1);
+        } else {
+            System.out.println("ALL CHECKS PASSED!");
+        }
+    }
+
+    @FunctionalInterface
+    private interface Task {
+
+        ContributionResult run();
+    }
+
+    private static ContributionResult[] runConcurrent(Task t1, Task t2) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            Future<ContributionResult> f1 = pool.submit(() -> {
+                ready.countDown();
+                go.await();
+                return t1.run();
+            });
+            Future<ContributionResult> f2 = pool.submit(() -> {
+                ready.countDown();
+                go.await();
+                return t2.run();
+            });
+            ready.await();
+            go.countDown();
+            return new ContributionResult[]{f1.get(), f2.get()};
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    private static void check(String name, boolean passed) {
+        if (passed) {
+            System.out.println("[PASS] " + name);
+        } else {
+            failures++;
+            System.out.println("[FAIL] " + name);
+        }
+    }
+
+    private static void checkError(String name, ContributionResult result, String expectedCode) {
+        boolean passed = !result.ok() && expectedCode.equals(result.errorCode());
+        if (!passed) {
+            System.out.println("  -> got ok=" + result.ok() + ", errorCode=" + result.errorCode()
+                    + ", message=" + result.message());
+        }
+        check(name, passed);
+    }
+
+    private static boolean eq(BigDecimal actual, String expected) {
+        return actual != null && actual.compareTo(new BigDecimal(expected)) == 0;
+    }
+
+    private static void cleanup() {
+        try (Connection conn = Database.getConnection()) {
+            String userEmails = "'" + OWNER_EMAIL + "','" + USER_A_EMAIL + "','" + USER_B_EMAIL + "'";
+
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate(
+                        "DELETE FROM contribution WHERE wish_item_id IN ("
+                        + "SELECT wi.wish_item_id FROM wish_item wi "
+                        + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                        + "JOIN user_app u ON u.user_id = wl.owner_id "
+                        + "WHERE u.email IN (" + userEmails + "))"
+                        + " OR contributor_id IN (SELECT user_id FROM user_app WHERE email IN (" + userEmails + "))"
+                );
+                st.executeUpdate(
+                        "DELETE FROM wish_item WHERE wish_list_id IN ("
+                        + "SELECT wl.wish_list_id FROM wish_list wl "
+                        + "JOIN user_app u ON u.user_id = wl.owner_id "
+                        + "WHERE u.email IN (" + userEmails + "))"
+                );
+                st.executeUpdate(
+                        "DELETE FROM wish_list WHERE owner_id IN ("
+                        + "SELECT user_id FROM user_app WHERE email IN (" + userEmails + "))"
+                );
+                st.executeUpdate(
+                        "DELETE FROM catalog_item WHERE name = '" + CATALOG_ITEM_NAME + "'"
+                );
+                st.executeUpdate(
+                        "DELETE FROM user_app WHERE email IN (" + userEmails + ")"
+                );
+            }
+        } catch (SQLException e) {
+            System.err.println("Cleanup error: " + e.getMessage());
+        }
+    }
+
+    private static long insertUser(String email, String displayName) throws SQLException {
+        String sql = "INSERT INTO user_app (email, password, display_name) VALUES (?, ?, ?)";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, email);
+            ps.setString(2, "0".repeat(60));
+            ps.setString(3, displayName);
+            ps.executeUpdate();
+            return readGeneratedId(ps);
+        }
+    }
+
+    private static long insertCatalogItem(String name, BigDecimal price) throws SQLException {
+        String sql = "INSERT INTO catalog_item (name, price) VALUES (?, ?)";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, name);
+            ps.setBigDecimal(2, price);
+            ps.executeUpdate();
+            return readGeneratedId(ps);
+        }
+    }
+
+    private static long insertWishList(long ownerId, String title) throws SQLException {
+        String sql = "INSERT INTO wish_list (owner_id, title) VALUES (?, ?)";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, ownerId);
+            ps.setString(2, title);
+            ps.executeUpdate();
+            return readGeneratedId(ps);
+        }
+    }
+
+    private static long insertWishItem(long wishListId, long itemId, BigDecimal targetPrice) throws SQLException {
+        String sql = "INSERT INTO wish_item (wish_list_id, item_id, target_price, status) "
+                + "VALUES (?, ?, ?, 'ACTIVE')";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, wishListId);
+            ps.setLong(2, itemId);
+            ps.setBigDecimal(3, targetPrice);
+            ps.executeUpdate();
+            return readGeneratedId(ps);
+        }
+    }
+
+    private static long readGeneratedId(PreparedStatement ps) throws SQLException {
+        try (ResultSet rs = ps.getGeneratedKeys()) {
+            if (rs.next()) {
+                return rs.getLong(1);
+            }
+            throw new SQLException("No generated key returned.");
+        }
+    }
+
+    private static int countContributions(long wishItemId, String status) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM contribution WHERE wish_item_id = ? AND status = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            ps.setString(2, status);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    private static BigDecimal sumActive(long wishItemId) throws SQLException {
+        String sql = "SELECT COALESCE(SUM(amount), 0) FROM contribution WHERE wish_item_id = ? AND status = 'ACTIVE'";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
+            }
+        }
+    }
+
+    private static String getWishStatus(long wishItemId) throws SQLException {
+        String sql = "SELECT status FROM wish_item WHERE wish_item_id = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("status") : null;
+            }
+        }
+    }
+
+    private static boolean isWishCompleted(long wishItemId) throws SQLException {
+        String sql = "SELECT status, completed_at FROM wish_item WHERE wish_item_id = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next()
+                        && "COMPLETED".equals(rs.getString("status"))
+                        && rs.getTimestamp("completed_at") != null;
+            }
+        }
+    }
+}
