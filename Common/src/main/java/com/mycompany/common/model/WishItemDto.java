@@ -3,9 +3,6 @@ package com.mycompany.common.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-   enum WishItemStatus {
-    ACTIVE, COMPLETED, CANCELLED
-}
 
 public record WishItemDto(
         long wishItemId,         

@@ -11,11 +11,7 @@
       
   <packaging>pom</packaging>
       
-  <modules>            
-    <module>IWishServer</module>
-    <module>Common</module>
-    <module>IWishClient</module>
-  </modules>
+  <modules></modules>
       
   <properties>
             
