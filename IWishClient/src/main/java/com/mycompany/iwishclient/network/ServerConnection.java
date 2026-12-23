@@ -20,8 +20,8 @@ import java.util.function.Consumer;
  */
 public class ServerConnection implements AutoCloseable {
 
-    private static final String HOST = "127.0.0.1";
-    private static final int PORT = 5005;
+    private static final String DEFAULT_HOST = "127.0.0.1";
+    private static final int DEFAULT_PORT = 5005;
 
     private final Socket socket;
     private final BufferedReader in;
@@ -29,15 +29,47 @@ public class ServerConnection implements AutoCloseable {
     private Thread readerThread;
 
     public ServerConnection() throws IOException {
+        this(resolveHost(), resolvePort());
+    }
+
+    public ServerConnection(String host, int port) throws IOException {
+        String targetHost = (host == null || host.isBlank()) ? DEFAULT_HOST : host.trim();
+        int targetPort = (port >= 1 && port <= 65535) ? port : DEFAULT_PORT;
         socket = new Socket();
-        socket.connect(new InetSocketAddress(HOST, PORT), 2000);
+        socket.connect(new InetSocketAddress(targetHost, targetPort), 2000);
         in = new BufferedReader(
                 new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
         out = new BufferedWriter(
                 new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
     }
 
-    public void sendLine(String line) throws IOException {
+    private static String resolveHost() {
+        String value = System.getProperty("iwish.host");
+        if (value == null || value.isBlank()) {
+            value = System.getenv("IWISH_HOST");
+        }
+        return (value == null || value.isBlank()) ? DEFAULT_HOST : value.trim();
+    }
+
+    private static int resolvePort() {
+        String value = System.getProperty("iwish.port");
+        if (value == null || value.isBlank()) {
+            value = System.getenv("IWISH_PORT");
+        }
+        if (value == null || value.isBlank()) {
+            return DEFAULT_PORT;
+        }
+        try {
+            int parsed = Integer.parseInt(value.trim());
+            if (parsed >= 1 && parsed <= 65535) {
+                return parsed;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        return DEFAULT_PORT;
+    }
+
+    public synchronized void sendLine(String line) throws IOException {
         out.write(line);
         out.newLine();
         out.flush();
@@ -72,5 +104,4 @@ public class ServerConnection implements AutoCloseable {
     public void close() throws IOException {
         socket.close();
     }
-
 }

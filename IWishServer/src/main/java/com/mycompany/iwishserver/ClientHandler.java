@@ -14,6 +14,8 @@ import java.util.function.Consumer;
 
 import com.mycompany.iwishserver.auth.AuthActions;
 import com.mycompany.iwishserver.auth.AuthHandler;
+import com.mycompany.iwishserver.friend.FriendHandler;
+import com.mycompany.iwishserver.contribution.ContributionHandler;
 
 public class ClientHandler implements Runnable {
 
@@ -22,6 +24,7 @@ public class ClientHandler implements Runnable {
     private final Consumer<String> onConnect;
     private final Consumer<String> onDisconnect;
     private final Set<Socket> activeClients;
+<<<<<<< HEAD
     private final List<RequestHandler> handlers = List.of(new AuthHandler());
  @FunctionalInterface
     public interface LoginListener {
@@ -30,6 +33,10 @@ public class ClientHandler implements Runnable {
  
   private final LoginListener onLogin;
   
+=======
+    private final List<RequestHandler> handlers = List.of(new AuthHandler(), new FriendHandler(), new ContributionHandler());
+
+>>>>>>> development
     public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients) {
         this(clientSocket, logger, activeClients, null, null, null);
     }
@@ -53,12 +60,17 @@ public class ClientHandler implements Runnable {
     public void run() {
         String clientAddress = clientSocket.getInetAddress().getHostAddress() + ":" + clientSocket.getPort();
         logger.accept("Client connected: " + clientAddress);
+<<<<<<< HEAD
          if (onConnect != null) {
             onConnect.accept(clientAddress);
         }
         try (Socket socket = clientSocket;
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
              BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
+=======
+
+        try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
+>>>>>>> development
 
             String line;
             while ((line = in.readLine()) != null) {
@@ -101,10 +113,22 @@ public class ClientHandler implements Runnable {
         String[] parts = line.split("\\|", 2);
         String action = parts[0].trim();
         String payload = parts.length > 1 ? parts[1] : "";
+        long userId = 0L;
+
+        if (!action.startsWith("AUTH_")) {
+            String[] rest = payload.split("\\|", 2);
+            try {
+                userId = Long.parseLong(rest[0]);
+
+            } catch (Exception e) {
+                return "INVALID_INPUT";
+            }
+            payload = rest.length > 1 ? rest[1] : "";
+        }
 
         for (RequestHandler handler : handlers) {
             if (handler.supports(action)) {
-                return handler.handle(0L, action, payload);
+                return handler.handle(userId, action, payload);
             }
         }
         return "UNKNOWN_ACTION:" + action;
