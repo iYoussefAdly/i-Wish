@@ -214,22 +214,24 @@ public class ContributionService {
     }
 
     private ContributionResult loadProgress(Connection conn, long wishItemId) throws SQLException {
-        String sql = "SELECT p.raised, p.remaining, wi.status "
-                + "FROM wish_item_progress p "
-                + "JOIN wish_item wi ON wi.wish_item_id = p.wish_item_id "
-                + "WHERE p.wish_item_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        String itemSql = "SELECT target_price, status FROM wish_item WHERE wish_item_id = ? FOR UPDATE";
+        BigDecimal targetPrice;
+        String status;
+        try (PreparedStatement ps = conn.prepareStatement(itemSql)) {
             ps.setLong(1, wishItemId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    BigDecimal raised = rs.getBigDecimal("raised").setScale(2);
-                    BigDecimal remaining = rs.getBigDecimal("remaining").setScale(2);
-                    boolean completed = "COMPLETED".equals(rs.getString("status"));
-                    return ContributionResult.success(raised, remaining, completed);
+                if (!rs.next()) {
+                    return ContributionResult.failure("NOT_FOUND", "Wish item not found.");
                 }
-                return ContributionResult.failure("NOT_FOUND", "Wish item not found.");
+                targetPrice = rs.getBigDecimal("target_price");
+                status = rs.getString("status");
             }
         }
+
+        BigDecimal raised = calculateRaisedForUpdate(conn, wishItemId);
+        BigDecimal remaining = targetPrice.subtract(raised);
+        boolean completed = "COMPLETED".equals(status);
+        return ContributionResult.success(raised.setScale(2), remaining.setScale(2), completed);
     }
 
     private WishItemRow lockWishItem(Connection conn, long wishItemId) throws SQLException {
