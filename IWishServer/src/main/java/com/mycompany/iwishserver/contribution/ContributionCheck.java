@@ -156,7 +156,6 @@ public class ContributionCheck {
                     isWishCompleted(wi4) && eq(sumActive(wi4), "1000.00"));
             int received11 = countNotifications(wi4, "GIFT_RECEIVED", ownerId);
             int funded11 = countNotifications(wi4, "GIFT_FUNDED", null);
-            System.out.println("  -> WI4 received=" + received11 + ", funded=" + funded11);
             check("11. DB WI4 GIFT_RECEIVED = 1 & GIFT_FUNDED = 2",
                     received11 == 1 && funded11 == 2);
 
