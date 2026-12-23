@@ -17,6 +17,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Callable;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /**
  *
@@ -210,6 +212,103 @@ public class ContributionCheck {
                     && eq(c18.refundedAmount(), "0.00")
                     && countNotifications(wi7, "CONTRIBUTION_REFUNDED", userAId) == 0));
             check("18. Concurrency WI7 cancel vs contribute is consistent", c18.ok() && dbConsistent18);
+            long wi8 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            ContributionHandler handler = new ContributionHandler();
+            String key8a = UUID.randomUUID().toString();
+            String key8b = UUID.randomUUID().toString();
+
+            check("19. handler supports CONTRIBUTION_ADD only",
+                    handler.supports("CONTRIBUTION_ADD") && !handler.supports("CONTRIBUTION_REMOVE"));
+            check("19. handler unknown action",
+                    "UNKNOWN_ACTION:NOPE".equals(handler.handle(userAId, "NOPE", "{}")));
+
+            checkHandlerError("19. handler empty payload",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", ""), "VALIDATION");
+            checkHandlerError("19. handler malformed JSON",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", "{bad"), "VALIDATION");
+            checkHandlerError("19. handler JSON array",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", "[]"), "VALIDATION");
+            checkHandlerError("19. handler empty object",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", "{}"), "VALIDATION");
+            checkHandlerError("19. handler wishItemId text",
+                    handler.handle(userAId, "CONTRIBUTION_ADD",
+                            "{\"wishItemId\":\"abc\",\"amount\":\"10.00\",\"requestKey\":\"" + key8a + "\"}"),
+                    "VALIDATION");
+            checkHandlerError("19. handler wishItemId decimal",
+                    handler.handle(userAId, "CONTRIBUTION_ADD",
+                            "{\"wishItemId\":1.5,\"amount\":\"10.00\",\"requestKey\":\"" + key8a + "\"}"),
+                    "VALIDATION");
+            checkHandlerError("19. handler wishItemId boolean",
+                    handler.handle(userAId, "CONTRIBUTION_ADD",
+                            "{\"wishItemId\":true,\"amount\":\"10.00\",\"requestKey\":\"" + key8a + "\"}"),
+                    "VALIDATION");
+            checkHandlerError("19. handler amount invalid",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", contributionPayload(wi8, "abc", key8a)),
+                    "VALIDATION");
+            checkHandlerError("19. handler requestKey invalid",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", contributionPayload(wi8, "10.00", "bad")),
+                    "VALIDATION");
+            checkHandlerError("19. handler missing requestKey",
+                    handler.handle(userAId, "CONTRIBUTION_ADD",
+                            "{\"wishItemId\":" + wi8 + ",\"amount\":\"10.00\"}"),
+                    "VALIDATION");
+            checkHandlerError("19. handler unauthenticated",
+                    handler.handle(0, "CONTRIBUTION_ADD", contributionPayload(wi8, "10.00", key8a)),
+                    "UNAUTHENTICATED");
+            checkHandlerError("19. handler missing wish item",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", contributionPayload(999999999L, "10.00", key8a)),
+                    "NOT_FOUND");
+            checkHandlerError("19. handler owner contributes",
+                    handler.handle(ownerId, "CONTRIBUTION_ADD", contributionPayload(wi8, "10.00", key8a)),
+                    "CONFLICT");
+            checkHandlerError("19. handler exceeds remaining",
+                    handler.handle(userAId, "CONTRIBUTION_ADD", contributionPayload(wi8, "1500.00", key8a)),
+                    "AMOUNT_EXCEEDS_REMAINING");
+            check("19. DB WI8 no contributions after invalid attempts",
+                    countContributions(wi8, "ACTIVE") == 0);
+
+            JsonObject h1 = parseJson(handler.handle(userAId, "CONTRIBUTION_ADD",
+                    contributionPayload(wi8, "300.00", key8a)));
+            check("19. handler A 300 on WI8 ok",
+                    h1.get("ok").getAsBoolean()
+                    && "300.00".equals(h1.get("raised").getAsString())
+                    && "700.00".equals(h1.get("remaining").getAsString())
+                    && !h1.get("completed").getAsBoolean());
+
+            JsonObject h2 = parseJson(handler.handle(userAId, "CONTRIBUTION_ADD",
+                    contributionPayload(wi8, "300.00", key8a)));
+            check("19. handler replay K8a ok & same amounts",
+                    h2.get("ok").getAsBoolean()
+                    && "300.00".equals(h2.get("raised").getAsString())
+                    && "700.00".equals(h2.get("remaining").getAsString())
+                    && !h2.get("completed").getAsBoolean()
+                    && countContributions(wi8, "ACTIVE") == 1);
+
+            JsonObject h3 = parseJson(handler.handle(userBId, "CONTRIBUTION_ADD",
+                    contributionPayload(wi8, "700.00", key8b)));
+            check("19. handler B 700 completes WI8",
+                    h3.get("ok").getAsBoolean()
+                    && "1000.00".equals(h3.get("raised").getAsString())
+                    && "0.00".equals(h3.get("remaining").getAsString())
+                    && h3.get("completed").getAsBoolean()
+                    && "COMPLETED".equals(getWishStatus(wi8)));
+
+            checkHandlerError("19. handler new key after completion",
+                    handler.handle(userAId, "CONTRIBUTION_ADD",
+                            contributionPayload(wi8, "10.00", UUID.randomUUID().toString())),
+                    "CONFLICT");
+
+            JsonObject h4 = parseJson(handler.handle(userBId, "CONTRIBUTION_ADD",
+                    contributionPayload(wi8, "700.00", key8b)));
+            check("19. handler replay after completion ok & completed=true",
+                    h4.get("ok").getAsBoolean()
+                    && "1000.00".equals(h4.get("raised").getAsString())
+                    && "0.00".equals(h4.get("remaining").getAsString())
+                    && h4.get("completed").getAsBoolean());
+
+            check("19. DB WI8 notifications GIFT_FUNDED=2 & GIFT_RECEIVED=1",
+                    countNotifications(wi8, "GIFT_FUNDED", null) == 2
+                    && countNotifications(wi8, "GIFT_RECEIVED", ownerId) == 1);
 
         } finally {
             cleanup();
@@ -464,6 +563,28 @@ public class ContributionCheck {
         } finally {
             pool.shutdown();
         }
+    }
+
+    private static JsonObject parseJson(String response) {
+        return JsonParser.parseString(response).getAsJsonObject();
+    }
+
+    private static String contributionPayload(long wishItemId, String amount, String requestKey) {
+        JsonObject payload = new JsonObject();
+        payload.addProperty("wishItemId", wishItemId);
+        payload.addProperty("amount", amount);
+        payload.addProperty("requestKey", requestKey);
+        return payload.toString();
+    }
+
+    private static void checkHandlerError(String name, String response, String expectedCode) {
+        JsonObject out = parseJson(response);
+        boolean passed = out.has("ok") && !out.get("ok").getAsBoolean()
+                && out.has("errorCode") && expectedCode.equals(out.get("errorCode").getAsString());
+        if (!passed) {
+            System.out.println("  -> got " + response);
+        }
+        check(name, passed);
     }
 
 }
