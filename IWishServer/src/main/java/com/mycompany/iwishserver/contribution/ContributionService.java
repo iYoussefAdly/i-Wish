@@ -19,6 +19,8 @@ import com.mycompany.common.model.NotificationType;
 import com.mycompany.iwishserver.notification.NotificationService;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
@@ -30,6 +32,8 @@ public class ContributionService {
     private final NotificationService notificationService = new NotificationService();
 
     private record WishItemRow(long wishListId, long ownerId, String itemName, BigDecimal targetPrice, String status) {}
+
+    private record RefundRow(long contributorId, BigDecimal amount) {}
 
     public ContributionResult contribute(long contributorId, long wishItemId, String amountText, String requestKeyText) {
 
@@ -235,6 +239,104 @@ public class ContributionService {
         } catch (SQLException e) {
             LOG.error("Could not save contribution", e);
             return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
+        }
+    }
+
+    public CancelResult cancelWishItem(long requesterId, long wishItemId) {
+        if (requesterId <= 0) {
+            return CancelResult.failure("UNAUTHENTICATED", "Sign in first.");
+        }
+        if (wishItemId <= 0) {
+            return CancelResult.failure("VALIDATION", "wishItemId must be positive.");
+        }
+
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                WishItemRow wishItem = lockWishItem(conn, wishItemId);
+                if (wishItem == null) {
+                    conn.commit();
+                    return CancelResult.failure("NOT_FOUND", "Wish item not found.");
+                }
+
+                if (wishItem.ownerId() != requesterId) {
+                    conn.commit();
+                    return CancelResult.failure("CONFLICT", "You can only cancel your own wish items.");
+                }
+
+                if ("COMPLETED".equals(wishItem.status())) {
+                    conn.commit();
+                    return CancelResult.failure("CONFLICT", "Completed wishes cannot be cancelled.");
+                }
+                if ("CANCELLED".equals(wishItem.status())) {
+                    conn.commit();
+                    return CancelResult.failure("CONFLICT", "This wish has already been cancelled.");
+                }
+
+                List<RefundRow> activeContributions = new ArrayList<>();
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT contributor_id, amount FROM contribution "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE")) {
+                    ps.setLong(1, wishItemId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            activeContributions.add(new RefundRow(
+                                    rs.getLong("contributor_id"),
+                                    rs.getBigDecimal("amount")
+                            ));
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE wish_item SET status = 'CANCELLED' "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
+                    ps.setLong(1, wishItemId);
+                    if (ps.executeUpdate() != 1) {
+                        conn.rollback();
+                        return CancelResult.failure("CONFLICT", "Could not cancel the wish item.");
+                    }
+                }
+
+                int refundedCount = 0;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE contribution SET status = 'REFUNDED' "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
+                    ps.setLong(1, wishItemId);
+                    refundedCount = ps.executeUpdate();
+                }
+
+                BigDecimal refundedTotal = BigDecimal.ZERO;
+                for (RefundRow c : activeContributions) {
+                    refundedTotal = refundedTotal.add(c.amount());
+                    String body = "Your contribution of " + c.amount().setScale(2).toPlainString()
+                            + " for \"" + wishItem.itemName() + "\" has been refunded.";
+                    notificationService.create(
+                            conn,
+                            c.contributorId(),
+                            NotificationType.CONTRIBUTION_REFUNDED,
+                            requesterId,
+                            wishItemId,
+                            body
+                    );
+                }
+
+                conn.commit();
+                return CancelResult.success(refundedCount, refundedTotal.setScale(2));
+
+            } catch (SQLException e) {
+                conn.rollback();
+                LOG.error("Could not cancel wish item", e);
+                return CancelResult.failure("INTERNAL", "Could not cancel the wish item.");
+            } finally {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ignored) {
+                }
+            }
+        } catch (SQLException e) {
+            LOG.error("Could not cancel wish item", e);
+            return CancelResult.failure("INTERNAL", "Could not cancel the wish item.");
         }
     }
 

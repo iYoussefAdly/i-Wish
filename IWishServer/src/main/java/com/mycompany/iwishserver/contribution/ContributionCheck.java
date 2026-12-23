@@ -16,6 +16,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.Callable;
 
 /**
  *
@@ -48,6 +49,9 @@ public class ContributionCheck {
             long wi2 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
             long wi3 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
             long wi4 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            long wi5 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            long wi6 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            long wi7 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
 
             String validKey = UUID.randomUUID().toString();
             checkError("contributorId=0", service.contribute(0, wi1, "10.00", validKey), "UNAUTHENTICATED");
@@ -158,6 +162,54 @@ public class ContributionCheck {
             int funded11 = countNotifications(wi4, "GIFT_FUNDED", null);
             check("11. DB WI4 GIFT_RECEIVED = 1 & GIFT_FUNDED = 2",
                     received11 == 1 && funded11 == 2);
+            checkError("12. cancel requesterId=0", service.cancelWishItem(0, wi5), "UNAUTHENTICATED");
+            checkError("12. cancel wishItemId=0", service.cancelWishItem(ownerId, 0), "VALIDATION");
+            checkError("12. cancel non-existent", service.cancelWishItem(ownerId, 999999999L), "NOT_FOUND");
+
+            checkError("13. non-owner cannot cancel WI5", service.cancelWishItem(userAId, wi5), "CONFLICT");
+
+            service.contribute(userAId, wi5, "200.00", UUID.randomUUID().toString());
+            service.contribute(userBId, wi5, "300.00", UUID.randomUUID().toString());
+            CancelResult r14 = service.cancelWishItem(ownerId, wi5);
+            check("14. owner cancel WI5 ok & refunded 2 / 500.00",
+                    r14.ok()
+                    && r14.refundedCount() == 2
+                    && eq(r14.refundedAmount(), "500.00"));
+            check("14. DB WI5 status=CANCELLED, 0 ACTIVE, 2 REFUNDED, 2 CONTRIBUTION_REFUNDED",
+                    "CANCELLED".equals(getWishStatus(wi5))
+                    && countContributions(wi5, "ACTIVE") == 0
+                    && countContributions(wi5, "REFUNDED") == 2
+                    && countNotifications(wi5, "CONTRIBUTION_REFUNDED", userAId) == 1
+                    && countNotifications(wi5, "CONTRIBUTION_REFUNDED", userBId) == 1);
+
+            checkError("15. cancel WI5 again (already cancelled)", service.cancelWishItem(ownerId, wi5), "CONFLICT");
+
+            checkError("16. contribute to cancelled WI5",
+                    service.contribute(userAId, wi5, "10.00", UUID.randomUUID().toString()), "CONFLICT");
+
+            checkError("17. cancel completed WI1", service.cancelWishItem(ownerId, wi1), "CONFLICT");
+            check("17. DB WI1 still COMPLETED", "COMPLETED".equals(getWishStatus(wi1)));
+
+            Object[] r18 = runBoth(
+                    () -> service.cancelWishItem(ownerId, wi7),
+                    () -> service.contribute(userAId, wi7, "250.00", UUID.randomUUID().toString())
+            );
+            CancelResult c18 = (CancelResult) r18[0];
+            ContributionResult add18 = (ContributionResult) r18[1];
+            boolean dbConsistent18 = "CANCELLED".equals(getWishStatus(wi7))
+                    && countContributions(wi7, "ACTIVE") == 0
+                    && ((add18.ok()
+                    && countContributions(wi7, "REFUNDED") == 1
+                    && c18.refundedCount() == 1
+                    && eq(c18.refundedAmount(), "250.00")
+                    && countNotifications(wi7, "CONTRIBUTION_REFUNDED", userAId) == 1)
+                    || (!add18.ok()
+                    && "CONFLICT".equals(add18.errorCode())
+                    && countContributions(wi7, "REFUNDED") == 0
+                    && c18.refundedCount() == 0
+                    && eq(c18.refundedAmount(), "0.00")
+                    && countNotifications(wi7, "CONTRIBUTION_REFUNDED", userAId) == 0));
+            check("18. Concurrency WI7 cancel vs contribute is consistent", c18.ok() && dbConsistent18);
 
         } finally {
             cleanup();
@@ -379,6 +431,38 @@ public class ContributionCheck {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
             }
+        }
+    }
+
+    private static void checkError(String name, CancelResult result, String expectedCode) {
+        boolean passed = !result.ok() && expectedCode.equals(result.errorCode());
+        if (!passed) {
+            System.out.println("  -> got ok=" + result.ok() + ", errorCode=" + result.errorCode()
+                    + ", message=" + result.message());
+        }
+        check(name, passed);
+    }
+
+    private static <A, B> Object[] runBoth(Callable<A> t1, Callable<B> t2) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            Future<A> f1 = pool.submit(() -> {
+                ready.countDown();
+                go.await();
+                return t1.call();
+            });
+            Future<B> f2 = pool.submit(() -> {
+                ready.countDown();
+                go.await();
+                return t2.call();
+            });
+            ready.await();
+            go.countDown();
+            return new Object[]{f1.get(), f2.get()};
+        } finally {
+            pool.shutdown();
         }
     }
 
