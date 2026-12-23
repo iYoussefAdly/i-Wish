@@ -273,6 +273,12 @@
 .picture-button:hover {
     -fx-background-color: #dcefe6;
 }
+
+.picture-button.input-invalid, .picture-button.input-invalid:hover {
+    -fx-border-color: #d43a33;
+    -fx-border-width: 2;
+}
+
 .picture-icon {
     -fx-fill: transparent;
     -fx-stroke: #0e6b57;
@@ -304,4 +310,27 @@
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
     -fx-padding: 0;
     -fx-shape: " ";
+}
+
+.picture-remove {
+    -fx-background-color: #d43a33;
+    -fx-background-radius: 12;
+    -fx-text-fill: white;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 14px;
+    -fx-min-width: 24;
+    -fx-pref-width: 24;
+    -fx-min-height: 24;
+    -fx-pref-height: 24;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-translate-x: 6;
+    -fx-translate-y: -6;
+}
+.picture-remove:hover {
+    -fx-background-color: #b52f29;
+}
+
+.muted.picture-text-error {
+    -fx-text-fill: #d43a33;
 }
