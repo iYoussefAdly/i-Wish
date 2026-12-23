@@ -7,7 +7,8 @@ module com.mycompany.iwishserver {
     requires mysql.connector.j;
     requires org.slf4j;
     requires org.slf4j.simple;
-
+     requires com.google.gson;
+    
     opens com.mycompany.iwishserver to javafx.fxml;
     exports com.mycompany.iwishserver;
 }

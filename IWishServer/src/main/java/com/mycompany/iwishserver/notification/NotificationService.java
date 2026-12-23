@@ -5,28 +5,121 @@
 package com.mycompany.iwishserver.notification;
 
 import com.mycompany.common.model.NotificationType;
+import com.mycompany.iwishserver.db.Database;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.sql.Statement;
+import java.sql.Types;
 
 /**
  *
  * @author ranamustafa
  */
 public class NotificationService {
-    
-    public String listNotifications (long userId) {
-        return "";
-    }
-    
-    public String markRead (long userId, long notificationId) {
-        return "";
-    }
-    
-    public int countUnreadNotifications(long userId) {
-        return 0;
-    }
-    
-    public void create(long userId, NotificationType type, String body) {
-    
 
+    public String listNotifications(long userId) {
+        String sql = "SELECT n.notification_id, n.type, n.body, n.is_read, n.created_at, "
+                + "n.actor_id, u.avatar_id, "
+                + "(n.type = 'FRIEND_REQUEST' AND f.status = 'PENDING') AS can_respond "
+                + "FROM notification n "
+                + "LEFT JOIN user_app u ON u.user_id = n.actor_id "
+                + "LEFT JOIN friendship f ON f.user_low_id = LEAST(n.actor_id, n.recipient_id) "
+                + "AND f.user_high_id = GREATEST(n.actor_id, n.recipient_id) "
+                + "AND f.requester_id = n.actor_id "
+                + "WHERE n.recipient_id = ? ORDER BY n.notification_id DESC LIMIT 50";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, userId);
+            JsonArray result = new JsonArray();
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                while (rs.next()) {
+                    JsonObject item = new JsonObject();
+                    item.addProperty("notificationId", rs.getLong("notification_id"));
+                    item.addProperty("type", rs.getString("type"));
+                    item.addProperty("body", rs.getString("body"));
+                    item.addProperty("isRead", rs.getBoolean("is_read"));
+                    item.addProperty("createdAt", rs.getString("created_at"));
+                    item.addProperty("actorId", rs.getLong("actor_id"));
+                    item.addProperty("avatarId", rs.getLong("avatar_id"));
+                    item.addProperty("canRespond", rs.getBoolean("can_respond"));
+                    result.add(item);
+                }
+            }
+            return result.toString();
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
     }
-    
+
+    public String markRead(long userId, long notificationId) {
+        String sql = "UPDATE notification SET is_read = TRUE WHERE notification_id = ? AND recipient_id = ?";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, notificationId);
+            preparedStatement.setLong(2, userId);
+            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
+
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
+    }
+
+    public int countUnreadNotifications(long userId) {
+        String sql = "SELECT COUNT(*) FROM notification WHERE recipient_id = ? AND is_read = FALSE";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, userId);
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return -1;
+        }
+    }
+
+    public long create(Connection conn, long recipientId, NotificationType type,
+            Long actorId, Long wishItemId, String body) throws SQLException {
+        String sql = "INSERT INTO notification (recipient_id, type, actor_id, wish_item_id, body) "
+                + "VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, recipientId);
+            ps.setString(2, type.name());
+
+            if (actorId == null) {
+                ps.setNull(3, Types.BIGINT);
+            } else {
+                ps.setLong(3, actorId);
+            }
+
+            if (wishItemId == null) {
+                ps.setNull(4, Types.BIGINT);
+            } else {
+                ps.setLong(4, wishItemId);
+            }
+
+            ps.setString(5, body);
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getLong(1);
+                }
+                throw new SQLException("No generated key returned for notification.");
+            }
+        }
+    }
+
+    public void create(long userId, NotificationType type, long actorId, String body) {
+        try (Connection connection = Database.getConnection()) {
+            create(connection, userId, type, actorId, null, body);
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+        }
+    }
+
 }

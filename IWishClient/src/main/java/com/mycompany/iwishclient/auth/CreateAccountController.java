@@ -139,7 +139,7 @@ public class CreateAccountController {
             return;
         }
         String birthdateText = birthdateField.getText().trim();
-        LocalDate birthdate = birthdateText.isEmpty() ? null : parseBirthdate(birthdateText);
+        LocalDate birthdate = parseBirthdate(birthdateText);
 
         String response = authService.register(
                 displayNameField.getText().trim(),
@@ -176,10 +176,10 @@ public class CreateAccountController {
 
         String displayName = displayNameField.getText().trim();
         if (displayName.isEmpty()) {
-            showFieldError(displayNameField, displayNameError, "Display name is required.");
+            showFieldError(displayNameField, displayNameError, "Name is required.");
             valid = false;
         } else if (displayName.length() > 80) {
-            showFieldError(displayNameField, displayNameError, "Display name must be 80 characters or fewer.");
+            showFieldError(displayNameField, displayNameError, "Name must be 80 characters or fewer.");
             valid = false;
         } else {
             clearFieldError(displayNameField, displayNameError);
@@ -208,7 +208,10 @@ public class CreateAccountController {
         }
 
         String birthdateText = birthdateField.getText().trim();
-        if (!birthdateText.isEmpty() && parseBirthdate(birthdateText) == null) {
+        if (birthdateText.isEmpty()) {
+            showFieldError(birthdateField, birthdateError, "Birthdate is required.");
+            valid = false;
+        } else if (parseBirthdate(birthdateText) == null) {
             showFieldError(birthdateField, birthdateError, "Use DD / MM / YYYY (e.g. 14 / 03 / 2003).");
             valid = false;
         } else {

@@ -456,7 +456,7 @@
 }
 
 .field {
-    -fx-spacing: 6;
+    -fx-spacing: 4;
 }
 
 .field-label {
@@ -549,7 +549,7 @@
 }
 
 .avatar-row {
-    -fx-spacing: 4;
+    -fx-spacing: 8;
     -fx-alignment: center-left;
 }
 

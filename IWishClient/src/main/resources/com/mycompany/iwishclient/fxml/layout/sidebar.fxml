@@ -71,7 +71,7 @@
                 </image>
             </ImageView>
         </StackPane>
-        <Label maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
+        <Label fx:id="userNameLabel" maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
         <Button mnemonicParsing="false" onMouseClicked="#logout" styleClass="icon-button">
             <graphic>
                 <ImageView fitHeight="18.0" fitWidth="18.0" mouseTransparent="true" preserveRatio="true">

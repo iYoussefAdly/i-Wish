@@ -1,11 +1,15 @@
 package com.mycompany.iwishclient.layout;
 
+import com.mycompany.common.model.User;
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.auth.Session;
 import com.mycompany.iwishclient.friend.FriendService;
 import java.io.IOException;
+import java.net.URL;
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import com.mycompany.iwishclient.navigation.SceneManager;
@@ -36,6 +40,9 @@ public class SidebarController {
     private VBox secretChatList;
     @FXML
     private ImageView userAvatar;
+
+    @FXML
+    private Label userNameLabel;
     
     public void setOnNavigate(Consumer<String> onNavigate) {
         this.onNavigate = onNavigate;
@@ -45,7 +52,22 @@ public class SidebarController {
     
     @FXML
     private void initialize() {
+        loadCurrentUser();
         loadFriends();
+    }
+
+    private void loadCurrentUser() {
+        User user = Session.getCurrentUser();
+        if (user == null) {
+            return;
+        }
+        userNameLabel.setText(user.displayName());
+        if (user.avatar() != null && user.avatar().image() != null) {
+            URL avatarUrl = App.class.getResource(user.avatar().image());
+            if (avatarUrl != null) {
+                userAvatar.setImage(new Image(avatarUrl.toExternalForm()));
+            }
+        }
     }
     
     private void loadFriends() {
@@ -92,6 +114,7 @@ public class SidebarController {
     @FXML
     private void logout(MouseEvent event) {
         event.consume();
+        Session.clear();
         try {
             SceneManager.showSignIn();
         } catch (IOException ex) {
