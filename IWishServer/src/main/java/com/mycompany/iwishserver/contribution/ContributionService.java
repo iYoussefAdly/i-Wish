@@ -16,8 +16,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
-
 /**
  *
  * @author mbp
@@ -89,7 +87,7 @@ public class ContributionService {
         try (Connection conn = Database.getConnection()) {
             conn.setAutoCommit(false);
             try {
-            
+
                 Long existingWishItemId = findExistingWishItemId(conn, contributorId, canonicalRequestKey, false);
                 if (existingWishItemId != null) {
                     ContributionResult result = loadProgress(conn, existingWishItemId);
@@ -97,14 +95,12 @@ public class ContributionService {
                     return result;
                 }
 
-           
                 WishItemRow wishItem = lockWishItem(conn, wishItemId);
                 if (wishItem == null) {
                     conn.commit();
                     return ContributionResult.failure("NOT_FOUND", "Wish item not found.");
                 }
 
-   
                 existingWishItemId = findExistingWishItemId(conn, contributorId, canonicalRequestKey, true);
                 if (existingWishItemId != null) {
                     ContributionResult result = loadProgress(conn, existingWishItemId);
@@ -120,16 +116,13 @@ public class ContributionService {
                     return ContributionResult.failure("CONFLICT", msg);
                 }
 
-      
                 if (isOwner(conn, wishItem.wishListId(), contributorId)) {
                     conn.commit();
                     return ContributionResult.failure("CONFLICT", "You cannot contribute to your own wish.");
                 }
 
-    
                 BigDecimal raised = calculateRaisedForUpdate(conn, wishItemId);
 
-  
                 BigDecimal remaining = wishItem.targetPrice().subtract(raised);
                 if (amount.compareTo(remaining) > 0) {
                     conn.commit();
@@ -139,10 +132,9 @@ public class ContributionService {
                     );
                 }
 
-   
                 try (PreparedStatement ps = conn.prepareStatement(
                         "INSERT INTO contribution (wish_item_id, contributor_id, amount, status, request_key) "
-                                + "VALUES (?, ?, ?, 'ACTIVE', ?)")) {
+                        + "VALUES (?, ?, ?, 'ACTIVE', ?)")) {
                     ps.setLong(1, wishItemId);
                     ps.setLong(2, contributorId);
                     ps.setBigDecimal(3, amount);
@@ -150,11 +142,31 @@ public class ContributionService {
                     ps.executeUpdate();
                 }
 
+                BigDecimal newRaised = raised.add(amount);
+                BigDecimal newRemaining = wishItem.targetPrice().subtract(newRaised);
+                boolean completed = newRaised.compareTo(wishItem.targetPrice()) == 0;
+
+                if (completed) {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE wish_item "
+                            + "SET status = 'COMPLETED', completed_at = NOW(3) "
+                            + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
+                        ps.setLong(1, wishItemId);
+                        int updated = ps.executeUpdate();
+                        if (updated != 1) {
+                            conn.rollback();
+                            LOG.error("Expected 1 wish_item row updated to COMPLETED for wishItemId={}, got {}",
+                                    wishItemId, updated);
+                            return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
+                        }
+                    }
+                }
+
                 conn.commit();
                 return ContributionResult.success(
-                        raised.add(amount).setScale(2),
-                        remaining.subtract(amount).setScale(2),
-                        false
+                        newRaised.setScale(2),
+                        newRemaining.setScale(2),
+                        completed
                 );
 
             } catch (SQLIntegrityConstraintViolationException e) {
