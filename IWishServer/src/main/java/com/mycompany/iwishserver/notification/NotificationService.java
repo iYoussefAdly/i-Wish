@@ -30,7 +30,7 @@ public class NotificationService {
             try(ResultSet rs = preparedStatement.executeQuery()) {
                 while(rs.next()) {
                     JsonObject item = new JsonObject();
-                    item.addProperty("notification_id",  rs.getLong("notification_id"));
+                    item.addProperty("notificationId",  rs.getLong("notification_id"));
                     item.addProperty("type", rs.getString("type"));
                     item.addProperty("body", rs.getString("body"));
                     item.addProperty("isRead", rs.getBoolean("is_read"));
@@ -46,7 +46,17 @@ public class NotificationService {
     }
 
     public String markRead(long userId, long notificationId) {
-        return "";
+        String sql = "UPDATE notification SET is_read = TRUE WHERE notification_id = ? AND recipient_id = ?";
+        try (Connection connection = Database.getConnection(); 
+             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, notificationId);
+            preparedStatement.setLong(2, userId);
+            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
+            
+        }catch (SQLException ex){
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
     }
 
     public int countUnreadNotifications(long userId) {

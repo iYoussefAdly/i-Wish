@@ -4,6 +4,7 @@
  */
 package com.mycompany.iwishserver.notification;
 
+import com.google.gson.JsonParser;
 import com.mycompany.iwishserver.RequestHandler;
 
 /**
@@ -31,7 +32,7 @@ public class NotificationHandler implements RequestHandler {
             case NotificationActions.NOTIFICATION_LIST:
                 return service.listNotifications(userId);
             case NotificationActions.NOTIFICATION_MARK_READ: {
-                long notificationId = 0L; // TODO: read it from payload
+                long notificationId = JsonParser.parseString(payload).getAsJsonObject().get("notificationId").getAsLong();
                 return service.markRead(userId, notificationId);
             }
             case NotificationActions.NOTIFICATION_UNREAD_COUNT:
