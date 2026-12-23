@@ -23,10 +23,17 @@ public class AuthService {
 
     private static final String CHECK_EMAIL_SQL
             = "SELECT 1 FROM user_app WHERE email = ? LIMIT 1";
+    private static final String FIND_AVATAR_BY_NAME_SQL
+            = "SELECT avatar_id, name, image FROM avatar WHERE LOWER(name) = ? LIMIT 1";
+    private static final String FIND_DEFAULT_AVATAR_SQL
+            = "SELECT avatar_id, name, image FROM avatar ORDER BY avatar_id LIMIT 1";
     private static final String INSERT_USER_SQL
-            = "INSERT INTO user_app (email, password, display_name, birthdate, avatar) VALUES (?, ?, ?, ?, ?)";
+            = "INSERT INTO user_app (email, password, display_name, birthdate, avatar_id) VALUES (?, ?, ?, ?, ?)";
     private static final String LOGIN_SQL
-            = "SELECT user_id, password, display_name, avatar, is_active FROM user_app WHERE email = ? LIMIT 1";
+            = "SELECT u.user_id, u.password, u.display_name, u.is_active, "
+            + "a.avatar_id, a.name AS avatar_name, a.image AS avatar_image "
+            + "FROM user_app u LEFT JOIN avatar a ON u.avatar_id = a.avatar_id "
+            + "WHERE u.email = ? LIMIT 1";
 
     public String register(String displayName, String email, String password, LocalDate birthdate, String avatar) {
         String normalizedEmail = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
@@ -39,8 +46,9 @@ public class AuthService {
             if (emailExists(conn, normalizedEmail)) {
                 return "EMAIL_EXISTS";
             }
-            long userId = insertUser(conn, normalizedEmail, password, normalizedName, birthdate, normalizedAvatar);
-            return "OK|" + userId + "|" + normalizedName + "|" + normalizedAvatar;
+            AvatarRow avatarRow = findAvatar(conn, normalizedAvatar);
+            long userId = insertUser(conn, normalizedEmail, password, normalizedName, birthdate, avatarRow.id());
+            return formatOkResponse(userId, normalizedName, avatarRow);
         } catch (SQLException ex) {
             return "DB_ERROR";
         }
@@ -66,11 +74,16 @@ public class AuthService {
                 }
                 long userId = rs.getLong("user_id");
                 String displayName = rs.getString("display_name");
-                String avatar = rs.getString("avatar");
-                if (avatar == null || avatar.isBlank()) {
-                    avatar = "fox";
+                long avatarId = rs.getLong("avatar_id");
+                String avatarName = rs.getString("avatar_name");
+                String avatarImage = rs.getString("avatar_image");
+                if (avatarName == null || avatarName.isBlank()) {
+                    avatarName = "fox";
                 }
-                return "OK|" + userId + "|" + displayName + "|" + avatar;
+                if (avatarImage == null) {
+                    avatarImage = "";
+                }
+                return formatOkResponse(userId, displayName, new AvatarRow(avatarId, avatarName, avatarImage));
             }
         } catch (SQLException ex) {
             return "DB_ERROR";
@@ -86,7 +99,25 @@ public class AuthService {
         }
     }
 
-    private long insertUser(Connection conn, String email, String password, String displayName, LocalDate birthdate, String avatar)
+    private AvatarRow findAvatar(Connection conn, String avatarName) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(FIND_AVATAR_BY_NAME_SQL)) {
+            ps.setString(1, avatarName);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new AvatarRow(rs.getLong("avatar_id"), rs.getString("name"), rs.getString("image"));
+                }
+            }
+        }
+        try (PreparedStatement ps = conn.prepareStatement(FIND_DEFAULT_AVATAR_SQL);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return new AvatarRow(rs.getLong("avatar_id"), rs.getString("name"), rs.getString("image"));
+            }
+        }
+        throw new SQLException("No avatars found in avatar table.");
+    }
+
+    private long insertUser(Connection conn, String email, String password, String displayName, LocalDate birthdate, long avatarId)
             throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(INSERT_USER_SQL, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, email);
@@ -97,7 +128,7 @@ public class AuthService {
             } else {
                 ps.setNull(4, Types.DATE);
             }
-            ps.setString(5, avatar);
+            ps.setLong(5, avatarId);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -106,5 +137,12 @@ public class AuthService {
             }
             throw new SQLException("Creating user failed, no ID obtained.");
         }
+    }
+
+    private String formatOkResponse(long userId, String displayName, AvatarRow avatar) {
+        return "OK|" + userId + "|" + displayName + "|" + avatar.id() + "|" + avatar.name() + "|" + avatar.image();
+    }
+
+    private record AvatarRow(long id, String name, String image) {
     }
 }

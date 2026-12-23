@@ -28,9 +28,16 @@ public class Session {
         currentUser = null;
     }
 
-    public static Avatar avatarForName(String avatarName) {
+    public static Avatar avatarFor(long avatarId, String avatarName, String avatarImage) {
         String name = (avatarName == null || avatarName.isBlank()) ? "fox" : avatarName.trim();
-        String imagePath = "/com/mycompany/iwishclient/images/avatars/avatar-" + name + ".png";
-        return new Avatar(0L, name, imagePath);
+        String imagePath;
+        if (avatarImage == null || avatarImage.isBlank()) {
+            imagePath = "/com/mycompany/iwishclient/images/avatars/avatar-" + name + ".png";
+        } else if (avatarImage.startsWith("/")) {
+            imagePath = avatarImage;
+        } else {
+            imagePath = "/com/mycompany/iwishclient/images/avatars/" + avatarImage;
+        }
+        return new Avatar(avatarId, name, imagePath);
     }
 }

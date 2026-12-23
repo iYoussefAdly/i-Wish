@@ -59,7 +59,9 @@ public class AuthService {
         String[] parts = response.split("\\|", -1);
         long userId = Long.parseLong(parts[1]);
         String displayName = parts[2];
-        String avatarName = parts.length > 3 ? parts[3] : "fox";
-        Session.setCurrentUser(new User(userId, displayName, Session.avatarForName(avatarName)));
+        long avatarId = parts.length > 3 && !parts[3].isBlank() ? Long.parseLong(parts[3]) : 0L;
+        String avatarName = parts.length > 4 ? parts[4] : "fox";
+        String avatarImage = parts.length > 5 ? parts[5] : "";
+        Session.setCurrentUser(new User(userId, displayName, Session.avatarFor(avatarId, avatarName, avatarImage)));
     }
 }

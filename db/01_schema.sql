@@ -3,17 +3,26 @@
 CREATE DATABASE IF NOT EXISTS iwish CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE iwish;
 
+CREATE TABLE avatar (
+  avatar_id BIGINT       NOT NULL AUTO_INCREMENT,
+  name      VARCHAR(50)  NOT NULL,
+  image     VARCHAR(500) NOT NULL,
+  PRIMARY KEY (avatar_id),
+  UNIQUE KEY uq_avatar_name (name)
+) ENGINE=InnoDB;
+
 CREATE TABLE user_app (
   user_id      BIGINT       NOT NULL AUTO_INCREMENT,
   email        VARCHAR(190) NOT NULL,                   -- also the sign-in name
   password     CHAR(60)     NOT NULL,                   -- BCrypt hash, never the password itself
   display_name VARCHAR(80)  NOT NULL,
-  avatar       VARCHAR(30)  NOT NULL DEFAULT 'fox',
   created_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   birthdate    DATE         NULL,
   is_active    BOOLEAN      NOT NULL DEFAULT TRUE,
+  avatar_id    BIGINT       NOT NULL,
   PRIMARY KEY (user_id),
-  UNIQUE KEY uq_user_email (email)
+  UNIQUE KEY uq_user_email (email),
+  CONSTRAINT fk_user_avatar FOREIGN KEY (avatar_id) REFERENCES avatar (avatar_id)
 ) ENGINE=InnoDB;
 
 -- One row per PAIR of users, smaller id first, so a pair can never have two requests or two friendships.
