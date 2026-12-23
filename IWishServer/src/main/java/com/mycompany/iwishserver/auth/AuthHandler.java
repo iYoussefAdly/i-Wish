@@ -33,7 +33,8 @@ public class AuthHandler implements RequestHandler {
         LocalDate birthdate = (parts.length > 3 && !parts[3].isBlank())
                 ? LocalDate.parse(parts[3].trim())
                 : null;
-        return service.register(displayName, email, password, birthdate);
+        String avatar = (parts.length > 4 && !parts[4].isBlank()) ? parts[4].trim() : "fox";
+        return service.register(displayName, email, password, birthdate, avatar);
     }
     
 }

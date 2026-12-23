@@ -8,6 +8,7 @@ CREATE TABLE user_app (
   email        VARCHAR(190) NOT NULL,                   -- also the sign-in name
   password     CHAR(60)     NOT NULL,                   -- BCrypt hash, never the password itself
   display_name VARCHAR(80)  NOT NULL,
+  avatar       VARCHAR(30)  NOT NULL DEFAULT 'fox',
   created_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   birthdate    DATE         NULL,
   is_active    BOOLEAN      NOT NULL DEFAULT TRUE,
