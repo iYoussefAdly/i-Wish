@@ -10,6 +10,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 /**
  *
@@ -18,7 +20,29 @@ import java.sql.SQLException;
 public class NotificationService {
 
     public String listNotifications(long userId) {
-        return "";
+        String sql = "SELECT notification_id, type, body, is_read, created_at FROM notification "
+                + "WHERE recipient_id = ?  ORDER BY notification_id DESC LIMIT 50";
+        try (Connection connection = Database.getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(sql)) 
+        {   
+            preparedStatement.setLong(1, userId);
+            JsonArray result = new JsonArray();
+            try(ResultSet rs = preparedStatement.executeQuery()) {
+                while(rs.next()) {
+                    JsonObject item = new JsonObject();
+                    item.addProperty("notification_id",  rs.getLong("notification_id"));
+                    item.addProperty("type", rs.getString("type"));
+                    item.addProperty("body", rs.getString("body"));
+                    item.addProperty("isRead", rs.getBoolean("is_read"));
+                    item.addProperty("createdAt", rs.getString("created_at"));
+                    result.add(item);   
+                } 
+            }
+            return result.toString();   
+        } catch (SQLException ex)  {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }       
     }
 
     public String markRead(long userId, long notificationId) {
@@ -27,7 +51,8 @@ public class NotificationService {
 
     public int countUnreadNotifications(long userId) {
         String sql = "SELECT COUNT(*) FROM notification WHERE recipient_id = ? AND is_read = FALSE";
-        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = Database.getConnection(); 
+                PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, userId);
             try (ResultSet rs = preparedStatement.executeQuery()) {
                 rs.next();
