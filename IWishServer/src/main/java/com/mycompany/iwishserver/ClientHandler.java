@@ -13,13 +13,14 @@ import java.util.function.Consumer;
 
 import com.mycompany.iwishserver.auth.AuthHandler;
 import com.mycompany.iwishserver.friend.FriendHandler;
+import com.mycompany.iwishserver.contribution.ContributionHandler;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final Consumer<String> logger;
     private final Set<Socket> activeClients;
-    private final List<RequestHandler> handlers = List.of(new AuthHandler(), new FriendHandler());
+    private final List<RequestHandler> handlers = List.of(new AuthHandler(), new FriendHandler(), new ContributionHandler());
 
     public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients) {
         this.clientSocket = clientSocket;
@@ -56,16 +57,16 @@ public class ClientHandler implements Runnable {
         String action = parts[0].trim();
         String payload = parts.length > 1 ? parts[1] : "";
         long userId = 0L;
-        
+
         if (!action.startsWith("AUTH_")) {
             String[] rest = payload.split("\\|", 2);
             try {
                 userId = Long.parseLong(rest[0]);
-                
+
             } catch (Exception e) {
-            return "INVALID_INPUT";
+                return "INVALID_INPUT";
             }
-            payload = rest.length > 1 ? rest[1] : "" ;
+            payload = rest.length > 1 ? rest[1] : "";
         }
 
         for (RequestHandler handler : handlers) {
