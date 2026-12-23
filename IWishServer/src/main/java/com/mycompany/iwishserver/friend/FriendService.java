@@ -4,7 +4,9 @@
  */
 package com.mycompany.iwishserver.friend;
 
+import com.mycompany.common.model.NotificationType;
 import com.mycompany.iwishserver.db.Database;
+import com.mycompany.iwishserver.notification.NotificationService;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -15,6 +17,8 @@ import java.sql.SQLException;
  * @author ranamustafa
  */
 public class FriendService {
+
+    private final NotificationService notifications = new NotificationService();
 
     public String listFriends(long userId) {
 
@@ -77,11 +81,12 @@ public class FriendService {
         try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, Math.min(fromId, toId));
             preparedStatement.setLong(2, Math.max(fromId, toId));
-            preparedStatement.setLong(3, toId);
+            preparedStatement.setLong(3, fromId);
             preparedStatement.executeUpdate();
+            notifications.create(toId, NotificationType.FRIEND_REQUEST, fromId, nameOf(fromId) + "sent you a friend request");
             return "OK";
         } catch (SQLException ex) {
-            if (ex.getErrorCode() == 1026) {
+            if (ex.getErrorCode() == 1062) {
                 return "ALREADY_EXISTS";
             }
             if (ex.getErrorCode() == 1452) {
@@ -105,7 +110,14 @@ public class FriendService {
             preparedStatement.setLong(1, Math.min(requesterId, userId));
             preparedStatement.setLong(2, Math.max(requesterId, userId));
             preparedStatement.setLong(3, requesterId);
-            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
+            if (preparedStatement.executeUpdate() != 1) {
+                return "NOT_FOUND";
+            }
+            if (accept) {
+                notifications.create(requesterId, NotificationType.FRIEND_ACCEPTED, userId, nameOf(userId) + "accepted your friend request");
+
+            }
+            return "OK";
 
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
@@ -128,4 +140,17 @@ public class FriendService {
 
     }
 
+    private String nameOf(long userId) {
+        String sql = "SELECT display_name FROM user_app WHERE user_id = ? ";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, userId);
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                return rs.next() ? rs.getString(1) : "Someone";
+
+            }
+        } catch (SQLException ex) {
+            return "Someone";
+        }
+
+    }
 }
