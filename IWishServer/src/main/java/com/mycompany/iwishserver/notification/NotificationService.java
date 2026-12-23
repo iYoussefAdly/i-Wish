@@ -20,40 +20,47 @@ import com.google.gson.JsonObject;
 public class NotificationService {
 
     public String listNotifications(long userId) {
-        String sql = "SELECT notification_id, type, body, is_read, created_at FROM notification "
-                + "WHERE recipient_id = ?  ORDER BY notification_id DESC LIMIT 50";
-        try (Connection connection = Database.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql)) 
-        {   
+        String sql = "SELECT n.notification_id, n.type, n.body, n.is_read, n.created_at, "
+                + "n.actor_id, u.avatar_id, "
+                + "(n.type = 'FRIEND_REQUEST' AND f.status = 'PENDING') AS can_respond "
+                + "FROM notification n "
+                + "LEFT JOIN user_app u ON u.user_id = n.actor_id "
+                + "LEFT JOIN friendship f ON f.user_low_id = LEAST(n.actor_id, n.recipient_id) "
+                + "AND f.user_high_id = GREATEST(n.actor_id, n.recipient_id) "
+                + "AND f.requester_id = n.actor_id "
+                + "WHERE n.recipient_id = ? ORDER BY n.notification_id DESC LIMIT 50";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, userId);
             JsonArray result = new JsonArray();
-            try(ResultSet rs = preparedStatement.executeQuery()) {
-                while(rs.next()) {
+            try (ResultSet rs = preparedStatement.executeQuery()) {
+                while (rs.next()) {
                     JsonObject item = new JsonObject();
-                    item.addProperty("notificationId",  rs.getLong("notification_id"));
+                    item.addProperty("notificationId", rs.getLong("notification_id"));
                     item.addProperty("type", rs.getString("type"));
                     item.addProperty("body", rs.getString("body"));
                     item.addProperty("isRead", rs.getBoolean("is_read"));
                     item.addProperty("createdAt", rs.getString("created_at"));
-                    result.add(item);   
-                } 
+                    item.addProperty("actorId", rs.getLong("actor_id"));
+                    item.addProperty("avatarId", rs.getLong("avatar_id"));
+                    item.addProperty("canRespond", rs.getBoolean("can_respond"));
+                    result.add(item);
+                }
             }
-            return result.toString();   
-        } catch (SQLException ex)  {
+            return result.toString();
+        } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
             return "DB_ERROR";
-        }       
+        }
     }
 
     public String markRead(long userId, long notificationId) {
         String sql = "UPDATE notification SET is_read = TRUE WHERE notification_id = ? AND recipient_id = ?";
-        try (Connection connection = Database.getConnection(); 
-             PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, notificationId);
             preparedStatement.setLong(2, userId);
             return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
-            
-        }catch (SQLException ex){
+
+        } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
             return "DB_ERROR";
         }
@@ -61,8 +68,7 @@ public class NotificationService {
 
     public int countUnreadNotifications(long userId) {
         String sql = "SELECT COUNT(*) FROM notification WHERE recipient_id = ? AND is_read = FALSE";
-        try (Connection connection = Database.getConnection(); 
-                PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, userId);
             try (ResultSet rs = preparedStatement.executeQuery()) {
                 rs.next();
@@ -74,12 +80,13 @@ public class NotificationService {
         }
     }
 
-    public void create(long userId, NotificationType type, String body) {
-        String sql = "INSERT INTO notification (recipient_id, type, body) VALUES (?, ?, ?)";
+    public void create(long userId, NotificationType type, long actorId, String body) {
+        String sql = "INSERT INTO notification (recipient_id, type, actor_id, body) VALUES (?, ?, ?, ?)";
         try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, userId);
             preparedStatement.setString(2, type.name());
-            preparedStatement.setString(3, body);
+            preparedStatement.setLong(3, actorId);
+            preparedStatement.setString(4, body);
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
