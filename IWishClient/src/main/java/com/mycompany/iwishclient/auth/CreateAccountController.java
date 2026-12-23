@@ -176,10 +176,10 @@ public class CreateAccountController {
 
         String displayName = displayNameField.getText().trim();
         if (displayName.isEmpty()) {
-            showFieldError(displayNameField, displayNameError, "Display name is required.");
+            showFieldError(displayNameField, displayNameError, "Name is required.");
             valid = false;
         } else if (displayName.length() > 80) {
-            showFieldError(displayNameField, displayNameError, "Display name must be 80 characters or fewer.");
+            showFieldError(displayNameField, displayNameError, "Name must be 80 characters or fewer.");
             valid = false;
         } else {
             clearFieldError(displayNameField, displayNameError);

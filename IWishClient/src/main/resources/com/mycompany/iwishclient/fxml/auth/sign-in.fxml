@@ -27,11 +27,13 @@
                     <Label styleClass="heading" text="Sign in" />
                     <VBox styleClass="field">
                         <Label styleClass="field-label" text="Email" />
-                        <TextField fx:id="emailField" text="omar@example.com" />
+                        <TextField fx:id="emailField" promptText="name@example.com" />
+                        <Label fx:id="emailError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <VBox styleClass="field">
                         <Label styleClass="field-label" text="Password" />
-                        <PasswordField text="password1" />
+                        <PasswordField fx:id="passwordField" promptText="Enter your password" />
+                        <Label fx:id="passwordError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     </VBox>
                     <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#signIn" styleClass="button-primary" text="Sign in" />
                     <HBox styleClass="link-row">

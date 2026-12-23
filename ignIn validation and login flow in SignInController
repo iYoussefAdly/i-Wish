@@ -1,0 +1,243 @@
+[33mcommit 90aecf62bcb73833114b574f83fae60a9e6b6f0a[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/login-functionality[m[33m)[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Wed Dec 23 09:04:44 2026 +0200
+
+    add error labels in sign-in.fxml
+
+[33mcommit 9ea0927af5af9d3d0d73df25345ddd1b262d3d9c[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Wed Dec 23 08:58:55 2026 +0200
+
+    add login and set Session user in client AuthService
+
+[33mcommit 3dd61701c754910cfc9d93933a95fd20b6485964[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Wed Dec 23 08:39:38 2026 +0200
+
+    add client Session to handle current User
+
+[33mcommit dbaf6e56d29609b43ccc81294857e518c65e6388[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Wed Dec 23 08:33:41 2026 +0200
+
+    add AUTH_LOGIN on server side
+
+[33mcommit 0ca47256f81b31b7bc0fa7859c813172cc5f0758[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Wed Dec 23 08:22:59 2026 +0200
+
+    add AUTH-LOGIN in AuthActions and add login method in AuthService
+
+[33mcommit 677e0e4158ed6a6ff72359074f5b72caffb0a605[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Wed Dec 23 08:13:13 2026 +0200
+
+    save user avatar on registration and return user info
+
+[33mcommit eec1683658aef43ab3e11d6c5b36e968959d8d72[m[33m ([m[1;31morigin/feature/regiester-functionality[m[33m, [m[1;32mfeature/regiester-functionality[m[33m)[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Tue Dec 22 18:49:59 2026 +0200
+
+    Register functionality is done
+
+[33mcommit 1082e4b1a748f09f98f90e48101f46237c2b9d0a[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Tue Dec 22 18:30:57 2026 +0200
+
+    connect AuthService registration to ServerConnection
+
+[33mcommit b574f2ccac00efa0fcc5ad71ee083c9bfbbb35ba[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Tue Dec 22 18:22:08 2026 +0200
+
+    ispatch client requests in ClientHandler
+
+[33mcommit 33e230b884a6236e044cae3a76d688fe53ea868b[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Tue Dec 22 17:55:30 2026 +0200
+
+    start and stop Database pool with TcpServer and add AuthHandler
+
+[33mcommit f2412ac5f56242177c7bdb4cd5fc87ad0ec4c151[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Tue Dec 22 17:37:20 2026 +0200
+
+    Add Auth Handler for Registeration
+
+[33mcommit 7275da794b25a1856d0f63b3ee7f20d8b96df6c0[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Tue Dec 22 15:36:40 2026 +0200
+
+    add function register in AuthService
+
+[33mcommit 620cac3fe3dcdc778595cc613d9a130455f0b129[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Mon Dec 21 00:11:23 2026 +0200
+
+    Finished insert query using PreparedStatement(AuthService is Done)
+
+[33mcommit babe36744d3cfb3830880edb3e7bfdd36e6fdf24[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Mon Dec 21 00:03:53 2026 +0200
+
+    Create AuthService
+
+[33mcommit 28712e860aa490ff89bf02e2accc9ba04752047b[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Mon Dec 21 00:02:00 2026 +0200
+
+    add AuthActions in iWishServer only Register till now
+
+[33mcommit e4d95de3b2a24b3eb77105c869ee03b9588296d3[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Sun Dec 20 23:50:53 2026 +0200
+
+    Integrate AuthService into CreateAccountController
+
+[33mcommit af7fa635de3bb45c600454e7cdf177ddb71bdfba[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Sun Dec 20 23:43:08 2026 +0200
+
+    add AuthService for account registration
+
+[33mcommit de4787e465191406f3de61dac44bad7750fa7f12[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Sun Dec 20 23:29:46 2026 +0200
+
+    fix label error styel for validation
+
+[33mcommit 5dbddede11f4e8a6ae7add1c0f049df19ec62a9e[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Sun Dec 20 23:25:24 2026 +0200
+
+    add validation to CreateAcountController
+
+[33mcommit 825aef774d622f5297d8df4ab7089be5c2e7af7f[m
+Author: Youssef <youssefadly332@gmail.com>
+Date:   Sun Dec 20 23:11:13 2026 +0200
+
+    wire fx:ids and clean initial state in create account
+
+[33mcommit d93b2bcce9f5785fe6a4c5dd9558ddbbdc07c522[m[33m ([m[1;31morigin/development[m[33m, [m[1;32mdevelopment[m[33m)[m
+Author: Aldsouki <ahmedaldsouki3@gmail.com>
+Date:   Sun Dec 20 22:18:57 2026 +0200
+
+    Handle and check DataBase
+
+[33mcommit a14f915a1207ed1b1ab837b17aa09037c0aba752[m[33m ([m[1;31morigin/feature/notifications[m[33m)[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sun Dec 20 22:04:47 2026 +0200
+
+    Add Common Module Dependency to Server
+
+[33mcommit b20cb589005be3c81350fa67061ade535422332b[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sun Dec 20 21:40:53 2026 +0200
+
+    Add Notification Service for Client Structure
+
+[33mcommit 3b3f85d49ac55024b04cd8d66a2f373bd5e1cf1c[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sun Dec 20 21:13:12 2026 +0200
+
+    Fix Notifications Backend
+
+[33mcommit 8756d42546512c4610cd82ac21e6f83a56160ffa[m[33m ([m[1;31morigin/feature/friends-screen[m[33m)[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sun Dec 20 20:55:25 2026 +0200
+
+    Add Friend Service and Update SidebarController
+
+[33mcommit 9adb2d87488b3b9a93a27d92dbb7020688d2d1d3[m
+Merge: c93a030 f1f435c
+Author: Rana Mustafa <146140834+Rana2113@users.noreply.github.com>
+Date:   Sun Dec 20 18:47:31 2026 +0200
+
+    Merge pull request #16 from fix/friends-backend-structure
+    
+    fix Request handler interface
+
+[33mcommit f1f435ca49afe8fbe7a4325d7f613ce69e2c6a16[m[33m ([m[1;31morigin/fix/friends-backend-structure[m[33m)[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sun Dec 20 18:45:38 2026 +0200
+
+    fix Requesthandler
+
+[33mcommit c93a030fea2949aa026512104c9cb0f49f1ecb6d[m
+Merge: c65486e e694001
+Author: Rana Mustafa <146140834+Rana2113@users.noreply.github.com>
+Date:   Sun Dec 20 18:38:43 2026 +0200
+
+    Merge pull request #15 from fix/friends-backend-structure
+    
+    Fix Friends Backend structure
+
+[33mcommit e6940011bff8ce9862e8c7ca9492e571c18fd905[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sun Dec 20 18:37:30 2026 +0200
+
+    Fix Friends Backend
+
+[33mcommit c65486efc04683e811fa6b38eb9dbd3bbeaf3521[m
+Merge: d3834d2 7e8f3a0
+Author: Rana Mustafa <146140834+Rana2113@users.noreply.github.com>
+Date:   Sat Dec 19 23:12:32 2026 +0200
+
+    Merge pull request #14 from feature/notifications
+    
+    Add Notification Handler and Service to Server Structure
+
+[33mcommit 7e8f3a0592041b3a3d34fbfaf569098c17b55530[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sat Dec 19 23:10:46 2026 +0200
+
+    Add Notification Handler and Service to Server Structure
+
+[33mcommit d3834d24ba65a583020d2d6c9e2449a00c6c9a40[m
+Merge: abd42f7 c67ac71
+Author: Rana Mustafa <146140834+Rana2113@users.noreply.github.com>
+Date:   Sat Dec 19 22:13:22 2026 +0200
+
+    Merge pull request #13 from feature/friends-screen
+    
+    Feature/friends screen
+
+[33mcommit c67ac71f30e01588cec19aedea4bcf36dab54fde[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sat Dec 19 22:11:46 2026 +0200
+
+    Add Friend Handler and Service to Server Structure
+
+[33mcommit 43f033557553f44af5502eb0cac1025be25b714e[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sat Dec 19 22:06:50 2026 +0200
+
+    Add RequestHandler interface
+
+[33mcommit 865af8fd8059dc36cb55c9fdde668103b00e2e45[m
+Author: Rana Mustafa <rna0882@gmail.com>
+Date:   Sat Dec 19 19:50:31 2026 +0200
+
+    Add Friend Actions
+
+[33mcommit abd42f7a5c9431ebf7c3ae6356e40b8491d6b074[m
+Merge: 2ccae4c e500c10
+Author: Ahmed Aldsouki <115744982+Aldsouki@users.noreply.github.com>
+Date:   Sat Dec 19 19:33:49 2026 +0200
+
+    Merge pull request #11 from iYoussefAdly/feature/contribution-db
+    
+    Add contribution model and HikariCP database connection
+
+[33mcommit 2ccae4c3539913cc7071695fdf3ace20c3bc8783[m[33m ([m[1;31morigin/Implementation-Logic-of-Catalog-and-wishList[m[33m)[m
+Merge: e28a524 6412eb4
+Author: Marina Habib <marina.habib.boshra@gmail.com>
+Date:   Sat Dec 19 19:13:38 2026 +0200
+
+    Merge branch 'Implementation-Logic-of-Catalog-and-wishList' into development add catalogStore class:
+
+[33mcommit 6412eb41b21f66754f2f096703cab0a081335728[m
+Author: Marina Habib <marina.habib.boshra@gmail.com>
+Date:   Sat Dec 19 19:11:10 2026 +0200
+
+    Implementation 
