@@ -24,7 +24,7 @@ public class ContributionService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ContributionService.class);
 
-    private record WishItemRow(long wishListId, BigDecimal targetPrice, String status) {}
+    private record WishItemRow(long wishListId,long ownerId,String itemName,BigDecimal targetPrice,String status) {}
 
     public ContributionResult contribute(long contributorId, long wishItemId, String amountText, String requestKeyText) {
 
@@ -116,7 +116,7 @@ public class ContributionService {
                     return ContributionResult.failure("CONFLICT", msg);
                 }
 
-                if (isOwner(conn, wishItem.wishListId(), contributorId)) {
+                if (wishItem.ownerId() == contributorId) {
                     conn.commit();
                     return ContributionResult.failure("CONFLICT", "You cannot contribute to your own wish.");
                 }
@@ -235,7 +235,12 @@ public class ContributionService {
     }
 
     private WishItemRow lockWishItem(Connection conn, long wishItemId) throws SQLException {
-        String sql = "SELECT wish_list_id, target_price, status FROM wish_item WHERE wish_item_id = ? FOR UPDATE";
+        String sql = "SELECT wi.wish_list_id, wl.owner_id, ci.name AS item_name, wi.target_price, wi.status "
+                + "FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "JOIN catalog_item ci ON ci.item_id = wi.item_id "
+                + "WHERE wi.wish_item_id = ? "
+                + "FOR UPDATE";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, wishItemId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -244,6 +249,8 @@ public class ContributionService {
                 }
                 return new WishItemRow(
                         rs.getLong("wish_list_id"),
+                        rs.getLong("owner_id"),
+                        rs.getString("item_name"),
                         rs.getBigDecimal("target_price"),
                         rs.getString("status")
                 );
@@ -251,15 +258,7 @@ public class ContributionService {
         }
     }
 
-    private boolean isOwner(Connection conn, long wishListId, long contributorId) throws SQLException {
-        String sql = "SELECT owner_id FROM wish_list WHERE wish_list_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, wishListId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getLong("owner_id") == contributorId;
-            }
-        }
-    }
+
 
     private BigDecimal calculateRaisedForUpdate(Connection conn, long wishItemId) throws SQLException {
         String sql = "SELECT amount FROM contribution WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE";
