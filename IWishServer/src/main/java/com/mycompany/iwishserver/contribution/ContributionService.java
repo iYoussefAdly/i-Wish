@@ -4,15 +4,27 @@
  */
 package com.mycompany.iwishserver.contribution;
 
+import com.mycompany.iwishserver.db.Database;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  *
  * @author mbp
  */
 public class ContributionService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ContributionService.class);
+
+    private record WishItemRow(long wishListId, BigDecimal targetPrice, String status) {}
 
     public ContributionResult contribute(long contributorId, long wishItemId, String amountText, String requestKeyText) {
 
@@ -32,8 +44,10 @@ public class ContributionService {
                 "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
             return ContributionResult.failure("VALIDATION", "requestKey must be a UUID.");
         }
+
+        String canonicalRequestKey;
         try {
-            UUID.fromString(cleanRequestKey);
+            canonicalRequestKey = UUID.fromString(cleanRequestKey).toString();
         } catch (IllegalArgumentException e) {
             return ContributionResult.failure("VALIDATION", "requestKey must be a UUID.");
         }
@@ -70,7 +84,192 @@ public class ContributionService {
 
         amount = amount.setScale(2, RoundingMode.UNNECESSARY);
 
-        return ContributionResult.failure("INTERNAL", "Not implemented yet.");
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+
+                Long existingWishItemId = findExistingWishItemId(conn, contributorId, canonicalRequestKey, false);
+                if (existingWishItemId != null) {
+                    ContributionResult result = loadProgress(conn, existingWishItemId);
+                    conn.commit();
+                    return result;
+                }
+
+                WishItemRow wishItem = lockWishItem(conn, wishItemId);
+                if (wishItem == null) {
+                    conn.commit();
+                    return ContributionResult.failure("NOT_FOUND", "Wish item not found.");
+                }
+
+                existingWishItemId = findExistingWishItemId(conn, contributorId, canonicalRequestKey, true);
+                if (existingWishItemId != null) {
+                    ContributionResult result = loadProgress(conn, existingWishItemId);
+                    conn.commit();
+                    return result;
+                }
+
+                if (!"ACTIVE".equals(wishItem.status())) {
+                    conn.commit();
+                    String msg = "COMPLETED".equals(wishItem.status())
+                            ? "This wish has already been completed."
+                            : "This wish has been cancelled.";
+                    return ContributionResult.failure("CONFLICT", msg);
+                }
+
+                if (isOwner(conn, wishItem.wishListId(), contributorId)) {
+                    conn.commit();
+                    return ContributionResult.failure("CONFLICT", "You cannot contribute to your own wish.");
+                }
+
+                BigDecimal raised = calculateRaisedForUpdate(conn, wishItemId);
+
+                BigDecimal remaining = wishItem.targetPrice().subtract(raised);
+                if (amount.compareTo(remaining) > 0) {
+                    conn.commit();
+                    return ContributionResult.failure(
+                            "AMOUNT_EXCEEDS_REMAINING",
+                            "Amount exceeds the remaining " + remaining.toPlainString() + "."
+                    );
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO contribution (wish_item_id, contributor_id, amount, status, request_key) "
+                        + "VALUES (?, ?, ?, 'ACTIVE', ?)")) {
+                    ps.setLong(1, wishItemId);
+                    ps.setLong(2, contributorId);
+                    ps.setBigDecimal(3, amount);
+                    ps.setString(4, canonicalRequestKey);
+                    ps.executeUpdate();
+                }
+
+                BigDecimal newRaised = raised.add(amount);
+                BigDecimal newRemaining = wishItem.targetPrice().subtract(newRaised);
+                boolean completed = newRaised.compareTo(wishItem.targetPrice()) == 0;
+
+                if (completed) {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE wish_item "
+                            + "SET status = 'COMPLETED', completed_at = NOW(3) "
+                            + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
+                        ps.setLong(1, wishItemId);
+                        int updated = ps.executeUpdate();
+                        if (updated != 1) {
+                            conn.rollback();
+                            LOG.error("Expected 1 wish_item row updated to COMPLETED for wishItemId={}, got {}",
+                                    wishItemId, updated);
+                            return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
+                        }
+                    }
+                }
+
+                conn.commit();
+                return ContributionResult.success(
+                        newRaised.setScale(2),
+                        newRemaining.setScale(2),
+                        completed
+                );
+
+            } catch (SQLIntegrityConstraintViolationException e) {
+                conn.rollback();
+
+                if (e.getErrorCode() == 1062) {
+                    Long existingWishItemId = findExistingWishItemId(conn, contributorId, canonicalRequestKey, false);
+                    if (existingWishItemId != null) {
+                        ContributionResult result = loadProgress(conn, existingWishItemId);
+                        conn.commit();
+                        return result;
+                    }
+                    conn.commit();
+                }
+                LOG.error("Could not save contribution", e);
+                return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
+
+            } catch (SQLException e) {
+                conn.rollback();
+                LOG.error("Could not save contribution", e);
+                return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
+            } finally {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ignored) {
+                }
+            }
+        } catch (SQLException e) {
+            LOG.error("Could not save contribution", e);
+            return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
+        }
     }
 
+    private Long findExistingWishItemId(Connection conn, long contributorId, String requestKey, boolean forUpdate)
+            throws SQLException {
+        String sql = "SELECT wish_item_id FROM contribution WHERE contributor_id = ? AND request_key = ?"
+                + (forUpdate ? " FOR UPDATE" : "");
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, contributorId);
+            ps.setString(2, requestKey);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong("wish_item_id") : null;
+            }
+        }
+    }
+
+    private ContributionResult loadProgress(Connection conn, long wishItemId) throws SQLException {
+        String sql = "SELECT p.raised, p.remaining, wi.status "
+                + "FROM wish_item_progress p "
+                + "JOIN wish_item wi ON wi.wish_item_id = p.wish_item_id "
+                + "WHERE p.wish_item_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    BigDecimal raised = rs.getBigDecimal("raised").setScale(2);
+                    BigDecimal remaining = rs.getBigDecimal("remaining").setScale(2);
+                    boolean completed = "COMPLETED".equals(rs.getString("status"));
+                    return ContributionResult.success(raised, remaining, completed);
+                }
+                return ContributionResult.failure("NOT_FOUND", "Wish item not found.");
+            }
+        }
+    }
+
+    private WishItemRow lockWishItem(Connection conn, long wishItemId) throws SQLException {
+        String sql = "SELECT wish_list_id, target_price, status FROM wish_item WHERE wish_item_id = ? FOR UPDATE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                return new WishItemRow(
+                        rs.getLong("wish_list_id"),
+                        rs.getBigDecimal("target_price"),
+                        rs.getString("status")
+                );
+            }
+        }
+    }
+
+    private boolean isOwner(Connection conn, long wishListId, long contributorId) throws SQLException {
+        String sql = "SELECT owner_id FROM wish_list WHERE wish_list_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishListId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getLong("owner_id") == contributorId;
+            }
+        }
+    }
+
+    private BigDecimal calculateRaisedForUpdate(Connection conn, long wishItemId) throws SQLException {
+        String sql = "SELECT amount FROM contribution WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE";
+        BigDecimal raised = BigDecimal.ZERO;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    raised = raised.add(rs.getBigDecimal("amount"));
+                }
+            }
+        }
+        return raised;
+    }
 }
