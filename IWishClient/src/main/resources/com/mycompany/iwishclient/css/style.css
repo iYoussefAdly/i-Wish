@@ -452,11 +452,11 @@
 }
 
 .auth-form-tight {
-    -fx-spacing: 22;
+    -fx-spacing: 18;
 }
 
 .field {
-    -fx-spacing: 8;
+    -fx-spacing: 4;
 }
 
 .field-label {

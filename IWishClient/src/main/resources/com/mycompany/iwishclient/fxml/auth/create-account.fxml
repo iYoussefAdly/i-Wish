@@ -22,7 +22,7 @@
     <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="auth-scroll" HBox.hgrow="ALWAYS">
         <content>
             <VBox alignment="CENTER" styleClass="auth-form-area">
-                <VBox styleClass="auth-form auth-form-tight">
+                <VBox styleClass="auth-form, auth-form-tight">
                     <HBox alignment="CENTER_LEFT" styleClass="logo">
                         <ImageView fitHeight="30.0" fitWidth="35.0" preserveRatio="true">
                             <image>
