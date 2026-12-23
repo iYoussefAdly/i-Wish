@@ -1,5 +1,6 @@
 package com.mycompany.iwishserver;
 
+import com.mycompany.iwishserver.db.Database;
 import java.io.IOException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -83,6 +84,7 @@ import javafx.scene.shape.Circle;
 
         tcpServer = new TcpServer(PORT, message -> Platform.runLater(() -> addActivity(message, false)));
         try {
+            Database.start();
             tcpServer.start();
             running = true;
         } catch (IOException e) {
@@ -100,6 +102,7 @@ import javafx.scene.shape.Circle;
         if (tcpServer != null) {
             tcpServer.stop();
         }
+        Database.stop();
         running = false;
         clientsBox.getChildren().clear();
         refresh();
