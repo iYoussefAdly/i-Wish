@@ -9,7 +9,6 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import com.mycompany.iwishserver.auth.AuthActions;
@@ -24,19 +23,14 @@ public class ClientHandler implements Runnable {
     private final Consumer<String> onConnect;
     private final Consumer<String> onDisconnect;
     private final Set<Socket> activeClients;
-<<<<<<< HEAD
-    private final List<RequestHandler> handlers = List.of(new AuthHandler());
- @FunctionalInterface
+    private final List<RequestHandler> handlers = List.of(new AuthHandler(), new FriendHandler(), new ContributionHandler());
+
+    @FunctionalInterface
     public interface LoginListener {
         void onLogin(String clientAddress, String displayName, String avatarImage);
     }
- 
-  private final LoginListener onLogin;
-  
-=======
-    private final List<RequestHandler> handlers = List.of(new AuthHandler(), new FriendHandler(), new ContributionHandler());
 
->>>>>>> development
+    private final LoginListener onLogin;
     public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients) {
         this(clientSocket, logger, activeClients, null, null, null);
     }
@@ -60,17 +54,12 @@ public class ClientHandler implements Runnable {
     public void run() {
         String clientAddress = clientSocket.getInetAddress().getHostAddress() + ":" + clientSocket.getPort();
         logger.accept("Client connected: " + clientAddress);
-<<<<<<< HEAD
-         if (onConnect != null) {
+        if (onConnect != null) {
             onConnect.accept(clientAddress);
         }
         try (Socket socket = clientSocket;
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
              BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
-=======
-
-        try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
->>>>>>> development
 
             String line;
             while ((line = in.readLine()) != null) {

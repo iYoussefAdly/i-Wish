@@ -6,10 +6,12 @@ public class WishListHandler implements RequestHandler {
 
     private final WishListService service = new WishListService();
 
-    @Override
+ @Override
     public boolean supports(String action) {
         switch (action) {
             case WishListActions.WISH_LIST_GET:
+            case WishListActions.WISH_LIST_SAVE:
+            case WishListActions.WISH_LIST_DELETE:
             case WishListActions.WISH_ITEMS_GET:
             case WishListActions.WISH_ITEM_ADD:
             case WishListActions.WISH_ITEM_REMOVE:
@@ -21,19 +23,34 @@ public class WishListHandler implements RequestHandler {
 
     @Override
     public String handle(long userId, String action, String payload) {
-        switch (action) {
-            case WishListActions.WISH_LIST_GET:
-                return service.list(userId);
-            case WishListActions.WISH_ITEMS_GET:
-                return service.items(0L);
-            case WishListActions.WISH_ITEM_ADD:
-                service.addItem(0L, 0L, "");
-                return "OK";
-            case WishListActions.WISH_ITEM_REMOVE:
-                service.removeItem(0L);
-                return "OK";
-            default:
-                return "UNKNOWN_ACTION:" + action;
+        try {
+            switch (action) {
+                case WishListActions.WISH_LIST_GET:
+                    return service.get(userId);
+                case WishListActions.WISH_LIST_SAVE:
+                    return service.save(userId, payload);
+                case WishListActions.WISH_LIST_DELETE:
+                    return service.delete(userId);
+                case WishListActions.WISH_ITEMS_GET:
+                    return service.items(userId);
+                case WishListActions.WISH_ITEM_ADD:
+                    return service.addItem(userId, parseId(payload));
+                case WishListActions.WISH_ITEM_REMOVE:
+                    return service.removeItem(userId, parseId(payload));
+                default:
+                    return "UNKNOWN_ACTION:" + action;
+            }
+        } catch (NumberFormatException ex) {
+            return "INVALID_INPUT";
+        } catch (RuntimeException ex) {
+            return "ERROR";
         }
+    }
+
+    private long parseId(String payload) {
+        if (payload == null || payload.isBlank()) {
+            throw new NumberFormatException("Missing id");
+        }
+        return Long.parseLong(payload.trim());
     }
 }

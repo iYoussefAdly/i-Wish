@@ -1,18 +1,193 @@
 package com.mycompany.iwishserver.wishlist;
 
+import com.mycompany.iwishserver.db.Database;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
 public class WishListService {
-
-    public String list(long ownerId) {
-        return "";
+       public String items(long ownerId) {
+        String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price "
+                + "FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "JOIN catalog_item c ON c.item_id = wi.item_id "
+                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status = 'ACTIVE' "
+                + "ORDER BY wi.wish_item_id";
+        StringBuilder result = new StringBuilder();
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, ownerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (result.length() > 0) {
+                        result.append(';');
+                    }
+                    result.append(rs.getLong("wish_item_id")).append('|')
+                          .append(rs.getLong("item_id")).append('|')
+                          .append(escape(rs.getString("name"))).append('|')
+                          .append(escape(rs.getString("category"))).append('|')
+                          .append(rs.getBigDecimal("target_price").toPlainString());
+                }
+            }
+            return result.length() == 0 ? "EMPTY" : "OK|" + result;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not load wish items: " + e.getMessage(), e);
+        }
     }
 
-    public String items(long wishListId) {
-        return "";
+        public String addItem(long ownerId, long itemId) {
+        if (itemId <= 0) {
+            return "INVALID_INPUT";
+        }
+        try (Connection conn = Database.getConnection()) {
+            long listId = activeListId(conn, ownerId);
+            if (listId == 0L) {
+                return "NO_LIST";
+            }
+            BigDecimal price;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT price, is_hidden FROM catalog_item WHERE item_id = ?")) {
+                ps.setLong(1, itemId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next() || rs.getBoolean("is_hidden")) {
+                        return "NOT_FOUND";
+                    }
+                    price = rs.getBigDecimal("price");
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT wish_item_id FROM wish_item "
+                    + "WHERE wish_list_id = ? AND item_id = ? AND status = 'ACTIVE'")) {
+                ps.setLong(1, listId);
+                ps.setLong(2, itemId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return "ALREADY_ADDED";
+                    }
+                }
+            }
+            String sql = "INSERT INTO wish_item (wish_list_id, item_id, target_price, status) "
+                    + "VALUES (?, ?, ?, 'ACTIVE')";
+            try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setLong(1, listId);
+                ps.setLong(2, itemId);
+                ps.setBigDecimal(3, price);
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    long wishItemId = keys.next() ? keys.getLong(1) : 0L;
+                    return "OK|" + wishItemId + "|" + itemId + "|" + price.toPlainString();
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not add wish item: " + e.getMessage(), e);
+        }
     }
 
-    public void addItem(long wishListId, long itemId, String targetPrice) {
+        public String removeItem(long ownerId, long wishItemId) {
+        if (wishItemId <= 0) {
+            return "INVALID_INPUT";
+        }
+        String sql = "UPDATE wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "SET wi.status = 'CANCELLED' "
+                + "WHERE wi.wish_item_id = ? AND wl.owner_id = ? "
+                + "AND wl.is_active = TRUE AND wi.status = 'ACTIVE'";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            ps.setLong(2, ownerId);
+            return ps.executeUpdate() > 0 ? "OK" : "NOT_FOUND";
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not remove wish item: " + e.getMessage(), e);
+        }
     }
 
-    public void removeItem(long wishItemId) {
+    public String get(long ownerId) {
+        String sql = "SELECT wish_list_id, title FROM wish_list WHERE owner_id = ? AND is_active = TRUE";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, ownerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return "NONE";
+                }
+                return "OK|" + rs.getLong("wish_list_id") + "|" + rs.getString("title");
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not load wish list: " + e.getMessage(), e);
+        }
+
+    }
+
+    public String save(long ownerId, String title) {
+        if (title == null || title.isBlank() || title.trim().length() > 80) {
+            return "INVALID_INPUT";
+        }
+        String cleanTitle = title.trim();
+        try (Connection conn = Database.getConnection()) {
+            long id = 0L;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT wish_list_id FROM wish_list WHERE owner_id = ?")) {
+                ps.setLong(1, ownerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        id = rs.getLong(1);
+                    }
+                }
+            }
+            if (id == 0L) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO wish_list (owner_id, title, is_active) VALUES (?, ?, TRUE)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setLong(1, ownerId);
+                    ps.setString(2, cleanTitle);
+                    ps.executeUpdate();
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        id = keys.next() ? keys.getLong(1) : 0L;
+                    }
+                }
+            } else {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE wish_list SET title = ?, is_active = TRUE WHERE wish_list_id = ?")) {
+                    ps.setString(1, cleanTitle);
+                    ps.setLong(2, id);
+                    ps.executeUpdate();
+                }
+            }
+            return "OK|" + id + "|" + cleanTitle;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not save wish list: " + e.getMessage(), e);
+        }
+
+    }
+
+    public String delete(long ownerId) {
+        String sql = "UPDATE wish_list SET is_active = FALSE WHERE owner_id = ? AND is_active = TRUE";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, ownerId);
+            return ps.executeUpdate() > 0 ? "OK" : "NONE";
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not delete wish list: " + e.getMessage(), e);
+        }   
+    }
+    
+        private long activeListId(Connection conn, long ownerId) throws SQLException {
+        String sql = "SELECT wish_list_id FROM wish_list WHERE owner_id = ? AND is_active = TRUE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, ownerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        }
+    }
+        
+            private String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("|", " ").replace(";", " ")
+                .replace("\r", " ").replace("\n", " ").trim();
     }
 }
