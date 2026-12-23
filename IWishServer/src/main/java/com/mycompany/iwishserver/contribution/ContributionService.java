@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+         * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+         * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.iwishserver.contribution;
 
@@ -15,6 +15,12 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.mycompany.common.model.NotificationType;
+import com.mycompany.iwishserver.notification.NotificationService;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
@@ -23,8 +29,11 @@ import org.slf4j.LoggerFactory;
 public class ContributionService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ContributionService.class);
+    private final NotificationService notificationService = new NotificationService();
 
-    private record WishItemRow(long wishListId, BigDecimal targetPrice, String status) {}
+    private record WishItemRow(long wishListId, long ownerId, String itemName, BigDecimal targetPrice, String status) {}
+
+    private record RefundRow(long contributorId, BigDecimal amount) {}
 
     public ContributionResult contribute(long contributorId, long wishItemId, String amountText, String requestKeyText) {
 
@@ -116,7 +125,7 @@ public class ContributionService {
                     return ContributionResult.failure("CONFLICT", msg);
                 }
 
-                if (isOwner(conn, wishItem.wishListId(), contributorId)) {
+                if (wishItem.ownerId() == contributorId) {
                     conn.commit();
                     return ContributionResult.failure("CONFLICT", "You cannot contribute to your own wish.");
                 }
@@ -153,6 +162,7 @@ public class ContributionService {
                             + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
                         ps.setLong(1, wishItemId);
                         int updated = ps.executeUpdate();
+
                         if (updated != 1) {
                             conn.rollback();
                             LOG.error("Expected 1 wish_item row updated to COMPLETED for wishItemId={}, got {}",
@@ -160,8 +170,40 @@ public class ContributionService {
                             return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
                         }
                     }
-                }
+                    Set<Long> contributorIds = new LinkedHashSet<>();
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "SELECT contributor_id FROM contribution "
+                            + "WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE")) {
+                        ps.setLong(1, wishItemId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                contributorIds.add(rs.getLong("contributor_id"));
+                            }
+                        }
+                    }
 
+                    String fundedBody = "The gift \"" + wishItem.itemName() + "\" you contributed to is now fully funded!";
+                    for (Long recipientId : contributorIds) {
+                        notificationService.create(
+                                conn,
+                                recipientId,
+                                NotificationType.GIFT_FUNDED,
+                                contributorId,
+                                wishItemId,
+                                fundedBody
+                        );
+                    }
+
+                    String receivedBody = "Your wish \"" + wishItem.itemName() + "\" has been fully funded!";
+                    notificationService.create(
+                            conn,
+                            wishItem.ownerId(),
+                            NotificationType.GIFT_RECEIVED,
+                            contributorId,
+                            wishItemId,
+                            receivedBody
+                    );
+                }
                 conn.commit();
                 return ContributionResult.success(
                         newRaised.setScale(2),
@@ -200,6 +242,104 @@ public class ContributionService {
         }
     }
 
+    public CancelResult cancelWishItem(long requesterId, long wishItemId) {
+        if (requesterId <= 0) {
+            return CancelResult.failure("UNAUTHENTICATED", "Sign in first.");
+        }
+        if (wishItemId <= 0) {
+            return CancelResult.failure("VALIDATION", "wishItemId must be positive.");
+        }
+
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                WishItemRow wishItem = lockWishItem(conn, wishItemId);
+                if (wishItem == null) {
+                    conn.commit();
+                    return CancelResult.failure("NOT_FOUND", "Wish item not found.");
+                }
+
+                if (wishItem.ownerId() != requesterId) {
+                    conn.commit();
+                    return CancelResult.failure("CONFLICT", "You can only cancel your own wish items.");
+                }
+
+                if ("COMPLETED".equals(wishItem.status())) {
+                    conn.commit();
+                    return CancelResult.failure("CONFLICT", "Completed wishes cannot be cancelled.");
+                }
+                if ("CANCELLED".equals(wishItem.status())) {
+                    conn.commit();
+                    return CancelResult.failure("CONFLICT", "This wish has already been cancelled.");
+                }
+
+                List<RefundRow> activeContributions = new ArrayList<>();
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT contributor_id, amount FROM contribution "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE")) {
+                    ps.setLong(1, wishItemId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            activeContributions.add(new RefundRow(
+                                    rs.getLong("contributor_id"),
+                                    rs.getBigDecimal("amount")
+                            ));
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE wish_item SET status = 'CANCELLED' "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
+                    ps.setLong(1, wishItemId);
+                    if (ps.executeUpdate() != 1) {
+                        conn.rollback();
+                        return CancelResult.failure("CONFLICT", "Could not cancel the wish item.");
+                    }
+                }
+
+                int refundedCount = 0;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE contribution SET status = 'REFUNDED' "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
+                    ps.setLong(1, wishItemId);
+                    refundedCount = ps.executeUpdate();
+                }
+
+                BigDecimal refundedTotal = BigDecimal.ZERO;
+                for (RefundRow c : activeContributions) {
+                    refundedTotal = refundedTotal.add(c.amount());
+                    String body = "Your contribution of " + c.amount().setScale(2).toPlainString()
+                            + " for \"" + wishItem.itemName() + "\" has been refunded.";
+                    notificationService.create(
+                            conn,
+                            c.contributorId(),
+                            NotificationType.CONTRIBUTION_REFUNDED,
+                            requesterId,
+                            wishItemId,
+                            body
+                    );
+                }
+
+                conn.commit();
+                return CancelResult.success(refundedCount, refundedTotal.setScale(2));
+
+            } catch (SQLException e) {
+                conn.rollback();
+                LOG.error("Could not cancel wish item", e);
+                return CancelResult.failure("INTERNAL", "Could not cancel the wish item.");
+            } finally {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ignored) {
+                }
+            }
+        } catch (SQLException e) {
+            LOG.error("Could not cancel wish item", e);
+            return CancelResult.failure("INTERNAL", "Could not cancel the wish item.");
+        }
+    }
+
     private Long findExistingWishItemId(Connection conn, long contributorId, String requestKey, boolean forUpdate)
             throws SQLException {
         String sql = "SELECT wish_item_id FROM contribution WHERE contributor_id = ? AND request_key = ?"
@@ -235,7 +375,12 @@ public class ContributionService {
     }
 
     private WishItemRow lockWishItem(Connection conn, long wishItemId) throws SQLException {
-        String sql = "SELECT wish_list_id, target_price, status FROM wish_item WHERE wish_item_id = ? FOR UPDATE";
+        String sql = "SELECT wi.wish_list_id, wl.owner_id, ci.name AS item_name, wi.target_price, wi.status "
+                + "FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "JOIN catalog_item ci ON ci.item_id = wi.item_id "
+                + "WHERE wi.wish_item_id = ? "
+                + "FOR UPDATE OF wi";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, wishItemId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -244,19 +389,11 @@ public class ContributionService {
                 }
                 return new WishItemRow(
                         rs.getLong("wish_list_id"),
+                        rs.getLong("owner_id"),
+                        rs.getString("item_name"),
                         rs.getBigDecimal("target_price"),
                         rs.getString("status")
                 );
-            }
-        }
-    }
-
-    private boolean isOwner(Connection conn, long wishListId, long contributorId) throws SQLException {
-        String sql = "SELECT owner_id FROM wish_list WHERE wish_list_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, wishListId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getLong("owner_id") == contributorId;
             }
         }
     }
