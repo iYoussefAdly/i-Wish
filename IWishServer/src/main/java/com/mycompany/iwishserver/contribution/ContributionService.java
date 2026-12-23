@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+         * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+         * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.iwishserver.contribution;
 
@@ -15,6 +15,10 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.mycompany.common.model.NotificationType;
+import com.mycompany.iwishserver.notification.NotificationService;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  *
@@ -23,8 +27,9 @@ import org.slf4j.LoggerFactory;
 public class ContributionService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ContributionService.class);
+    private final NotificationService notificationService = new NotificationService();
 
-    private record WishItemRow(long wishListId,long ownerId,String itemName,BigDecimal targetPrice,String status) {}
+    private record WishItemRow(long wishListId, long ownerId, String itemName, BigDecimal targetPrice, String status) {}
 
     public ContributionResult contribute(long contributorId, long wishItemId, String amountText, String requestKeyText) {
 
@@ -153,6 +158,7 @@ public class ContributionService {
                             + "WHERE wish_item_id = ? AND status = 'ACTIVE'")) {
                         ps.setLong(1, wishItemId);
                         int updated = ps.executeUpdate();
+
                         if (updated != 1) {
                             conn.rollback();
                             LOG.error("Expected 1 wish_item row updated to COMPLETED for wishItemId={}, got {}",
@@ -160,8 +166,40 @@ public class ContributionService {
                             return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
                         }
                     }
-                }
+                    Set<Long> contributorIds = new LinkedHashSet<>();
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "SELECT contributor_id FROM contribution "
+                            + "WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE")) {
+                        ps.setLong(1, wishItemId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                contributorIds.add(rs.getLong("contributor_id"));
+                            }
+                        }
+                    }
 
+                    String fundedBody = "The gift \"" + wishItem.itemName() + "\" you contributed to is now fully funded!";
+                    for (Long recipientId : contributorIds) {
+                        notificationService.create(
+                                conn,
+                                recipientId,
+                                NotificationType.GIFT_FUNDED,
+                                contributorId,
+                                wishItemId,
+                                fundedBody
+                        );
+                    }
+
+                    String receivedBody = "Your wish \"" + wishItem.itemName() + "\" has been fully funded!";
+                    notificationService.create(
+                            conn,
+                            wishItem.ownerId(),
+                            NotificationType.GIFT_RECEIVED,
+                            contributorId,
+                            wishItemId,
+                            receivedBody
+                    );
+                }
                 conn.commit();
                 return ContributionResult.success(
                         newRaised.setScale(2),
@@ -240,7 +278,7 @@ public class ContributionService {
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
                 + "JOIN catalog_item ci ON ci.item_id = wi.item_id "
                 + "WHERE wi.wish_item_id = ? "
-                + "FOR UPDATE";
+                + "FOR UPDATE OF wi";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, wishItemId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -257,8 +295,6 @@ public class ContributionService {
             }
         }
     }
-
-
 
     private BigDecimal calculateRaisedForUpdate(Connection conn, long wishItemId) throws SQLException {
         String sql = "SELECT amount FROM contribution WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE";

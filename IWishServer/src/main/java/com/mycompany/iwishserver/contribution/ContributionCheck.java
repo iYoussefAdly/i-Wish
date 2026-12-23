@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+     * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+     * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.mycompany.iwishserver.contribution;
 
@@ -21,7 +21,6 @@ import java.util.concurrent.Future;
  *
  * @author mbp
  */
-
 public class ContributionCheck {
 
     private static final String OWNER_EMAIL = "check-owner@iwish.test";
@@ -99,6 +98,14 @@ public class ContributionCheck {
                     && eq(r7.remaining(), "0.00")
                     && r7.completed());
             check("7. DB WI1 status=COMPLETED & completed_at not null", isWishCompleted(wi1));
+            check("7. DB WI1 GIFT_RECEIVED for owner = 1",
+                    countNotifications(wi1, "GIFT_RECEIVED", ownerId) == 1);
+            check("7. DB WI1 GIFT_FUNDED total = 2 (A and B)",
+                    countNotifications(wi1, "GIFT_FUNDED", userAId) == 1
+                    && countNotifications(wi1, "GIFT_FUNDED", userBId) == 1
+                    && countNotifications(wi1, "GIFT_FUNDED", null) == 2);
+            check("7. DB WI1 total notifications = 3",
+                    countNotifications(wi1, null, null) == 3);
 
             checkError("8a. A 10 new key after completion",
                     service.contribute(userAId, wi1, "10.00", UUID.randomUUID().toString()), "CONFLICT");
@@ -108,7 +115,10 @@ public class ContributionCheck {
                     && eq(r8b.raised(), "1000.00")
                     && eq(r8b.remaining(), "0.00")
                     && r8b.completed());
-
+            check("8b. DB WI1 notifications unchanged (no duplicates)",
+                    countNotifications(wi1, "GIFT_RECEIVED", ownerId) == 1
+                    && countNotifications(wi1, "GIFT_FUNDED", null) == 2
+                    && countNotifications(wi1, null, null) == 3);
             ContributionResult[] r9 = runConcurrent(
                     () -> service.contribute(userAId, wi2, "800.00", UUID.randomUUID().toString()),
                     () -> service.contribute(userBId, wi2, "800.00", UUID.randomUUID().toString())
@@ -144,6 +154,11 @@ public class ContributionCheck {
                     r11[0].ok() && r11[1].ok() && completedTrue11 == 1 && completedFalse11 == 1);
             check("11. DB WI4 status=COMPLETED & total=1000.00",
                     isWishCompleted(wi4) && eq(sumActive(wi4), "1000.00"));
+            int received11 = countNotifications(wi4, "GIFT_RECEIVED", ownerId);
+            int funded11 = countNotifications(wi4, "GIFT_FUNDED", null);
+            System.out.println("  -> WI4 received=" + received11 + ", funded=" + funded11);
+            check("11. DB WI4 GIFT_RECEIVED = 1 & GIFT_FUNDED = 2",
+                    received11 == 1 && funded11 == 2);
 
         } finally {
             cleanup();
@@ -214,6 +229,16 @@ public class ContributionCheck {
             String userEmails = "'" + OWNER_EMAIL + "','" + USER_A_EMAIL + "','" + USER_B_EMAIL + "'";
 
             try (Statement st = conn.createStatement()) {
+                st.executeUpdate(
+                        "DELETE FROM notification "
+                        + "WHERE wish_item_id IN (SELECT wi.wish_item_id FROM wish_item wi "
+                        + "                       JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                        + "                       JOIN user_app u ON u.user_id = wl.owner_id "
+                        + "                       WHERE u.email IN (" + userEmails + ")) "
+                        + "   OR recipient_id IN (SELECT user_id FROM user_app WHERE email IN (" + userEmails + ")) "
+                        + "   OR actor_id     IN (SELECT user_id FROM user_app WHERE email IN (" + userEmails + "))"
+                );
+
                 st.executeUpdate(
                         "DELETE FROM contribution WHERE wish_item_id IN ("
                         + "SELECT wi.wish_item_id FROM wish_item wi "
@@ -338,4 +363,24 @@ public class ContributionCheck {
             }
         }
     }
+
+    private static int countNotifications(long wishItemId, String type, Long recipientId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM notification WHERE wish_item_id = ? "
+                + (type != null ? "AND type = ? " : "")
+                + (recipientId != null ? "AND recipient_id = ?" : "");
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            int idx = 1;
+            ps.setLong(idx++, wishItemId);
+            if (type != null) {
+                ps.setString(idx++, type);
+            }
+            if (recipientId != null) {
+                ps.setLong(idx, recipientId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
 }

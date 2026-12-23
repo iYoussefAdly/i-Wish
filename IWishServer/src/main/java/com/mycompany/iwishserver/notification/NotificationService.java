@@ -12,6 +12,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import java.sql.Statement;
+import java.sql.Types;
 
 /**
  *
@@ -80,18 +82,44 @@ public class NotificationService {
         }
     }
 
+    public long create(Connection conn, long recipientId, NotificationType type,
+            Long actorId, Long wishItemId, String body) throws SQLException {
+        String sql = "INSERT INTO notification (recipient_id, type, actor_id, wish_item_id, body) "
+                + "VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, recipientId);
+            ps.setString(2, type.name());
+
+            if (actorId == null) {
+                ps.setNull(3, Types.BIGINT);
+            } else {
+                ps.setLong(3, actorId);
+            }
+
+            if (wishItemId == null) {
+                ps.setNull(4, Types.BIGINT);
+            } else {
+                ps.setLong(4, wishItemId);
+            }
+
+            ps.setString(5, body);
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getLong(1);
+                }
+                throw new SQLException("No generated key returned for notification.");
+            }
+        }
+    }
+
     public void create(long userId, NotificationType type, long actorId, String body) {
-        String sql = "INSERT INTO notification (recipient_id, type, actor_id, body) VALUES (?, ?, ?, ?)";
-        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
-            preparedStatement.setLong(1, userId);
-            preparedStatement.setString(2, type.name());
-            preparedStatement.setLong(3, actorId);
-            preparedStatement.setString(4, body);
-            preparedStatement.executeUpdate();
+        try (Connection connection = Database.getConnection()) {
+            create(connection, userId, type, actorId, null, body);
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
         }
-
     }
 
 }
