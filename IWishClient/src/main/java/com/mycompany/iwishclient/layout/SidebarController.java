@@ -56,9 +56,9 @@ public class SidebarController {
         loadCurrentUser();
         loadFriends();
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onFriendsChanged));
-FriendEvents.start();
+        FriendEvents.start();
     }
-    
+
     private final ChangeListener<Number> onFriendsChanged = (obs, old, value) -> loadFriends();
 
     private void loadCurrentUser() {
@@ -167,6 +167,4 @@ FriendEvents.start();
         item.getStyleClass().add("friend-item-selected");
         navigate(name + "'s birthday");
     }
-    
-    
 }

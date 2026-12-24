@@ -51,7 +51,8 @@ public class SignInController {
         }
         open(SceneManager::showMain);
     }
-        private boolean validateForm() {
+
+    private boolean validateForm() {
         boolean valid = true;
 
         String email = emailField.getText().trim();
