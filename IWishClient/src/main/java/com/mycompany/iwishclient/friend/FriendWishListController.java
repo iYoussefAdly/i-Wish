@@ -208,12 +208,7 @@ public class FriendWishListController {
         chip.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(chip, Priority.ALWAYS);
 
-        Button chat = new Button("Secret chat");
-        chat.getStyleClass().add("button-secondary");
-        chat.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(chat, Priority.ALWAYS);
-
-        actions.getChildren().addAll(chip, chat);
+        actions.getChildren().add(chip);
 
         Wish wish = new Wish(
                 item.wishItemId(),
