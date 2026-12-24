@@ -1,5 +1,6 @@
 package com.mycompany.iwishserver;
 
+import com.mycompany.common.ui.ConfirmDialog;
 import com.mycompany.common.model.CatalogItemDto;
 import com.mycompany.iwishserver.catalog.CatalogPictureService;
 import com.mycompany.iwishserver.catalog.CatalogService;
@@ -12,7 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,8 +24,6 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
@@ -352,11 +350,9 @@ public class ServerController {
     }
 
     private void confirmDelete(CatalogItemDto item) {
-        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
-        if (showAlert(Alert.AlertType.CONFIRMATION, "Delete gift",
+        if (!ConfirmDialog.show(catalogList.getScene().getWindow(),
                 "Delete \"" + item.name() + "\"?",
-                "It will be removed from the database. This cannot be undone.",
-                delete, ButtonType.CANCEL).orElse(ButtonType.CANCEL) != delete) {
+                "It will be removed from the database. This cannot be undone.", "Delete")) {
             return;
         }
         try {
@@ -366,13 +362,21 @@ public class ServerController {
             showAlert(Alert.AlertType.INFORMATION, "Gift deleted", null,
                     item.name() + " was deleted.");
         } catch (Exception e) {
-            showAlert(Alert.AlertType.ERROR, "Delete failed", null,
-                    "Could not delete item: " + e.getMessage());
+            boolean inWishList = String.valueOf(e.getMessage()).contains("foreign key constraint");
+            showAlert(Alert.AlertType.ERROR, "Delete failed", null, inWishList
+                    ? "\"" + item.name() + "\" is used in a wish list, so it cannot be deleted. "
+                    + "You can hide it instead."
+                    : "Could not delete item: " + e.getMessage());
             addActivity("Delete failed: " + e.getMessage(), true);
         }
     }
 
     private void setHidden(CatalogItemDto item, boolean hide) {
+        if (hide && !ConfirmDialog.show(catalogList.getScene().getWindow(),
+                "Hide \"" + item.name() + "\"?",
+                "Users will not see it in the catalog.", "Hide")) {
+            return;
+        }
         try {
             catalogService.setHidden(item.itemId(), hide);
             addActivity(item.name() + (hide ? " hidden" : " shown"), false);
@@ -485,18 +489,10 @@ public class ServerController {
 
     // ===== Alerts and activity log =====
     /**
-     * Confirmation, success and error dialogs; defaults to a single OK button.
+     * Success and error dialogs, in the same style as the confirmations.
      */
-    private Optional<ButtonType> showAlert(Alert.AlertType type, String title,
-            String header, String message, ButtonType... buttons) {
-        ButtonType[] choices = buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons;
-        Alert alert = new Alert(type, message, choices);
-        alert.setTitle(title);
-        alert.setHeaderText(header);
-        if (catalogList.getScene() != null) {
-            alert.initOwner(catalogList.getScene().getWindow());
-        }
-        return alert.showAndWait();
+    private void showAlert(Alert.AlertType type, String title, String header, String message) {
+        ConfirmDialog.info(catalogList.getScene().getWindow(), title, message);
     }
 
     private void addActivity(String text, boolean error) {
