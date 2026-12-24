@@ -64,15 +64,23 @@ public class ClientHandler implements Runnable {
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
              BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
-            String line;
-            while ((line = in.readLine()) != null) {
-                String action = line.split("\\|", 2)[0].trim();
-                String response = dispatch(line);
-                notifyLogin(action, response, clientAddress);
-                out.write(response);
-                out.newLine();
-                out.flush();
-            }
+            try {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    if (line.startsWith("SUBSCRIBE|")) {
+                        Notifier.subscribe(Long.parseLong(line.split("\\|")[1]), out);
+                        continue;
+                    }
+                    String action = line.split("\\|", 2)[0].trim();
+                    String response = dispatch(line);
+                    notifyLogin(action, response, clientAddress);
+                    out.write(response);
+                    out.newLine();
+                    out.flush();
+                }
+            } finally {
+                Notifier.unsubscribe(out);
+            }            
         } catch (IOException e) {
             // Connection closed or reset
         } finally {

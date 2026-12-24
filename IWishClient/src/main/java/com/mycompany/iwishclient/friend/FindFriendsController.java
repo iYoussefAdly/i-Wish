@@ -10,6 +10,8 @@ import java.util.ResourceBundle;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -30,6 +32,8 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import com.mycompany.iwishclient.friend.FriendEvents;
+
 
 /**
  * FXML Controller class
@@ -86,6 +90,8 @@ public class FindFriendsController implements Initializable {
         });
         friendFilter.textProperty().addListener((obs, old, text) -> filterFriends(text));
         startAutoRefresh();
+        
+        FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onFriendsChanged));
     }
 
     @FXML
@@ -309,7 +315,11 @@ public class FindFriendsController implements Initializable {
         dialog.showAndWait();
         return confirmed[0];
     }
-    
+    private final ChangeListener<Number> onFriendsChanged = (obs, old, value) -> {
+    showFriends();
+    showRequests();
+    search(null);
+};
     private void startAutoRefresh() {
     Timeline refresh = new Timeline();
     refresh.getKeyFrames().add(new KeyFrame(Duration.seconds(5), e -> {

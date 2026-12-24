@@ -3,6 +3,7 @@ package com.mycompany.iwishclient.layout;
 import com.mycompany.common.model.User;
 import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.auth.Session;
+import com.mycompany.iwishclient.friend.FindFriendsController;
 import com.mycompany.iwishclient.friend.FriendService;
 import java.io.IOException;
 import java.net.URL;
@@ -13,10 +14,13 @@ import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import com.mycompany.iwishclient.navigation.SceneManager;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
+import com.mycompany.iwishclient.friend.FriendEvents;
 
 public class SidebarController {
 
@@ -27,11 +31,8 @@ public class SidebarController {
     private Button findFriendsButton;
 
     @FXML
-    private Button saraButton;
-
-    @FXML
     private HBox userArea;
-    
+
     @FXML
     private VBox friendsList;
 
@@ -43,18 +44,22 @@ public class SidebarController {
 
     @FXML
     private Label userNameLabel;
-    
+
     public void setOnNavigate(Consumer<String> onNavigate) {
         this.onNavigate = onNavigate;
     }
-    
+
     private final FriendService friendService = new FriendService();
-    
+
     @FXML
     private void initialize() {
         loadCurrentUser();
         loadFriends();
+        FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onFriendsChanged));
+FriendEvents.start();
     }
+    
+    private final ChangeListener<Number> onFriendsChanged = (obs, old, value) -> loadFriends();
 
     private void loadCurrentUser() {
         User user = Session.getCurrentUser();
@@ -69,16 +74,26 @@ public class SidebarController {
             }
         }
     }
-    
+
     private void loadFriends() {
-        friendService.listFriends();
-        //this line for test :)
-        addFriendItem(1L, "Mona");
+        friendsList.getChildren().clear();
+
+        String response = friendService.listFriends();
+        if (response.isEmpty()) {
+            friendsList.getChildren().add(new Label("No friends yet."));
+            return;
+        }
+
+        for (String friend : response.split(",")) {
+            String[] parts = friend.split(":");
+            addFriendItem(Long.parseLong(parts[0]), parts[1], Integer.parseInt(parts[2]));
+        }
     }
-    
-    private void addFriendItem(long friendId, String name) {
-        ImageView avatar = new ImageView(new Image(
-        App.class.getResource("/com/mycompany/iwishclient/images/avatars/avatar-rabbit.png").toExternalForm()));
+
+    private void addFriendItem(long friendId, String name, int avatarId) {
+        String path = "/com/mycompany/iwishclient/images/avatars/avatar-"
+                + FindFriendsController.AVATARS[avatarId - 1] + ".png";
+        ImageView avatar = new ImageView(new Image(App.class.getResource(path).toExternalForm()));
         avatar.setFitWidth(28);
         avatar.setFitHeight(28);
         avatar.setPreserveRatio(true);
@@ -87,10 +102,9 @@ public class SidebarController {
         item.setMaxWidth(Double.MAX_VALUE);
         item.setAlignment(Pos.CENTER_LEFT);
         item.getStyleClass().add("friend-item");
-        // open friend's wish list
+        item.setOnAction(e -> openFriendWishList(item, friendId, name));
         friendsList.getChildren().add(item);
     }
-    
 
     @FXML
     private void openMyWishList() {
@@ -114,6 +128,7 @@ public class SidebarController {
     @FXML
     private void logout(MouseEvent event) {
         event.consume();
+        FriendEvents.stop();
         Session.clear();
         try {
             SceneManager.showSignIn();
@@ -130,7 +145,7 @@ public class SidebarController {
         myWishListButton.getStyleClass().remove("nav-item-selected");
         findFriendsButton.getStyleClass().remove("nav-item-selected");
         userArea.getStyleClass().remove("user-area-selected");
-        saraButton.getStyleClass().remove("friend-item-selected");
+        friendsList.getChildren().forEach(node -> node.getStyleClass().remove("friend-item-selected"));
     }
 
     private void selectNav(Button button) {
@@ -147,11 +162,11 @@ public class SidebarController {
     }
 
     @FXML
-    private void openFriendWishList() {
+    private void openFriendWishList(Button item, long friendId, String name) {
         clearSelection();
-        if (!saraButton.getStyleClass().contains("friend-item-selected")) {
-            saraButton.getStyleClass().add("friend-item-selected");
-        }
-        navigate("Sara's birthday");
+        item.getStyleClass().add("friend-item-selected");
+        navigate(name + "'s birthday");
     }
+    
+    
 }
