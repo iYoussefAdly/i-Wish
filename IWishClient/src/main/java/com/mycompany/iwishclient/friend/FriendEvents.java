@@ -10,6 +10,8 @@ import java.io.IOException;
 import javafx.application.Platform;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 
 /**
  *
@@ -18,6 +20,8 @@ import javafx.beans.property.SimpleIntegerProperty;
 public final class FriendEvents {
 
     public static final IntegerProperty CHANGES = new SimpleIntegerProperty();
+    public static final StringProperty MESSAGE = new SimpleStringProperty();
+    public static final IntegerProperty READS = new SimpleIntegerProperty();
     private static ServerConnection connection;
 
     public static void start() {
@@ -28,6 +32,10 @@ public final class FriendEvents {
             connection = new ServerConnection();
             connection.sendLine("SUBSCRIBE|" + Session.getCurrentUser().id() + "|");
             connection.startListening(line -> {
+                if (line.startsWith("CHAT_MESSAGE|")) {
+                    String json = line.substring("CHAT_MESSAGE|".length());
+                    Platform.runLater(() -> MESSAGE.set(json));
+                }
                 if ("FRIENDS_CHANGED".equals(line) || "NOTIFICATIONS_CHANGED".equals(line)) {
                     Platform.runLater(() -> CHANGES.set(CHANGES.get() + 1));
                 }

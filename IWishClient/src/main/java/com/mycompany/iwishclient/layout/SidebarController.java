@@ -3,6 +3,7 @@ package com.mycompany.iwishclient.layout;
 import com.mycompany.common.model.User;
 import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.auth.Session;
+import com.mycompany.iwishclient.chat.ChatService;
 import com.mycompany.iwishclient.friend.FindFriendsController;
 import com.mycompany.iwishclient.friend.FriendService;
 import java.io.IOException;
@@ -45,6 +46,29 @@ public class SidebarController {
     @FXML
     private Label userNameLabel;
 
+    @FXML
+    private Button chatsButton;
+
+    @FXML
+    private void openChats() {
+        selectNav(chatsButton);
+        navigate("Chats");
+    }
+
+    @FXML
+    private Label chatsBadge;
+
+    private final ChatService chatService = new ChatService();
+    private final ChangeListener<String> onChatMessage = (obs, old, value) -> updateChatsBadge();
+    private final ChangeListener<Number> onChatRead = (obs, old, value) -> updateChatsBadge();
+
+    private void updateChatsBadge() {
+        int count = chatService.unreadTotal();
+        chatsBadge.setText(count > 99 ? "99+" : String.valueOf(count));
+        chatsBadge.setVisible(count > 0);
+        chatsBadge.setManaged(count > 0);
+    }
+
     public void setOnNavigate(Consumer<String> onNavigate) {
         this.onNavigate = onNavigate;
     }
@@ -56,9 +80,12 @@ public class SidebarController {
         loadCurrentUser();
         loadFriends();
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onFriendsChanged));
-FriendEvents.start();
+        FriendEvents.start();
+        FriendEvents.MESSAGE.addListener(new WeakChangeListener<>(onChatMessage));
+        FriendEvents.READS.addListener(new WeakChangeListener<>(onChatRead));
+        updateChatsBadge();
     }
-    
+
     private final ChangeListener<Number> onFriendsChanged = (obs, old, value) -> loadFriends();
 
     private void loadCurrentUser() {
@@ -145,6 +172,7 @@ FriendEvents.start();
         myWishListButton.getStyleClass().remove("nav-item-selected");
         findFriendsButton.getStyleClass().remove("nav-item-selected");
         userArea.getStyleClass().remove("user-area-selected");
+        chatsButton.getStyleClass().remove("nav-item-selected");
         friendsList.getChildren().forEach(node -> node.getStyleClass().remove("friend-item-selected"));
     }
 
@@ -167,6 +195,5 @@ FriendEvents.start();
         item.getStyleClass().add("friend-item-selected");
         navigate(name + "'s birthday");
     }
-    
-    
+
 }

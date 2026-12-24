@@ -83,6 +83,9 @@ public class MainController {
             } catch (IOException ex) {
                 throw new IllegalStateException("Could not load Find friends screen", ex);
             }
+        } else if ("Chats".equals(destination)) {
+            pageTitle.setText("Chats");
+            load("chat", "chat");
         } else if ("Sara's birthday".equals(destination)) {
             showFriendWishList();
         } else {
