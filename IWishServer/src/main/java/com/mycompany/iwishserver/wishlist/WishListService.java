@@ -226,7 +226,7 @@ public class WishListService {
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
                 + "JOIN catalog_item c ON c.item_id = wi.item_id "
                 + "JOIN wish_item_progress p ON p.wish_item_id = wi.wish_item_id "
-                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status = 'ACTIVE' "
+                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status IN ('ACTIVE', 'COMPLETED') "
                 + "ORDER BY wi.wish_item_id";
         try (Connection conn = Database.getConnection()) {
             if (!areFriends(conn, userId, friendUserId)) {

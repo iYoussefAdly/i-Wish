@@ -7,6 +7,7 @@ import com.mycompany.iwishclient.friend.FindFriendsController;
 import com.mycompany.iwishclient.friend.FriendService;
 import java.io.IOException;
 import java.net.URL;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -37,6 +38,12 @@ public class SidebarController {
     private VBox friendsList;
 
     private Consumer<String> onNavigate;
+    private BiConsumer<Long, String> onOpenFriend;
+
+    public void setOnOpenFriend(BiConsumer<Long, String> onOpenFriend) {
+        this.onOpenFriend = onOpenFriend;
+    }
+
     @FXML
     private VBox secretChatList;
     @FXML
@@ -161,11 +168,12 @@ FriendEvents.start();
         }
     }
 
-    @FXML
     private void openFriendWishList(Button item, long friendId, String name) {
         clearSelection();
         item.getStyleClass().add("friend-item-selected");
-        navigate(name + "'s birthday");
+        if (onOpenFriend != null) {
+            onOpenFriend.accept(friendId, name);
+        }
     }
     
     

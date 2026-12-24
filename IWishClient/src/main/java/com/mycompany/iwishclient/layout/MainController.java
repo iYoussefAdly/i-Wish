@@ -31,6 +31,7 @@ public class MainController {
     @FXML
     private void initialize() {
         sidebarController.setOnNavigate(this::navigate);
+        sidebarController.setOnOpenFriend(this::showFriendWishList);
         sidebarController.selectMyWishList();
     }
 
@@ -64,8 +65,6 @@ public class MainController {
             } catch (IOException ex) {
                 throw new IllegalStateException("Could not load Find friends screen", ex);
             }
-        } else if ("Sara's birthday".equals(destination)) {
-            showFriendWishList();
         } else {
             showPlaceholder(destination);
         }
@@ -76,10 +75,12 @@ public class MainController {
         loadContent(new StackPane());
     }
 
-    private void showFriendWishList() {
-        pageTitle.setText("Sara's birthday");
+    private void showFriendWishList(long friendId, String name) {
+        pageTitle.setText(name + "'s birthday");
         FXMLLoader loader = load("friends", "friend-wishlist");
-        loader.<FriendWishListController>getController().setOnWishCompleted(this::showCelebrationVideo);
+        FriendWishListController controller = loader.getController();
+        controller.setOnWishCompleted(this::showCelebrationVideo);
+        controller.showFriend(friendId, name);
     }
 
     private void showCelebrationVideo(String wishTitle) {

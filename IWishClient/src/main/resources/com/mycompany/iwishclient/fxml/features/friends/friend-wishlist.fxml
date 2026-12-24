@@ -21,103 +21,10 @@
 
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
                 <content>
-                    <FlowPane fx:id="wishCards" hgap="24.0" prefWrapLength="900.0" vgap="24.0">
-                        <children>
-
-                            <!-- 1) Desk lamp -->
-                            <VBox maxWidth="280.0" prefWidth="280.0" styleClass="wish-card">
-                                <StackPane maxHeight="104.0" minHeight="104.0" prefHeight="104.0" styleClass="wish-card-head, wish-head-sun">
-                                    <Label alignment="CENTER" styleClass="wish-card-icon" text="💡" />
-                                </StackPane>
-                                <VBox spacing="7.0" styleClass="wish-card-body">
-                                    <Label styleClass="wish-card-title" text="Desk lamp" />
-                                    <Label styleClass="wish-card-price" text="600 EGP" />
-                                    <StackPane alignment="CENTER_LEFT" maxHeight="24.0" minHeight="24.0" prefHeight="24.0">
-                                        <Region maxHeight="8.0" maxWidth="1.7976931348623157E308" minHeight="8.0" styleClass="progress-track" />
-                                        <HBox fx:id="fillDeskLamp" alignment="CENTER_LEFT" maxWidth="168.0" prefWidth="168.0" StackPane.alignment="CENTER_LEFT">
-                                            <Region maxHeight="8.0" minHeight="8.0" styleClass="progress-fill" HBox.hgrow="ALWAYS" />
-                                        </HBox>
-                                        <Region fx:id="bowDeskLamp" maxHeight="20.0" maxWidth="24.0" minHeight="20.0" minWidth="24.0" prefHeight="20.0" prefWidth="24.0" styleClass="ribbon-bow, ribbon-bow-track" StackPane.alignment="CENTER_RIGHT" />
-                                    </StackPane>
-                                    <Label fx:id="statusDeskLamp" styleClass="wish-card-status" text="400 paid, 200 to go" />
-                                    <HBox spacing="8.0">
-                                        <Button fx:id="chipButtonDeskLamp" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#openDeskLampChipIn" styleClass="button-accent" text="Chip in" HBox.hgrow="ALWAYS" />
-                                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="button-secondary" text="Secret chat" HBox.hgrow="ALWAYS" />
-                                    </HBox>
-                                </VBox>
-                            </VBox>
-
-                            <!-- 2) Instant camera -->
-                            <VBox maxWidth="280.0" prefWidth="280.0" styleClass="wish-card">
-                                <StackPane maxHeight="104.0" minHeight="104.0" prefHeight="104.0" styleClass="wish-card-head, wish-head-sky">
-                                    <Label alignment="CENTER" styleClass="wish-card-icon" text="📷" />
-                                </StackPane>
-                                <VBox spacing="7.0" styleClass="wish-card-body">
-                                    <Label styleClass="wish-card-title" text="Instant camera" />
-                                    <Label styleClass="wish-card-price" text="4,800 EGP" />
-                                    <StackPane alignment="CENTER_LEFT" maxHeight="24.0" minHeight="24.0" prefHeight="24.0">
-                                        <Region maxHeight="8.0" maxWidth="1.7976931348623157E308" minHeight="8.0" styleClass="progress-track" />
-                                        <HBox fx:id="fillCamera" alignment="CENTER_LEFT" maxWidth="63.0" prefWidth="63.0" StackPane.alignment="CENTER_LEFT">
-                                            <Region maxHeight="8.0" minHeight="8.0" styleClass="progress-fill" HBox.hgrow="ALWAYS" />
-                                        </HBox>
-                                        <Region fx:id="bowCamera" maxHeight="20.0" maxWidth="24.0" minHeight="20.0" minWidth="24.0" prefHeight="20.0" prefWidth="24.0" styleClass="ribbon-bow, ribbon-bow-track" StackPane.alignment="CENTER_RIGHT" />
-                                    </StackPane>
-                                    <Label fx:id="statusCamera" styleClass="wish-card-status" text="1,200 paid, 3,600 to go" />
-                                    <HBox spacing="8.0">
-                                        <Button fx:id="chipButtonCamera" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#openCameraChipIn" styleClass="button-accent" text="Chip in" HBox.hgrow="ALWAYS" />
-                                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="button-secondary" text="Secret chat" HBox.hgrow="ALWAYS" />
-                                    </HBox>
-                                </VBox>
-                            </VBox>
-
-                            <!-- 3) Board game -->
-                            <VBox maxWidth="280.0" prefWidth="280.0" styleClass="wish-card">
-                                <StackPane maxHeight="104.0" minHeight="104.0" prefHeight="104.0" styleClass="wish-card-head, wish-head-lilac">
-                                    <Label alignment="CENTER" styleClass="wish-card-icon" text="🎲" />
-                                </StackPane>
-                                <VBox spacing="7.0" styleClass="wish-card-body">
-                                    <Label styleClass="wish-card-title" text="Board game" />
-                                    <Label styleClass="wish-card-price" text="780 EGP" />
-                                    <StackPane alignment="CENTER_LEFT" maxHeight="24.0" minHeight="24.0" prefHeight="24.0">
-                                        <Region maxHeight="8.0" maxWidth="1.7976931348623157E308" minHeight="8.0" styleClass="progress-track" />
-                                        <HBox fx:id="fillBoardGame" alignment="CENTER_LEFT" maxWidth="0.0" prefWidth="0.0" visible="false" managed="false" StackPane.alignment="CENTER_LEFT">
-                                            <Region maxHeight="8.0" minHeight="8.0" styleClass="progress-fill" HBox.hgrow="ALWAYS" />
-                                        </HBox>
-                                        <Region fx:id="bowBoardGame" maxHeight="20.0" maxWidth="24.0" minHeight="20.0" minWidth="24.0" prefHeight="20.0" prefWidth="24.0" styleClass="ribbon-bow, ribbon-bow-track" StackPane.alignment="CENTER_RIGHT" />
-                                    </StackPane>
-                                    <Label fx:id="statusBoardGame" styleClass="wish-card-status" text="Be the first to chip in" />
-                                    <HBox spacing="8.0">
-                                        <Button fx:id="chipButtonBoardGame" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#openBoardGameChipIn" styleClass="button-accent" text="Chip in" HBox.hgrow="ALWAYS" />
-                                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="button-secondary" text="Secret chat" HBox.hgrow="ALWAYS" />
-                                    </HBox>
-                                </VBox>
-                            </VBox>
-
-                            <!-- 4) Leather backpack -->
-                            <VBox maxWidth="280.0" prefWidth="280.0" styleClass="wish-card">
-                                <StackPane maxHeight="104.0" minHeight="104.0" prefHeight="104.0" styleClass="wish-card-head, wish-head-pink">
-                                    <Label alignment="CENTER" styleClass="wish-card-icon" text="🎒" />
-                                </StackPane>
-                                <VBox spacing="7.0" styleClass="wish-card-body">
-                                    <Label styleClass="wish-card-title" text="Leather backpack" />
-                                    <Label styleClass="wish-card-price" text="1,850 EGP" />
-                                    <StackPane alignment="CENTER_LEFT" maxHeight="24.0" minHeight="24.0" prefHeight="24.0">
-                                        <Region maxHeight="8.0" maxWidth="1.7976931348623157E308" minHeight="8.0" styleClass="progress-track" />
-                                        <HBox fx:id="fillBackpack" alignment="CENTER_LEFT" maxWidth="252.0" prefWidth="252.0" StackPane.alignment="CENTER_LEFT">
-                                            <Region maxHeight="8.0" minHeight="8.0" styleClass="progress-fill" HBox.hgrow="ALWAYS" />
-                                        </HBox>
-                                        <Region fx:id="bowBackpack" maxHeight="20.0" maxWidth="24.0" minHeight="20.0" minWidth="24.0" prefHeight="20.0" prefWidth="24.0" styleClass="ribbon-bow, ribbon-bow-track, ribbon-bow-done" StackPane.alignment="CENTER_RIGHT" />
-                                    </StackPane>
-                                    <Label fx:id="statusBackpack" styleClass="wish-card-status, wish-card-status-done" text="Paid in full" />
-                                    <HBox spacing="8.0">
-                                        <Button fx:id="chipButtonBackpack" disable="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="button-secondary" text="Fully paid" HBox.hgrow="ALWAYS" />
-                                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="button-secondary" text="Secret chat" HBox.hgrow="ALWAYS" />
-                                    </HBox>
-                                </VBox>
-                            </VBox>
-
-                        </children>
-                    </FlowPane>
+                    <VBox spacing="16.0">
+                        <Label fx:id="emptyLabel" managed="false" visible="false" wrapText="true" />
+                        <FlowPane fx:id="wishCards" hgap="24.0" prefWrapLength="900.0" vgap="24.0" />
+                    </VBox>
                 </content>
             </ScrollPane>
         </VBox>
@@ -133,7 +40,7 @@
                         </StackPane>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                             <Label fx:id="chipDialogTitle" styleClass="chip-dialog-title" text="Chip in for the desk lamp" />
-                            <Label fx:id="chipDialogSubtitle" styleClass="chip-dialog-subtitle" text="For Sara, 600 EGP" />
+                            <Label fx:id="chipDialogSubtitle" styleClass="chip-dialog-subtitle" text="" />
                         </VBox>
                         <Button mnemonicParsing="false" onAction="#closeChipDialog" styleClass="dialog-close" text="✕" />
                     </HBox>
@@ -162,7 +69,7 @@
 
                     <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="chip-notice">
                         <Label styleClass="chip-notice-icon" text="🔒" />
-                        <Label styleClass="chip-notice-text" text="Sara sees nothing until it's fully paid, and never the amounts." wrapText="true" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="chipNotice" styleClass="chip-notice-text" text="Your friend sees nothing until it's fully paid, and never the amounts." wrapText="true" HBox.hgrow="ALWAYS" />
                     </HBox>
 
                     <HBox spacing="12.0">
