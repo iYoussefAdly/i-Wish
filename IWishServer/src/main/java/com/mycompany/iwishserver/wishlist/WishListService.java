@@ -1,5 +1,7 @@
 package com.mycompany.iwishserver.wishlist;
 
+import com.mycompany.iwishserver.contribution.CancelResult;
+import com.mycompany.iwishserver.contribution.ContributionService;
 import com.mycompany.iwishserver.db.Database;
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -9,7 +11,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class WishListService {
-       public String items(long ownerId) {
+
+    private final ContributionService contributionService = new ContributionService();
+
+    public String items(long ownerId) {
         String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price "
                 + "FROM wish_item wi "
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
@@ -17,8 +22,7 @@ public class WishListService {
                 + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status = 'ACTIVE' "
                 + "ORDER BY wi.wish_item_id";
         StringBuilder result = new StringBuilder();
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, ownerId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -26,10 +30,10 @@ public class WishListService {
                         result.append(';');
                     }
                     result.append(rs.getLong("wish_item_id")).append('|')
-                          .append(rs.getLong("item_id")).append('|')
-                          .append(escape(rs.getString("name"))).append('|')
-                          .append(escape(rs.getString("category"))).append('|')
-                          .append(rs.getBigDecimal("target_price").toPlainString());
+                            .append(rs.getLong("item_id")).append('|')
+                            .append(escape(rs.getString("name"))).append('|')
+                            .append(escape(rs.getString("category"))).append('|')
+                            .append(rs.getBigDecimal("target_price").toPlainString());
                 }
             }
             return result.length() == 0 ? "EMPTY" : "OK|" + result;
@@ -38,7 +42,7 @@ public class WishListService {
         }
     }
 
-        public String addItem(long ownerId, long itemId) {
+    public String addItem(long ownerId, long itemId) {
         if (itemId <= 0) {
             return "INVALID_INPUT";
         }
@@ -86,23 +90,8 @@ public class WishListService {
         }
     }
 
-        public String removeItem(long ownerId, long wishItemId) {
-        if (wishItemId <= 0) {
-            return "INVALID_INPUT";
-        }
-        String sql = "UPDATE wish_item wi "
-                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
-                + "SET wi.status = 'CANCELLED' "
-                + "WHERE wi.wish_item_id = ? AND wl.owner_id = ? "
-                + "AND wl.is_active = TRUE AND wi.status = 'ACTIVE'";
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, wishItemId);
-            ps.setLong(2, ownerId);
-            return ps.executeUpdate() > 0 ? "OK" : "NOT_FOUND";
-        } catch (SQLException e) {
-            throw new IllegalStateException("Could not remove wish item: " + e.getMessage(), e);
-        }
+    public CancelResult removeItem(long ownerId, long wishItemId) {
+        return contributionService.cancelWishItem(ownerId, wishItemId);
     }
 
     public String get(long ownerId) {
@@ -118,7 +107,6 @@ public class WishListService {
         } catch (SQLException e) {
             throw new IllegalStateException("Could not load wish list: " + e.getMessage(), e);
         }
-
     }
 
     public String save(long ownerId, String title) {
@@ -160,7 +148,6 @@ public class WishListService {
         } catch (SQLException e) {
             throw new IllegalStateException("Could not save wish list: " + e.getMessage(), e);
         }
-
     }
 
     public String delete(long ownerId) {
@@ -170,10 +157,10 @@ public class WishListService {
             return ps.executeUpdate() > 0 ? "OK" : "NONE";
         } catch (SQLException e) {
             throw new IllegalStateException("Could not delete wish list: " + e.getMessage(), e);
-        }   
+        }
     }
-    
-        private boolean areFriends(Connection conn, long userId, long otherUserId) throws SQLException {
+
+    private boolean areFriends(Connection conn, long userId, long otherUserId) throws SQLException {
         String sql = "SELECT 1 FROM friendship WHERE status = 'ACCEPTED' "
                 + "AND ((user_low_id = ? AND user_high_id = ?) "
                 + "OR  (user_low_id = ? AND user_high_id = ?))";
@@ -189,8 +176,8 @@ public class WishListService {
             }
         }
     }
-        
-            public String friendList(long userId, long friendUserId) {
+
+    public String friendList(long userId, long friendUserId) {
         if (friendUserId <= 0 || friendUserId == userId) {
             return "INVALID_INPUT";
         }
@@ -215,8 +202,8 @@ public class WishListService {
             throw new IllegalStateException("Could not load friend wish list: " + e.getMessage(), e);
         }
     }
-            
-                public String friendItems(long userId, long friendUserId) {
+
+    public String friendItems(long userId, long friendUserId) {
         if (friendUserId <= 0 || friendUserId == userId) {
             return "INVALID_INPUT";
         }
@@ -241,12 +228,12 @@ public class WishListService {
                             result.append(';');
                         }
                         result.append(rs.getLong("wish_item_id")).append('|')
-                              .append(rs.getLong("item_id")).append('|')
-                              .append(escape(rs.getString("name"))).append('|')
-                              .append(escape(rs.getString("category"))).append('|')
-                              .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
-                              .append(rs.getBigDecimal("raised").toPlainString()).append('|')
-                              .append(rs.getBigDecimal("remaining").toPlainString());
+                                .append(rs.getLong("item_id")).append('|')
+                                .append(escape(rs.getString("name"))).append('|')
+                                .append(escape(rs.getString("category"))).append('|')
+                                .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
+                                .append(rs.getBigDecimal("raised").toPlainString()).append('|')
+                                .append(rs.getBigDecimal("remaining").toPlainString());
                     }
                 }
             }
@@ -255,8 +242,8 @@ public class WishListService {
             throw new IllegalStateException("Could not load friend wish items: " + e.getMessage(), e);
         }
     }
-    
-        private long activeListId(Connection conn, long ownerId) throws SQLException {
+
+    private long activeListId(Connection conn, long ownerId) throws SQLException {
         String sql = "SELECT wish_list_id FROM wish_list WHERE owner_id = ? AND is_active = TRUE";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, ownerId);
@@ -265,8 +252,8 @@ public class WishListService {
             }
         }
     }
-        
-            private String escape(String value) {
+
+    private String escape(String value) {
         if (value == null) {
             return "";
         }
