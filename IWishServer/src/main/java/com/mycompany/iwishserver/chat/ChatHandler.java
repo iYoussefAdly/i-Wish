@@ -15,7 +15,9 @@ public class ChatHandler implements RequestHandler {
 
     @Override
     public boolean supports(String action) {
-        return ChatActions.CHAT_SEND.equals(action)
+        return ChatActions.CHAT_SUMMARY.equals(action)
+                || ChatActions.CHAT_MARK_READ.equals(action)
+                || ChatActions.CHAT_SEND.equals(action)
                 || ChatActions.CHAT_HISTORY.equals(action);
     }
 
@@ -23,6 +25,10 @@ public class ChatHandler implements RequestHandler {
     public String handle(long userId, String action, String payload) {
         try {
             switch (action) {
+                case ChatActions.CHAT_SUMMARY:
+                    return service.getSummary(userId);
+                case ChatActions.CHAT_MARK_READ:
+                    return service.markRead(userId, read(payload).get("friendId").getAsLong());
                 case ChatActions.CHAT_SEND: {
                     JsonObject data = read(payload);
                     long recipientId = data.get("recipientId").getAsLong();
