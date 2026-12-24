@@ -1,10 +1,14 @@
 package com.mycompany.iwishserver.wishlist;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.mycompany.iwishserver.RequestHandler;
+import com.mycompany.iwishserver.contribution.CancelResult;
 
 public class WishListHandler implements RequestHandler {
 
     private final WishListService service = new WishListService();
+    private final Gson gson = new Gson();
 
     @Override
     public boolean supports(String action) {
@@ -38,7 +42,7 @@ public class WishListHandler implements RequestHandler {
                 case WishListActions.WISH_ITEM_ADD:
                     return service.addItem(userId, parseId(payload));
                 case WishListActions.WISH_ITEM_REMOVE:
-                    return service.removeItem(userId, parseId(payload));
+                    return removeItemJson(userId, payload);
                 case WishListActions.FRIEND_WISH_LIST_GET:
                     return service.friendList(userId, parseId(payload));
                 case WishListActions.FRIEND_WISH_ITEMS_GET:
@@ -51,6 +55,32 @@ public class WishListHandler implements RequestHandler {
         } catch (RuntimeException ex) {
             return "ERROR";
         }
+    }
+
+    private String removeItemJson(long userId, String payload) {
+        long wishItemId;
+        try {
+            wishItemId = parseId(payload);
+        } catch (NumberFormatException ex) {
+            return errorJson("VALIDATION", "wishItemId must be a positive number.");
+        }
+        CancelResult result = service.removeItem(userId, wishItemId);
+        if (result.ok()) {
+            JsonObject out = new JsonObject();
+            out.addProperty("ok", true);
+            out.addProperty("refundedCount", result.refundedCount());
+            out.addProperty("refundedAmount", result.refundedAmount().toPlainString());
+            return gson.toJson(out);
+        }
+        return errorJson(result.errorCode(), result.message());
+    }
+
+    private String errorJson(String errorCode, String message) {
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", false);
+        out.addProperty("errorCode", errorCode == null ? "INTERNAL" : errorCode);
+        out.addProperty("message", message == null ? "" : message);
+        return gson.toJson(out);
     }
 
     private long parseId(String payload) {
