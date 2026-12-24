@@ -349,8 +349,17 @@
 }
 
 .bell-badge {
-    -fx-translate-x: 8;
-    -fx-translate-y: -8;
+    -fx-translate-x: 5;
+    -fx-translate-y: -5;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-height: 20;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 11px;
+    -fx-background-radius: 10;
+    -fx-border-color: white;
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
 }
 
 .display {
@@ -1311,4 +1320,105 @@
 }
 .friend-page {
     -fx-padding: 16 0 0 0;
+}
+.chat-list {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 14;
+    -fx-padding: 6;
+}
+.chat-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 2 0 2 0;
+}
+.chat-row,
+.chat-row-selected {
+    -fx-padding: 8 10 8 10;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+.chat-row:hover {
+    -fx-background-color: #eef5f1;
+}
+.chat-row-selected,
+.chat-row-selected:hover {
+    -fx-background-color: #dcefe6;
+}
+.chat-name {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 18px;
+}
+.chat-row-unread {
+    -fx-padding: 8 10 8 10;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+    -fx-background-color: #fff2ce;
+}
+.chat-friend {
+    -fx-font-family: "Rubik Medium";
+}
+.chat-preview,
+.chat-time {
+    -fx-font-size: 12px;
+    -fx-text-fill: #546b65;
+}
+.chat-row-unread .chat-preview {
+    -fx-text-fill: #16312c;
+    -fx-font-family: "Rubik Medium";
+}
+.chat-count {
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-alignment: center;
+    -fx-padding: 0 5 0 5;
+    -fx-font-size: 11px;
+    -fx-text-fill: white;
+    -fx-background-color: #d43a33;
+    -fx-background-radius: 10;
+}
+
+.chat-panel {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 16;
+    -fx-padding: 14;
+}
+.chat-side .chat-list {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.chat-header {
+    -fx-border-color: transparent transparent #d3e1db transparent;
+    -fx-padding: 0 4 12 4;
+}
+.chat-messages {
+    -fx-padding: 4 12 4 4;
+}
+.chat-messages .bubble {
+    -fx-background-color: #eef5f1;
+}
+.chat-messages .bubble-mine {
+    -fx-background-color: #0e6b57;
+}
+.chat-messages .bubble-time {
+    -fx-font-size: 11px;
+}
+.chat-messages .chat-day {
+    -fx-background-color: #fff2ce;
+    -fx-background-radius: 10;
+    -fx-padding: 3 12 3 12;
+    -fx-font-size: 12px;
+    -fx-text-fill: #546b65;
+}
+.chat-composer .text-field {
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 23;
+    -fx-border-radius: 23;
+    -fx-padding: 11 18 11 18;
+}
+.chat-composer .button-primary {
+    -fx-background-radius: 23;
 }

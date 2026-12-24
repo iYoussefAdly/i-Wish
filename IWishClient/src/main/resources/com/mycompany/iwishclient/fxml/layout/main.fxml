@@ -28,7 +28,7 @@
                             </ImageView>
                         </graphic>
                     </Button>
-                    <Label managed="false" styleClass="badge bell-badge" text="" visible="false" StackPane.alignment="TOP_RIGHT" />
+                    <Label fx:id="bellBadge" managed="false" styleClass="badge, bell-badge" text="" visible="false" StackPane.alignment="TOP_RIGHT" />                
                 </StackPane>
             </HBox>
             <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS" />

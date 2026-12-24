@@ -5,7 +5,9 @@
 package com.mycompany.iwishclient.auth;
 import com.mycompany.common.model.Avatar;
 import com.mycompany.common.model.User;
+import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.network.ServerConnection;
+import java.util.Locale;
 
 /**
  *
@@ -52,15 +54,33 @@ public class Session {
     }
 
     public static Avatar avatarFor(long avatarId, String avatarName, String avatarImage) {
-        String name = (avatarName == null || avatarName.isBlank()) ? "fox" : avatarName.trim();
-        String imagePath;
-        if (avatarImage == null || avatarImage.isBlank()) {
-            imagePath = "/com/mycompany/iwishclient/images/avatars/avatar-" + name + ".png";
-        } else if (avatarImage.startsWith("/")) {
-            imagePath = avatarImage;
-        } else {
-            imagePath = "/com/mycompany/iwishclient/images/avatars/" + avatarImage;
-        }
+        String name = (avatarName == null || avatarName.isBlank())
+                ? "fox"
+                : avatarName.trim().toLowerCase(Locale.ROOT);
+        String imagePath = resolveAvatarPath(name, avatarImage);
         return new Avatar(avatarId, name, imagePath);
+    }
+
+    private static String resolveAvatarPath(String normalizedName, String avatarImage) {
+        if (avatarImage != null && !avatarImage.isBlank()) {
+            String trimmed = avatarImage.trim();
+            String[] candidates = trimmed.startsWith("/")
+                    ? new String[] { trimmed, "/com/mycompany/iwishclient" + trimmed }
+                    : new String[] {
+                        "/com/mycompany/iwishclient/images/avatars/" + trimmed,
+                        "/com/mycompany/iwishclient/" + trimmed
+                    };
+            for (String candidate : candidates) {
+                if (!candidate.toLowerCase(Locale.ROOT).endsWith(".svg")
+                        && App.class.getResource(candidate) != null) {
+                    return candidate;
+                }
+            }
+        }
+        String byName = "/com/mycompany/iwishclient/images/avatars/avatar-" + normalizedName + ".png";
+        if (App.class.getResource(byName) != null) {
+            return byName;
+        }
+        return "/com/mycompany/iwishclient/images/avatars/avatar-gift.png";
     }
 }

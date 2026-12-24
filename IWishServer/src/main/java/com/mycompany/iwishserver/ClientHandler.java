@@ -16,6 +16,8 @@ import com.mycompany.iwishserver.auth.AuthHandler;
 import com.mycompany.iwishserver.friend.FriendHandler;
 import com.mycompany.iwishserver.contribution.ContributionHandler;
 import com.mycompany.iwishserver.catalog.CatalogHandler;
+import com.mycompany.iwishserver.chat.ChatHandler;
+import com.mycompany.iwishserver.notification.NotificationHandler;
 import com.mycompany.iwishserver.wishlist.WishListHandler;
 
 public class ClientHandler implements Runnable {
@@ -27,7 +29,21 @@ public class ClientHandler implements Runnable {
     private final Set<Socket> activeClients;
     private final List<RequestHandler> handlers = List.of(
             new AuthHandler(), new FriendHandler(), new ContributionHandler(),
-            new WishListHandler(), new CatalogHandler());
+            new WishListHandler(), new CatalogHandler(), new NotificationHandler(),
+            new ChatHandler());
+    private BufferedWriter out;
+    private long userId;
+
+    public void sendLine(String line) throws IOException {
+        BufferedWriter writer = out;
+        if (writer != null) {
+            synchronized (writer) {
+                writer.write(line);
+                writer.newLine();
+                writer.flush();
+            }
+        }
+    }
 
     @FunctionalInterface
     public interface LoginListener {
@@ -65,19 +81,20 @@ public class ClientHandler implements Runnable {
         }
         try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
+            this.out = out;
             try {
                 String line;
                 while ((line = in.readLine()) != null) {
                     if (line.startsWith("SUBSCRIBE|")) {
-                        Notifier.subscribe(Long.parseLong(line.split("\\|")[1]), out);
+                        this.userId = Long.parseLong(line.split("\\|")[1]);
+                        OnlineClients.register(this.userId, this);
+                        Notifier.subscribe(this.userId, out);
                         continue;
                     }
                     String action = line.split("\\|", 2)[0].trim();
                     String response = dispatch(line);
                     notifyLogin(action, response, clientAddress);
-                    out.write(response);
-                    out.newLine();
-                    out.flush();
+                    sendLine(response);
                     if (changedWishList(action, response)) {
                         Notifier.broadcast("WISHLIST_CHANGED");
                     }
@@ -88,6 +105,7 @@ public class ClientHandler implements Runnable {
         } catch (IOException e) {
             // Connection closed or reset
         } finally {
+            OnlineClients.unregister(userId, this);
             if (activeClients != null) {
                 activeClients.remove(clientSocket);
             }
@@ -99,7 +117,7 @@ public class ClientHandler implements Runnable {
     }
 
     private void notifyLogin(String action, String response, String clientAddress) {
-        if (onLogin == null || response == null) {
+        if (response == null) {
             return;
         }
         if (!AuthActions.AUTH_LOGIN.equals(action) && !AuthActions.AUTH_REGISTER.equals(action)) {
@@ -107,9 +125,16 @@ public class ClientHandler implements Runnable {
         }
         String[] parts = response.split("\\|", -1);
         if (parts.length >= 3 && "OK".equals(parts[0])) {
-            String displayName = parts[2];
-            String avatarImage = parts.length > 5 ? parts[5] : "";
-            onLogin.onLogin(clientAddress, displayName, avatarImage);
+            try {
+                this.userId = Long.parseLong(parts[1]);
+                OnlineClients.register(this.userId, this);
+            } catch (NumberFormatException ignored) {
+            }
+            if (onLogin != null) {
+                String displayName = parts[2];
+                String avatarImage = parts.length > 5 ? parts[5] : "";
+                onLogin.onLogin(clientAddress, displayName, avatarImage);
+            }
         }
     }
     

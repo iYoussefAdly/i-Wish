@@ -10,6 +10,8 @@ import java.io.IOException;
 import javafx.application.Platform;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 
 /**
  *
@@ -20,6 +22,8 @@ public final class FriendEvents {
     public static final IntegerProperty CHANGES = new SimpleIntegerProperty();
     public static final IntegerProperty CATALOG_CHANGES = new SimpleIntegerProperty();
     public static final IntegerProperty WISHLIST_CHANGES = new SimpleIntegerProperty();
+    public static final StringProperty MESSAGE = new SimpleStringProperty();
+    public static final IntegerProperty READS = new SimpleIntegerProperty();
     private static ServerConnection connection;
 
     public static void start() {
@@ -30,8 +34,13 @@ public final class FriendEvents {
             connection = new ServerConnection();
             connection.sendLine("SUBSCRIBE|" + Session.getCurrentUser().id() + "|");
             connection.startListening(line -> {
+                if (line.startsWith("CHAT_MESSAGE|")) {
+                    String json = line.substring("CHAT_MESSAGE|".length());
+                    Platform.runLater(() -> MESSAGE.set(json));
+                    return;
+                }
                 IntegerProperty changed = switch (line) {
-                    case "FRIENDS_CHANGED" ->
+                    case "FRIENDS_CHANGED", "NOTIFICATIONS_CHANGED" ->
                         CHANGES;
                     case "CATALOG_CHANGED" ->
                         CATALOG_CHANGES;

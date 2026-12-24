@@ -9,3 +9,5 @@ nbproject/private/
 
 # macOS
 .DS_Store
+# Local database credentials
+db.properties

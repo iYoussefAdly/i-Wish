@@ -1,5 +1,5 @@
-# Local development defaults for the i-Wish MySQL database.
-# Override any of the connection values with environment variables:
+# Copy this file to db.properties and update the credentials for your local MySQL.
+# You can also skip db.properties and set these environment variables instead:
 #   IWISH_DB_URL, IWISH_DB_USER, IWISH_DB_PASSWORD
 db.url=jdbc:mysql://localhost:3306/iwish
 db.username=iwish

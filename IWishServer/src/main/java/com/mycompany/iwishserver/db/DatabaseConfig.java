@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
-
 public record DatabaseConfig(
         String url,
         String username,
@@ -14,34 +13,24 @@ public record DatabaseConfig(
         long connectionTimeoutMs,
         long idleTimeoutMs,
         long maxLifetimeMs
-) {
+        ) {
 
     private static final String RESOURCE = "/com/mycompany/iwishserver/db.properties";
 
-  
     public static DatabaseConfig load() {
         Properties properties = new Properties();
         try (InputStream in = DatabaseConfig.class.getResourceAsStream(RESOURCE)) {
-            if (in == null) {
-                throw new IllegalStateException("Missing database configuration: " + RESOURCE);
+            if (in != null) {
+                properties.load(in);
             }
-            properties.load(in);
         } catch (IOException e) {
             throw new IllegalStateException("Could not read database configuration: " + RESOURCE, e);
         }
 
-        String url = value(properties, "db.url", "IWISH_DB_URL");
-        String username = value(properties, "db.username", "IWISH_DB_USER");
-        String password = value(properties, "db.password", "IWISH_DB_PASSWORD");
-
-        if (url.isBlank()) {
-            throw new IllegalStateException("db.url must not be empty");
-        }
-
         return new DatabaseConfig(
-                url,
-                username,
-                password,
+                value(properties, "db.url", "IWISH_DB_URL", "jdbc:mysql://localhost:3306/iwish"),
+                value(properties, "db.username", "IWISH_DB_USER", "iwish"),
+                value(properties, "db.password", "IWISH_DB_PASSWORD", "iwish123"),
                 intValue(properties, "db.pool.maximumPoolSize", 10),
                 intValue(properties, "db.pool.minimumIdle", 2),
                 longValue(properties, "db.pool.connectionTimeoutMs", 10_000L),
@@ -50,13 +39,16 @@ public record DatabaseConfig(
         );
     }
 
-
-    private static String value(Properties properties, String propertyKey, String envKey) {
+    private static String value(Properties properties, String propertyKey, String envKey, String fallback) {
         String fromEnv = System.getenv(envKey);
         if (fromEnv != null && !fromEnv.isBlank()) {
             return fromEnv.trim();
         }
-        return properties.getProperty(propertyKey, "").trim();
+        String fromFile = properties.getProperty(propertyKey);
+        if (fromFile != null && !fromFile.isBlank()) {
+            return fromFile.trim();
+        }
+        return fallback;
     }
 
     private static int intValue(Properties properties, String key, int fallback) {
