@@ -1,6 +1,7 @@
 package com.mycompany.iwishclient.layout;
 
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.account.AccountController;
 import com.mycompany.iwishclient.feature.catalog.CatalogController;
 import com.mycompany.iwishclient.feature.wishlist.MyWishListController;
 import com.mycompany.iwishclient.friend.FriendEvents;
@@ -87,6 +88,11 @@ public class MainController {
         } else if ("Chats".equals(destination)) {
             pageTitle.setText("Chats");
             load("chat", "chat");
+
+        } else if ("Profile".equals(destination)) {
+            pageTitle.setText("Profile");
+            FXMLLoader loader = load("account", "account");
+            loader.<AccountController>getController().setOnAvatarSaved(sidebarController::refreshUser);
 
         } else {
             showPlaceholder(destination);

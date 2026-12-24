@@ -89,6 +89,10 @@ public class SidebarController {
 
     private final ChangeListener<Number> onFriendsChanged = (obs, old, value) -> loadFriends();
 
+    public void refreshUser() {
+        loadCurrentUser();
+    }
+
     private void loadCurrentUser() {
         User user = Session.getCurrentUser();
         if (user == null) {
