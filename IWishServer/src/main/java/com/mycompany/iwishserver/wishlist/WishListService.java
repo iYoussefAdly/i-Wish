@@ -173,6 +173,89 @@ public class WishListService {
         }   
     }
     
+        private boolean areFriends(Connection conn, long userId, long otherUserId) throws SQLException {
+        String sql = "SELECT 1 FROM friendship WHERE status = 'ACCEPTED' "
+                + "AND ((user_low_id = ? AND user_high_id = ?) "
+                + "OR  (user_low_id = ? AND user_high_id = ?))";
+        long low = Math.min(userId, otherUserId);
+        long high = Math.max(userId, otherUserId);
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, low);
+            ps.setLong(2, high);
+            ps.setLong(3, low);
+            ps.setLong(4, high);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+        
+            public String friendList(long userId, long friendUserId) {
+        if (friendUserId <= 0 || friendUserId == userId) {
+            return "INVALID_INPUT";
+        }
+        String sql = "SELECT wl.title, u.display_name FROM wish_list wl "
+                + "JOIN user_app u ON u.user_id = wl.owner_id "
+                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE";
+        try (Connection conn = Database.getConnection()) {
+            if (!areFriends(conn, userId, friendUserId)) {
+                return "NOT_FRIEND";
+            }
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, friendUserId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return "NONE";
+                    }
+                    return "OK|" + friendUserId + "|" + escape(rs.getString("display_name"))
+                            + "|" + escape(rs.getString("title"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not load friend wish list: " + e.getMessage(), e);
+        }
+    }
+            
+                public String friendItems(long userId, long friendUserId) {
+        if (friendUserId <= 0 || friendUserId == userId) {
+            return "INVALID_INPUT";
+        }
+        String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price, "
+                + "p.raised, p.remaining "
+                + "FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "JOIN catalog_item c ON c.item_id = wi.item_id "
+                + "JOIN wish_item_progress p ON p.wish_item_id = wi.wish_item_id "
+                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status = 'ACTIVE' "
+                + "ORDER BY wi.wish_item_id";
+        try (Connection conn = Database.getConnection()) {
+            if (!areFriends(conn, userId, friendUserId)) {
+                return "NOT_FRIEND";
+            }
+            StringBuilder result = new StringBuilder();
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, friendUserId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        if (result.length() > 0) {
+                            result.append(';');
+                        }
+                        result.append(rs.getLong("wish_item_id")).append('|')
+                              .append(rs.getLong("item_id")).append('|')
+                              .append(escape(rs.getString("name"))).append('|')
+                              .append(escape(rs.getString("category"))).append('|')
+                              .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
+                              .append(rs.getBigDecimal("raised").toPlainString()).append('|')
+                              .append(rs.getBigDecimal("remaining").toPlainString());
+                    }
+                }
+            }
+            return result.length() == 0 ? "EMPTY" : "OK|" + result;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not load friend wish items: " + e.getMessage(), e);
+        }
+    }
+    
         private long activeListId(Connection conn, long ownerId) throws SQLException {
         String sql = "SELECT wish_list_id FROM wish_list WHERE owner_id = ? AND is_active = TRUE";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

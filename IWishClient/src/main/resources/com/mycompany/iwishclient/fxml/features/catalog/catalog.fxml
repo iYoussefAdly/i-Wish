@@ -10,6 +10,7 @@
     <TextField fx:id="searchField" promptText='Try "lamp" or "games"' onAction="#search" HBox.hgrow="ALWAYS"/>
     <Button styleClass="button-primary" text="Search" onAction="#search"/>
   </HBox>
+   <Label fx:id="messageLabel" visible="false" managed="false" style="-fx-text-fill: #d32f2f;"/>
   <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="hidden-scroll" style="-fx-background-color: transparent; -fx-background: #eef5f1;">
     <FlowPane fx:id="cards" hgap="24" vgap="24"/>
   </ScrollPane>

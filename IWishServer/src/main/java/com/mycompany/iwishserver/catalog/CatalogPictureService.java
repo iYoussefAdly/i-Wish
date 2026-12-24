@@ -45,5 +45,5 @@ public class CatalogPictureService {
             throw new IllegalStateException("Could not delete picture: " + e.getMessage(), e);
         }
     }
-
+    
 }

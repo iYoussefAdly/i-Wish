@@ -6,7 +6,7 @@ public class WishListHandler implements RequestHandler {
 
     private final WishListService service = new WishListService();
 
- @Override
+    @Override
     public boolean supports(String action) {
         switch (action) {
             case WishListActions.WISH_LIST_GET:
@@ -15,6 +15,8 @@ public class WishListHandler implements RequestHandler {
             case WishListActions.WISH_ITEMS_GET:
             case WishListActions.WISH_ITEM_ADD:
             case WishListActions.WISH_ITEM_REMOVE:
+            case WishListActions.FRIEND_WISH_LIST_GET:
+            case WishListActions.FRIEND_WISH_ITEMS_GET:
                 return true;
             default:
                 return false;
@@ -37,6 +39,10 @@ public class WishListHandler implements RequestHandler {
                     return service.addItem(userId, parseId(payload));
                 case WishListActions.WISH_ITEM_REMOVE:
                     return service.removeItem(userId, parseId(payload));
+                case WishListActions.FRIEND_WISH_LIST_GET:
+                    return service.friendList(userId, parseId(payload));
+                case WishListActions.FRIEND_WISH_ITEMS_GET:
+                    return service.friendItems(userId, parseId(payload));
                 default:
                     return "UNKNOWN_ACTION:" + action;
             }
