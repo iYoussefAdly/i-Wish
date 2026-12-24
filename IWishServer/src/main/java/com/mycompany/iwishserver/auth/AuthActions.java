@@ -10,6 +10,7 @@ package com.mycompany.iwishserver.auth;
  */
 public class AuthActions {
     public static final String AUTH_REGISTER = "AUTH_REGISTER";
+    public static final String AUTH_LOGIN = "AUTH_LOGIN";
     private AuthActions() {
     }
 }

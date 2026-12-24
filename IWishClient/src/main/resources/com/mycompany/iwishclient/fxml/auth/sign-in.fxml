@@ -31,8 +31,9 @@
                     </VBox>
                     <VBox styleClass="field">
                         <Label styleClass="field-label" text="Password" />
-                        <PasswordField text="password1" />
+                        <PasswordField fx:id="passwordField" text="password1" />
                     </VBox>
+                    <Label fx:id="errorLabel" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
                     <Button maxWidth="Infinity" mnemonicParsing="false" onAction="#signIn" styleClass="button-primary" text="Sign in" />
                     <HBox styleClass="link-row">
                         <Label styleClass="link-muted" text="New here?" />

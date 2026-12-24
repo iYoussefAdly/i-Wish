@@ -1,11 +1,17 @@
 package com.mycompany.iwishclient.layout;
 
+import com.mycompany.common.model.Avatar;
+import com.mycompany.common.model.User;
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.auth.AuthService;
 import com.mycompany.iwishclient.friend.FriendService;
 import java.io.IOException;
+import java.net.URL;
+import java.util.Locale;
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import com.mycompany.iwishclient.navigation.SceneManager;
@@ -36,6 +42,9 @@ public class SidebarController {
     private VBox secretChatList;
     @FXML
     private ImageView userAvatar;
+
+    @FXML
+    private Label userNameLabel;
     
     public void setOnNavigate(Consumer<String> onNavigate) {
         this.onNavigate = onNavigate;
@@ -45,7 +54,47 @@ public class SidebarController {
     
     @FXML
     private void initialize() {
+        loadCurrentUser();
         loadFriends();
+    }
+
+    private void loadCurrentUser() {
+        User user = AuthService.getCurrentUser();
+        if (user == null) {
+            return;
+        }
+        if (userNameLabel != null && user.displayName() != null && !user.displayName().isBlank()) {
+            userNameLabel.setText(user.displayName());
+        }
+        URL avatarUrl = resolveAvatarUrl(user.avatar());
+        if (avatarUrl != null) {
+            userAvatar.setImage(new Image(avatarUrl.toExternalForm()));
+        }
+    }
+
+    private URL resolveAvatarUrl(Avatar avatar) {
+        if (avatar != null) {
+            String image = avatar.image();
+            if (image != null && !image.isBlank()) {
+                String trimmed = image.trim();
+                URL direct = App.class.getResource(trimmed.startsWith("/")
+                        ? trimmed
+                        : "/com/mycompany/iwishclient/images/avatars/" + trimmed);
+                if (direct != null) {
+                    return direct;
+                }
+            }
+            String name = avatar.name();
+            if (name != null && !name.isBlank()) {
+                URL byName = App.class.getResource(
+                        "/com/mycompany/iwishclient/images/avatars/avatar-"
+                                + name.trim().toLowerCase(Locale.ROOT) + ".png");
+                if (byName != null) {
+                    return byName;
+                }
+            }
+        }
+        return App.class.getResource("/com/mycompany/iwishclient/images/avatars/avatar-gift.png");
     }
     
     private void loadFriends() {
@@ -92,6 +141,7 @@ public class SidebarController {
     @FXML
     private void logout(MouseEvent event) {
         event.consume();
+        AuthService.clearSession();
         try {
             SceneManager.showSignIn();
         } catch (IOException ex) {
