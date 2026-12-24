@@ -15,7 +15,6 @@ import javafx.beans.property.SimpleIntegerProperty;
  *
  * @author ranamustafa
  */
-
 public final class FriendEvents {
 
     public static final IntegerProperty CHANGES = new SimpleIntegerProperty();
@@ -29,7 +28,7 @@ public final class FriendEvents {
             connection = new ServerConnection();
             connection.sendLine("SUBSCRIBE|" + Session.getCurrentUser().id() + "|");
             connection.startListening(line -> {
-                if ("FRIENDS_CHANGED".equals(line)) {
+                if ("FRIENDS_CHANGED".equals(line) || "NOTIFICATIONS_CHANGED".equals(line)) {
                     Platform.runLater(() -> CHANGES.set(CHANGES.get() + 1));
                 }
             });

@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mycompany.iwishserver.Notifier;
 import java.sql.Statement;
 import java.sql.Types;
 
@@ -86,31 +87,42 @@ public class NotificationService {
             Long actorId, Long wishItemId, String body) throws SQLException {
         String sql = "INSERT INTO notification (recipient_id, type, actor_id, wish_item_id, body) "
                 + "VALUES (?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setLong(1, recipientId);
-            ps.setString(2, type.name());
+        try (PreparedStatement preparedStatement = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            preparedStatement.setLong(1, recipientId);
+            preparedStatement.setString(2, type.name());
 
             if (actorId == null) {
-                ps.setNull(3, Types.BIGINT);
+                preparedStatement.setNull(3, Types.BIGINT);
             } else {
-                ps.setLong(3, actorId);
+                preparedStatement.setLong(3, actorId);
             }
 
             if (wishItemId == null) {
-                ps.setNull(4, Types.BIGINT);
+                preparedStatement.setNull(4, Types.BIGINT);
             } else {
-                ps.setLong(4, wishItemId);
+                preparedStatement.setLong(4, wishItemId);
             }
 
-            ps.setString(5, body);
-            ps.executeUpdate();
-
-            try (ResultSet rs = ps.getGeneratedKeys()) {
+            preparedStatement.setString(5, body);
+            preparedStatement.executeUpdate();
+            try (ResultSet rs = preparedStatement.getGeneratedKeys()) {
                 if (rs.next()) {
                     return rs.getLong(1);
                 }
                 throw new SQLException("No generated key returned for notification.");
             }
+        }
+    }
+
+    public String delete(long userId, long notificationId) {
+        String sql = "DELETE FROM notification WHERE notification_id = ? AND recipient_id = ?";
+        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setLong(1, notificationId);
+            preparedStatement.setLong(2, userId);
+            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
         }
     }
 
@@ -120,6 +132,7 @@ public class NotificationService {
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
         }
+        Notifier.push(userId, "NOTIFICATIONS_CHANGED");
     }
 
 }

@@ -16,6 +16,7 @@ import com.mycompany.iwishserver.auth.AuthHandler;
 import com.mycompany.iwishserver.friend.FriendHandler;
 import com.mycompany.iwishserver.contribution.ContributionHandler;
 import com.mycompany.iwishserver.catalog.CatalogHandler;
+import com.mycompany.iwishserver.notification.NotificationHandler;
 import com.mycompany.iwishserver.wishlist.WishListHandler;
 
 public class ClientHandler implements Runnable {
@@ -27,7 +28,7 @@ public class ClientHandler implements Runnable {
     private final Set<Socket> activeClients;
     private final List<RequestHandler> handlers = List.of(
             new AuthHandler(), new FriendHandler(), new ContributionHandler(),
-            new WishListHandler(), new CatalogHandler());
+            new WishListHandler(), new CatalogHandler(), new NotificationHandler());
     @FunctionalInterface
     public interface LoginListener {
         void onLogin(String clientAddress, String displayName, String avatarImage);
