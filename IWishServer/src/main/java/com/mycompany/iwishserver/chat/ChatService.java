@@ -4,6 +4,7 @@ package com.mycompany.iwishserver.chat;
  *
  * @author youssef adly
  */
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mycompany.iwishserver.db.Database;
 import java.sql.Connection;
@@ -12,29 +13,44 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class ChatService {
 
     private static final int MAX_BODY_LENGTH = 2000;
 
-    private static final String CHECK_FRIENDSHIP_SQL =
-            "SELECT 1 FROM friendship WHERE user_low_id = ? AND user_high_id = ? AND status = 'ACCEPTED' LIMIT 1";
+    private static final String CHECK_FRIENDSHIP_SQL
+            = "SELECT 1 FROM friendship WHERE user_low_id = ? AND user_high_id = ? AND status = 'ACCEPTED' LIMIT 1";
 
-    private static final String FIND_DIRECT_CONVERSATION_SQL =
-            "SELECT conversation_id FROM conversation "
+    private static final String FIND_DIRECT_CONVERSATION_SQL
+            = "SELECT conversation_id FROM conversation "
             + "WHERE type = 'DIRECT' AND user_low_id = ? AND user_high_id = ? LIMIT 1";
 
-    private static final String INSERT_DIRECT_CONVERSATION_SQL =
-            "INSERT INTO conversation (type, user_low_id, user_high_id) VALUES ('DIRECT', ?, ?)";
+    private static final String INSERT_DIRECT_CONVERSATION_SQL
+            = "INSERT INTO conversation (type, user_low_id, user_high_id) VALUES ('DIRECT', ?, ?)";
 
-    private static final String INSERT_MEMBER_SQL =
-            "INSERT IGNORE INTO conversation_member (conversation_id, user_id) VALUES (?, ?), (?, ?)";
+    private static final String INSERT_MEMBER_SQL
+            = "INSERT IGNORE INTO conversation_member (conversation_id, user_id) VALUES (?, ?), (?, ?)";
 
-    private static final String INSERT_MESSAGE_SQL =
-            "INSERT INTO message (conversation_id, sender_id, body) VALUES (?, ?, ?)";
+    private static final String INSERT_MESSAGE_SQL
+            = "INSERT INTO message (conversation_id, sender_id, body) VALUES (?, ?, ?)";
 
-    private static final String SELECT_SENT_AT_SQL =
-            "SELECT sent_at FROM message WHERE message_id = ?";
+    private static final String SELECT_SENT_AT_SQL
+            = "SELECT sent_at FROM message WHERE message_id = ?";
+    private static final int DEFAULT_HISTORY_LIMIT = 50;
+    private static final int MAX_HISTORY_LIMIT = 100;
+
+    private static final String SELECT_HISTORY_LATEST_SQL
+            = "SELECT message_id, conversation_id, sender_id, body, sent_at "
+            + "FROM message WHERE conversation_id = ? "
+            + "ORDER BY message_id DESC LIMIT ?";
+
+    private static final String SELECT_HISTORY_BEFORE_SQL
+            = "SELECT message_id, conversation_id, sender_id, body, sent_at "
+            + "FROM message WHERE conversation_id = ? AND message_id < ? "
+            + "ORDER BY message_id DESC LIMIT ?";
 
     public String sendDirectMessage(long senderId, long recipientId, String body) {
         if (senderId <= 0 || recipientId <= 0 || senderId == recipientId || body == null) {
@@ -156,6 +172,55 @@ public class ChatService {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getString("sent_at") : "";
             }
+        }
+    }
+        public String getDirectHistory(long userId, long friendId, long beforeMessageId, int limit) {
+        if (userId <= 0 || friendId <= 0 || userId == friendId) {
+            return "INVALID_INPUT";
+        }
+        int safeLimit = (limit <= 0 || limit > MAX_HISTORY_LIMIT) ? DEFAULT_HISTORY_LIMIT : limit;
+        long lowId = Math.min(userId, friendId);
+        long highId = Math.max(userId, friendId);
+
+        try (Connection conn = Database.getConnection()) {
+            Long conversationId = findDirectConversationId(conn, lowId, highId);
+            if (conversationId == null) {
+                return "[]";
+            }
+
+            String sql = beforeMessageId > 0 ? SELECT_HISTORY_BEFORE_SQL : SELECT_HISTORY_LATEST_SQL;
+            List<JsonObject> items = new ArrayList<>();
+
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, conversationId);
+                if (beforeMessageId > 0) {
+                    ps.setLong(2, beforeMessageId);
+                    ps.setInt(3, safeLimit);
+                } else {
+                    ps.setInt(2, safeLimit);
+                }
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        JsonObject item = new JsonObject();
+                        item.addProperty("messageId", rs.getLong("message_id"));
+                        item.addProperty("conversationId", rs.getLong("conversation_id"));
+                        item.addProperty("senderId", rs.getLong("sender_id"));
+                        item.addProperty("body", rs.getString("body"));
+                        item.addProperty("sentAt", rs.getString("sent_at"));
+                        items.add(item);
+                    }
+                }
+            }
+            Collections.reverse(items);
+            JsonArray result = new JsonArray();
+            for (JsonObject item : items) {
+                result.add(item);
+            }
+            return result.toString();
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
         }
     }
 }
