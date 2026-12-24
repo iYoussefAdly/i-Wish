@@ -16,7 +16,7 @@ public class App extends Application {
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource("/com/mycompany/iwishserver/fxml/server.fxml"));
         Parent root = fxmlLoader.load();
-        ServerConsoleController controller = fxmlLoader.getController();
+        ServerController controller = fxmlLoader.getController();
 
         scene = new Scene(root, 1100, 760);
         stage.setScene(scene);

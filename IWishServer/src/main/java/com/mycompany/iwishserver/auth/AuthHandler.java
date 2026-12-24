@@ -18,7 +18,6 @@ public class AuthHandler implements RequestHandler {
         return AuthActions.AUTH_REGISTER.equals(action)
                 || AuthActions.AUTH_LOGIN.equals(action);
     }
-
     @Override
     public String handle(long userId, String action, String payload) {
         String[] parts = payload == null ? new String[0] : payload.split("\\|", -1);
@@ -32,10 +31,8 @@ public class AuthHandler implements RequestHandler {
             LocalDate birthdate = (parts.length > 3 && !parts[3].isBlank())
                     ? LocalDate.parse(parts[3].trim())
                     : null;
-            String avatarName = (parts.length > 4 && !parts[4].isBlank())
-                    ? parts[4].trim()
-                    : "fox";
-            return service.register(displayName, email, password, birthdate, avatarName);
+            String avatar = (parts.length > 4 && !parts[4].isBlank()) ? parts[4].trim() : "fox";
+            return service.register(displayName, email, password, birthdate, avatar);
         }
         if (AuthActions.AUTH_LOGIN.equals(action)) {
             if (parts.length < 2) {
@@ -43,7 +40,7 @@ public class AuthHandler implements RequestHandler {
             }
             return service.login(parts[0], parts[1]);
         }
-        return "Unknown Action" + action;
+        return "UNKNOWN_ACTION:" + action;
     }
     
 }

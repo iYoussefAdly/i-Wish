@@ -3,9 +3,13 @@ package com.mycompany.iwishclient.layout;
 import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.feature.catalog.CatalogController;
 import com.mycompany.iwishclient.feature.wishlist.MyWishListController;
+import com.mycompany.iwishclient.friend.FriendEvents;
 import com.mycompany.iwishclient.friend.FriendWishListController;
 import com.mycompany.iwishclient.navigation.SceneManager;
+import com.mycompany.iwishclient.notification.NotificationService;
 import java.io.IOException;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -29,12 +33,27 @@ public class MainController {
     private ConnectionBannerController connectionBannerController;
 
     @FXML
+    private Label bellBadge;
+
+    @FXML
     private void initialize() {
         sidebarController.setOnNavigate(this::navigate);
         sidebarController.selectMyWishList();
+
+        FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onChange));
+        updateBadge();
     }
 
-   
+    private final NotificationService notificationService = new NotificationService();
+    private final ChangeListener<Number> onChange = (obs, old, value) -> updateBadge();
+
+    private void updateBadge() {
+        int count = notificationService.countUnreadNotifications();
+        bellBadge.setText(count > 9 ? "9+" : String.valueOf(count));
+        bellBadge.setVisible(count > 0);
+        bellBadge.setManaged(count > 0);
+    }
+
     public void loadContent(Node content) {
         contentHost.getChildren().setAll(content);
     }
@@ -48,7 +67,7 @@ public class MainController {
         sidebarController.clearSelection();
         pageTitle.setText("Notifications");
         try {
-            loadContent(SceneManager.load("fxml/features/notification/notifications.fxml"));     
+            loadContent(SceneManager.load("fxml/features/notification/notifications.fxml"));
         } catch (IOException ex) {
             throw new IllegalStateException("Could not load Notifications screen", ex);
         }

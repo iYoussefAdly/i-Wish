@@ -1,83 +1,86 @@
 package com.mycompany.iwishclient.feature.wishlist;
 
 import com.mycompany.common.model.CatalogItemDto;
+import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
+import com.mycompany.iwishclient.feature.catalog.WishCards;
+import java.util.List;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import com.mycompany.iwishclient.feature.catalog.WishCards;
-import java.util.ArrayList;
-import java.util.List;
 
 public class MyWishListController {
 
-    public static String listTitle;  // Name of wish List
-    public static final List<CatalogItemDto> MINE = new ArrayList<>();// gift which user add to his list 
+    private final WishListService service = new WishListService();
+    private final CatalogClientService catalogService = new CatalogClientService();
+    private WishListService.WishList currentList;
+    private List<WishListService.WishItem> items = List.of();
 
-    @FXML
-    private VBox createPane, listPane;
-    @FXML
-    private TextField titleField;
-    @FXML
-    private Label title, subtitle, errorLabel;
-    @FXML
-    private Button deleteButton, saveButton;
-    @FXML
-    private FlowPane cards;
+    @FXML private VBox createPane, listPane;
+    @FXML private TextField titleField;
+    @FXML private Label title, subtitle, errorLabel;
+    @FXML private Button deleteButton, saveButton;
+    @FXML private FlowPane cards;
     private Runnable onAddWish;
 
     public void setOnAddWish(Runnable onAddWish) {
         this.onAddWish = onAddWish;
     }
 
-    @FXML
-    private void initialize() {
+    @FXML private void initialize() {
         titleField.textProperty().addListener((obs, oldV, newV) -> hideError());
-        refresh();
+        load();
     }
 
-    @FXML
-    private void addWish() {
-        onAddWish.run();
-    }
+    @FXML private void addWish() { onAddWish.run(); }
 
-    @FXML
-    private void save() {
+        @FXML private void save() {
         String text = titleField.getText().trim();
         if (text.isEmpty()) {
             showError("Please enter a name for your wish list");
             return;
         }
-
+        String result = service.saveList(text);
+        if (!result.startsWith("OK|")) {
+            showError("Could not save your wish list Restart the client and try again.");
+            return;
+        }
         hideError();
-        listTitle = text; // TODO: WISHLIST_SAVE
-        refresh();
+        titleField.clear();
+        load();
     }
 
-    @FXML
-    private void rename() {
-        titleField.setText(listTitle);
+    @FXML private void rename() {
+        titleField.setText(currentList == null ? "" : currentList.title());
         saveButton.setText("Save name");
         show(createPane, true);
         show(listPane, false);
     }
 
-    @FXML
-    private void delete() {
+    @FXML private void delete() {
         if (!deleteButton.getText().startsWith("Confirm")) {
             deleteButton.setText("Confirm delete");
             return;
         }
-        listTitle = null; // TODO: WISHLIST_DELETE
-        MINE.clear();
+        String result = service.deleteList();
+                if ("ERROR".equals(result) || "OFFLINE".equals(result)) {
+            showError("Could not delete your wish list. Please try again.");
+        }
         titleField.clear();
+        hideError();    
+        load();
+    }
+
+    private void load() {
+        currentList = service.getList();
+        items = service.getItems();
         refresh();
     }
 
     private void refresh() {
-        boolean exists = listTitle != null;
+        boolean exists = currentList != null;
         show(createPane, !exists);
         show(listPane, exists);
         deleteButton.setText("Delete list");
@@ -85,18 +88,25 @@ public class MyWishListController {
         if (!exists) {
             return;
         }
-        title.setText(listTitle);
-        subtitle.setText(MINE.isEmpty() ? "No wishes yet. Add your first one."
-                : "Wishes: " + MINE.size() + ". Friends can see this list.");
+        title.setText(currentList.title());
+        subtitle.setText(items.isEmpty() ? "No wishes yet. Add your first one."
+                : "Wishes: " + items.size() + ". Friends can see this list.");
         cards.getChildren().clear();
-        for (CatalogItemDto item : MINE) {
+        for (WishListService.WishItem item : items) {
             Button remove = new Button("Remove");
             remove.getStyleClass().add("button-secondary");
             remove.setOnAction(e -> {
-                MINE.remove(item); // TODO: WISH_ITEM_REMOVE
-                refresh();
+                if ("OK".equals(service.removeItem(item.wishItemId()))) {
+                    load();
+                }
             });
-            cards.getChildren().add(WishCards.card(item, remove));
+            CatalogItemDto dto = catalogService.find(item.itemId());
+            if (dto == null) {
+                dto = new CatalogItemDto(item.itemId(), item.name(), "", item.category(),
+                        item.targetPrice(), null);
+            }
+            cards.getChildren().add(WishCards.card(dto, remove,
+                    catalogService.picture(item.itemId())));
         }
     }
 

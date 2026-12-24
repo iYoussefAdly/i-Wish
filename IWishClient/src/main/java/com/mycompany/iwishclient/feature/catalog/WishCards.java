@@ -1,4 +1,5 @@
 package com.mycompany.iwishclient.feature.catalog;
+
 import com.mycompany.common.model.CatalogItemDto;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -11,19 +12,31 @@ import com.mycompany.iwishclient.App;
 
 public final class WishCards {
 
-    public static VBox card(CatalogItemDto  item, Button action) {
-        String url = item.image() != null && !item.image().isBlank()
-                ? App.class.getResource("images/" + item.image()).toExternalForm()
-                : App.class.getResource("images/bow.png").toExternalForm();
-        ImageView picture = new ImageView(new Image(url, true));
-        picture.setFitWidth(120);
-        picture.setFitHeight(70);
-        picture.setPreserveRatio(true);
+    public static VBox card(CatalogItemDto item, Button action) {
+        return card(item, action, null);
+    }
 
-        StackPane tile = new StackPane(picture);
+    public static VBox card(CatalogItemDto item, Button action, Image picture) {
+        Image resolved = picture;
+        if (resolved == null && item.image() != null && !item.image().isBlank()) {
+            var url = App.class.getResource("images/" + item.image());
+            if (url != null) {
+                resolved = new Image(url.toExternalForm(), true);
+            }
+        }
+        if (resolved == null) {
+            resolved = new Image(App.class.getResource("images/bow.png").toExternalForm(), true);
+        }
+        ImageView pictureView = new ImageView(resolved);
+        pictureView.setFitWidth(120);
+        pictureView.setFitHeight(70);
+        pictureView.setPreserveRatio(true);
+
+        StackPane tile = new StackPane(pictureView);
         tile.setMinHeight(110);
+        String category = item.category() == null ? "" : item.category();
         String[] colors = {"surface-wrap-sun", "surface-wrap-sky", "surface-wrap-pink"};
-        tile.getStyleClass().addAll(colors[Math.floorMod(item.category().hashCode(), 3)], "gift-picture");
+        tile.getStyleClass().addAll(colors[Math.floorMod(category.hashCode(), 3)], "gift-picture");
 
         Label name = new Label(item.name());
         name.getStyleClass().add("heading-small");

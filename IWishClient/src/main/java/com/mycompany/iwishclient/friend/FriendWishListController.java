@@ -1,5 +1,7 @@
 package com.mycompany.iwishclient.friend;
 
+import com.mycompany.iwishclient.contribution.ContributionResponse;
+import com.mycompany.iwishclient.contribution.ContributionService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -13,7 +15,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-
 public class FriendWishListController {
 
     private static final double CARD_BAR_WIDTH = 252.0;
@@ -21,8 +22,6 @@ public class FriendWishListController {
     private static final double DIALOG_BAR_WIDTH = 430.0;
 
     private static final String FRIEND_NAME = "Sara";
-
- 
 
     @FXML
     private HBox fillDeskLamp;
@@ -61,7 +60,6 @@ public class FriendWishListController {
     private Region bowBackpack;
 
     /* ---- Chip in dialog ---- */
-
     @FXML
     private StackPane chipDialogLayer;
 
@@ -90,11 +88,10 @@ public class FriendWishListController {
     private Button chipPayRest;
     @FXML
     private Button chipConfirmButton;
-
+    private final ContributionService contributionService = new ContributionService();
     private final List<Wish> wishes = new ArrayList<>();
     private Wish activeWish;
 
-    
     private Consumer<String> onWishCompleted;
 
     public void setOnWishCompleted(Consumer<String> onWishCompleted) {
@@ -102,18 +99,21 @@ public class FriendWishListController {
     }
 
     private static final class Wish {
+
+        final long wishItemId;
         final String title;
         final String dialogName;
         final String icon;
-        final int price;
+        int price;
         int paid;
         final HBox fillBox;
         final Label status;
         final Region bow;
         final Button chipButton;
 
-        Wish(String title, String dialogName, String icon, int price, int paid,
+        Wish(long wishItemId, String title, String dialogName, String icon, int price, int paid,
                 HBox fillBox, Label status, Region bow, Button chipButton) {
+            this.wishItemId = wishItemId;
             this.title = title;
             this.dialogName = dialogName;
             this.icon = icon;
@@ -136,20 +136,19 @@ public class FriendWishListController {
 
     @FXML
     private void initialize() {
-        wishes.add(new Wish("Desk lamp", "desk lamp", "💡", 600, 400,
+        wishes.add(new Wish(1L, "Desk lamp", "desk lamp", "💡", 600, 400,
                 fillDeskLamp, statusDeskLamp, bowDeskLamp, chipButtonDeskLamp));
-        wishes.add(new Wish("Instant camera", "instant camera", "📷", 4800, 1200,
+        wishes.add(new Wish(2L, "Instant camera", "instant camera", "📷", 4800, 1200,
                 fillCamera, statusCamera, bowCamera, chipButtonCamera));
-        wishes.add(new Wish("Board game", "board game", "🎲", 780, 0,
+        wishes.add(new Wish(3L, "Board game", "board game", "🎲", 780, 0,
                 fillBoardGame, statusBoardGame, bowBoardGame, chipButtonBoardGame));
-        wishes.add(new Wish("Leather backpack", "leather backpack", "🎒", 1850, 1850,
+        wishes.add(new Wish(4L, "Leather backpack", "leather backpack", "🎒", 1850, 1850,
                 fillBackpack, statusBackpack, bowBackpack, chipButtonBackpack));
 
         for (Wish wish : wishes) {
             updateWishCard(wish);
         }
 
-        
         chipAmountField.textProperty().addListener((obs, oldValue, newValue) -> {
             if (newValue != null && !newValue.matches("\\d*")) {
                 chipAmountField.setText(oldValue == null ? "" : oldValue);
@@ -159,8 +158,6 @@ public class FriendWishListController {
         });
 
     }
-
-    
 
     @FXML
     private void openDeskLampChipIn() {
@@ -176,8 +173,6 @@ public class FriendWishListController {
     private void openBoardGameChipIn() {
         openChipIn(wishes.get(2));
     }
-
-
 
     @FXML
     private void setAmount50() {
@@ -213,12 +208,24 @@ public class FriendWishListController {
         if (amount <= 0 || amount > remaining) {
             return;
         }
-        
+
         Wish wish = activeWish;
-        wish.paid += (int) amount;
+        ContributionResponse response = contributionService.contribute(wish.wishItemId, String.valueOf(amount));
+
+        if (!response.ok()) {
+            validateAmount();
+            String message = (response.message() == null || response.message().isBlank())
+                    ? "Could not send your contribution. Please try again."
+                    : response.message();
+            showAmountError(message);
+            return;
+        }
+
+        wish.paid = response.raised().intValue();
+        wish.price = response.raised().add(response.remaining()).intValue();
         updateWishCard(wish);
 
-        boolean completed = wish.isComplete();
+        boolean completed = response.completed();
         String title = wish.title;
         closeChipDialog();
 
@@ -226,8 +233,6 @@ public class FriendWishListController {
             onWishCompleted.accept(title);
         }
     }
-
-   
 
     private void openChipIn(Wish wish) {
         activeWish = wish;

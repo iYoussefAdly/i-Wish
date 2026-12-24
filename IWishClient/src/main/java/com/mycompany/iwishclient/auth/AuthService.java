@@ -3,31 +3,24 @@ package com.mycompany.iwishclient.auth;
 import java.io.IOException;
 import java.time.LocalDate;
 
-import com.mycompany.common.model.Avatar;
 import com.mycompany.common.model.User;
 import com.mycompany.iwishclient.network.ServerConnection;
 
 public class AuthService {
 
-    private static User currentUser;
-
-    public static User getCurrentUser() {
-        return currentUser;
-    }
-
-    public static void clearSession() {
-        currentUser = null;
-    }
-
     public String register(String displayName, String email, String password, LocalDate birthdate, String avatar) {
         String birthdateText = birthdate == null ? "" : birthdate.toString();
-        String avatarName = (avatar == null || avatar.isBlank()) ? "fox" : avatar.trim();
-        String request = "AUTH_REGISTER|" + displayName + "|" + email + "|" + password + "|" + birthdateText + "|" + avatarName;
-        try (ServerConnection connection = new ServerConnection()) {
+        String avatarText = (avatar == null || avatar.isBlank()) ? "fox" : avatar.trim();
+        String request = "AUTH_REGISTER|" + displayName + "|" + email + "|" + password + "|" + birthdateText + "|" + avatarText;
+        ServerConnection connection = null;
+        try {
+            connection = new ServerConnection();
             connection.sendLine(request);
             String response = connection.readLine();
-            if ("OK".equals(response) || (response != null && response.startsWith("OK|"))) {
-                currentUser = parseUserResponse(response, displayName, avatarName);
+            if (response != null && response.startsWith("OK|")) {
+                storeUserFromResponse(response);
+                Session.setServerConnection(connection);
+                connection = null; // keep open for the logged-in session
                 return "OK";
             }
             if ("EMAIL_EXISTS".equals(response)) {
@@ -39,51 +32,58 @@ public class AuthService {
             return "Server error. Please try again.";
         } catch (IOException ex) {
             return "Cannot connect to server. Please try again.";
+        } finally {
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
     }
 
     public String login(String email, String password) {
         String request = "AUTH_LOGIN|" + email + "|" + password;
-        try (ServerConnection connection = new ServerConnection()) {
+        ServerConnection connection = null;
+        try {
+            connection = new ServerConnection();
             connection.sendLine(request);
             String response = connection.readLine();
-            if ("OK".equals(response) || (response != null && response.startsWith("OK|"))) {
-                currentUser = parseUserResponse(response, email, "gift");
+            if (response != null && response.startsWith("OK|")) {
+                storeUserFromResponse(response);
+                Session.setServerConnection(connection);
+                connection = null; // keep open for the logged-in session
                 return "OK";
             }
             if ("INVALID_CREDENTIALS".equals(response)) {
-                return "Invalid email or password.";
+                return "Incorrect email or password.";
             }
             if ("INVALID_INPUT".equals(response)) {
                 return "Please enter your email and password.";
             }
+            if ("ACCOUNT_DISABLED".equals(response)) {
+                return "This account is disabled.";
+            }
             return "Server error. Please try again.";
         } catch (IOException ex) {
             return "Cannot connect to server. Please try again.";
+        } finally {
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
     }
 
-    private User parseUserResponse(String response, String fallbackDisplayName, String fallbackAvatarName) {
-        if (response == null || !response.startsWith("OK|")) {
-            return new User(0L, fallbackDisplayName, new Avatar(0L, fallbackAvatarName, null));
-        }
+    private void storeUserFromResponse(String response) {
         String[] parts = response.split("\\|", -1);
-        long userId = parts.length > 1 ? parseLongOrDefault(parts[1], 0L) : 0L;
-        String displayName = (parts.length > 2 && !parts[2].isBlank()) ? parts[2] : fallbackDisplayName;
-        long avatarId = parts.length > 3 ? parseLongOrDefault(parts[3], 0L) : 0L;
-        String avatarName = (parts.length > 4 && !parts[4].isBlank()) ? parts[4] : fallbackAvatarName;
-        String avatarImage = (parts.length > 5 && !parts[5].isBlank()) ? parts[5] : null;
-        return new User(userId, displayName, new Avatar(avatarId, avatarName, avatarImage));
-    }
-
-    private long parseLongOrDefault(String value, long fallback) {
-        if (value == null || value.isBlank()) {
-            return fallback;
-        }
-        try {
-            return Long.parseLong(value.trim());
-        } catch (NumberFormatException ex) {
-            return fallback;
-        }
+        long userId = Long.parseLong(parts[1]);
+        String displayName = parts[2];
+        long avatarId = parts.length > 3 && !parts[3].isBlank() ? Long.parseLong(parts[3]) : 0L;
+        String avatarName = parts.length > 4 ? parts[4] : "fox";
+        String avatarImage = parts.length > 5 ? parts[5] : "";
+        Session.setCurrentUser(new User(userId, displayName, Session.avatarFor(avatarId, avatarName, avatarImage)));
     }
 }
