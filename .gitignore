@@ -11,3 +11,6 @@ nbproject/private/
 .DS_Store
 # Local database credentials
 db.properties
+
+# NetBeans lock files
+.LCK*
