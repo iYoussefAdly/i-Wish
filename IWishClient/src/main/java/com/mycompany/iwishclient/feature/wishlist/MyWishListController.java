@@ -5,11 +5,19 @@ import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
 import com.mycompany.iwishclient.feature.catalog.WishCards;
 import java.util.List;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 public class MyWishListController {
 
@@ -60,8 +68,7 @@ public class MyWishListController {
     }
 
     @FXML private void delete() {
-        if (!deleteButton.getText().startsWith("Confirm")) {
-            deleteButton.setText("Confirm delete");
+        if (!confirmDelete()) {
             return;
         }
         String result = service.deleteList();
@@ -71,6 +78,44 @@ public class MyWishListController {
         titleField.clear();
         hideError();    
         load();
+    }
+
+    private boolean confirmDelete() {
+        Stage dialog = new Stage(StageStyle.TRANSPARENT);
+        dialog.initOwner(deleteButton.getScene().getWindow());
+        dialog.initModality(Modality.WINDOW_MODAL);
+
+        Label heading = new Label("Delete your wish list?");
+        heading.getStyleClass().add("chip-dialog-title");
+        Label message = new Label("Your friends will not see this list any more.");
+        message.getStyleClass().add("muted-body");
+        message.setWrapText(true);
+
+        boolean[] confirmed = {false};
+        Button cancel = new Button("Cancel");
+        cancel.getStyleClass().add("button-secondary");
+        cancel.setCancelButton(true);
+        cancel.setOnAction(e -> dialog.close());
+        Button confirm = new Button("Delete");
+        confirm.getStyleClass().add("button-accent");
+        confirm.setOnAction(e -> {
+            confirmed[0] = true;
+            dialog.close();
+        });
+
+        HBox buttons = new HBox(10, cancel, confirm);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
+        VBox box = new VBox(14, heading, message, buttons);
+        box.getStyleClass().addAll("dialog", "chip-dialog");
+        box.setPrefWidth(360);
+
+        StackPane root = new StackPane(box);
+        root.setStyle("-fx-background-color: transparent; -fx-padding: 32;");
+        Scene scene = new Scene(root, Color.TRANSPARENT);
+        scene.getStylesheets().addAll(deleteButton.getScene().getStylesheets());
+        dialog.setScene(scene);
+        dialog.showAndWait();
+        return confirmed[0];
     }
 
     private void load() {
