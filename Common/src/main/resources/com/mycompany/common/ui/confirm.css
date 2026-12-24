@@ -1,0 +1,64 @@
+.confirm-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 16;
+    -fx-padding: 24;
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.20), 24, 0, 0, 8);
+}
+.confirm-title {
+    -fx-font-family: "Baloo Bhaijaan 2 SemiBold";
+    -fx-font-size: 18px;
+    -fx-text-fill: #16312c;
+}
+.confirm-message {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 15px;
+    -fx-text-fill: #546b65;
+}
+.confirm-cancel {
+    -fx-background-color: white;
+    -fx-border-color: #d3e1db;
+    -fx-text-fill: #16312c;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-min-height: 44;
+    -fx-padding: 11 20 11 20;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+.confirm-cancel:hover { -fx-background-color: #eef5f1; }
+.confirm-action {
+    -fx-background-color: #d43a33;
+    -fx-text-fill: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-min-height: 44;
+    -fx-padding: 11 20 11 20;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+.confirm-action:hover { -fx-background-color: #a82a25; }
+.confirm-ok {
+    -fx-background-color: #1f6f5c;
+    -fx-text-fill: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-min-height: 44;
+    -fx-padding: 11 20 11 20;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+.confirm-ok:hover { -fx-background-color: #175545; }
