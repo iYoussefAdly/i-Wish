@@ -4,7 +4,10 @@ import com.mycompany.common.model.CatalogItemDto;
 import com.mycompany.common.ui.ConfirmDialog;
 import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
 import com.mycompany.iwishclient.feature.catalog.WishCards;
+import com.mycompany.iwishclient.friend.FriendEvents;
 import java.util.List;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -42,9 +45,16 @@ public class MyWishListController {
     public void setOnAddWish(Runnable onAddWish) {
         this.onAddWish = onAddWish;
     }
+    private final ChangeListener<Number> onChanged = (obs, old, value) -> {
+    boolean renaming = currentList != null && createPane.isVisible();
+    if (!renaming) {
+        load();
+    }
+};
 
     @FXML
     private void initialize() {
+        FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
         titleField.textProperty().addListener((obs, oldV, newV) -> hideError());
         load();
     }

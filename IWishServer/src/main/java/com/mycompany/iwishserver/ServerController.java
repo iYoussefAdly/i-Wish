@@ -247,6 +247,7 @@ public class ServerController {
             }
             resetForm();
             loadCatalog();
+            Notifier.broadcast("CATALOG_CHANGED");
             addActivity("Added to catalog: " + created.name() + " (#" + created.itemId() + ")", false);
             showAlert(Alert.AlertType.INFORMATION, "Gift added", null,
                     created.name() + " was added to the catalog.");
@@ -357,6 +358,7 @@ public class ServerController {
         }
         try {
             catalogService.delete(item.itemId());
+            Notifier.broadcast("CATALOG_CHANGED");
             addActivity("Item deleted from catalog: " + item.name(), false);
             loadCatalog();
             showAlert(Alert.AlertType.INFORMATION, "Gift deleted", null,
@@ -379,6 +381,7 @@ public class ServerController {
         }
         try {
             catalogService.setHidden(item.itemId(), hide);
+            Notifier.broadcast("CATALOG_CHANGED");
             addActivity(item.name() + (hide ? " hidden" : " shown"), false);
             loadCatalog();
             showAlert(Alert.AlertType.INFORMATION, hide ? "Gift hidden" : "Gift shown", null,

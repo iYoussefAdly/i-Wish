@@ -15,10 +15,11 @@ import javafx.beans.property.SimpleIntegerProperty;
  *
  * @author ranamustafa
  */
-
 public final class FriendEvents {
 
     public static final IntegerProperty CHANGES = new SimpleIntegerProperty();
+    public static final IntegerProperty CATALOG_CHANGES = new SimpleIntegerProperty();
+    public static final IntegerProperty WISHLIST_CHANGES = new SimpleIntegerProperty();
     private static ServerConnection connection;
 
     public static void start() {
@@ -29,8 +30,18 @@ public final class FriendEvents {
             connection = new ServerConnection();
             connection.sendLine("SUBSCRIBE|" + Session.getCurrentUser().id() + "|");
             connection.startListening(line -> {
-                if ("FRIENDS_CHANGED".equals(line)) {
-                    Platform.runLater(() -> CHANGES.set(CHANGES.get() + 1));
+                IntegerProperty changed = switch (line) {
+                    case "FRIENDS_CHANGED" ->
+                        CHANGES;
+                    case "CATALOG_CHANGED" ->
+                        CATALOG_CHANGES;
+                    case "WISHLIST_CHANGED" ->
+                        WISHLIST_CHANGES;
+                    default ->
+                        null;
+                };
+                if (changed != null) {
+                    Platform.runLater(() -> changed.set(changed.get() + 1));
                 }
             });
         } catch (IOException e) {

@@ -10,6 +10,8 @@ import java.text.DecimalFormatSymbols;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -57,7 +59,7 @@ public class FriendWishListController {
     private String friendName = "";
     private WishListService.WishItem activeWish;
     private Consumer<String> onWishCompleted;
-
+private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
     public void setOnWishCompleted(Consumer<String> onWishCompleted) {
         this.onWishCompleted = onWishCompleted;
     }
@@ -70,7 +72,9 @@ public class FriendWishListController {
     }
 
     @FXML
-    private void initialize() {
+    private void initialize()
+    {
+        FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
         chipAmountField.textProperty().addListener((obs, oldValue, newValue) -> {
             if (newValue != null && !newValue.matches("\\d*(\\.\\d{0,2})?")) {
                 chipAmountField.setText(oldValue == null ? "" : oldValue);
