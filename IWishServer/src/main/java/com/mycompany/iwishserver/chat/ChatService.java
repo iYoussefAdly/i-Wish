@@ -1,13 +1,161 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.iwishserver.chat;
 
 /**
  *
  * @author youssef adly
  */
+import com.google.gson.JsonObject;
+import com.mycompany.iwishserver.db.Database;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
+import java.sql.Statement;
+
 public class ChatService {
-    
+
+    private static final int MAX_BODY_LENGTH = 2000;
+
+    private static final String CHECK_FRIENDSHIP_SQL =
+            "SELECT 1 FROM friendship WHERE user_low_id = ? AND user_high_id = ? AND status = 'ACCEPTED' LIMIT 1";
+
+    private static final String FIND_DIRECT_CONVERSATION_SQL =
+            "SELECT conversation_id FROM conversation "
+            + "WHERE type = 'DIRECT' AND user_low_id = ? AND user_high_id = ? LIMIT 1";
+
+    private static final String INSERT_DIRECT_CONVERSATION_SQL =
+            "INSERT INTO conversation (type, user_low_id, user_high_id) VALUES ('DIRECT', ?, ?)";
+
+    private static final String INSERT_MEMBER_SQL =
+            "INSERT IGNORE INTO conversation_member (conversation_id, user_id) VALUES (?, ?), (?, ?)";
+
+    private static final String INSERT_MESSAGE_SQL =
+            "INSERT INTO message (conversation_id, sender_id, body) VALUES (?, ?, ?)";
+
+    private static final String SELECT_SENT_AT_SQL =
+            "SELECT sent_at FROM message WHERE message_id = ?";
+
+    public String sendDirectMessage(long senderId, long recipientId, String body) {
+        if (senderId <= 0 || recipientId <= 0 || senderId == recipientId || body == null) {
+            return "INVALID_INPUT";
+        }
+        String cleanBody = body.trim();
+        if (cleanBody.isEmpty() || cleanBody.length() > MAX_BODY_LENGTH) {
+            return "INVALID_INPUT";
+        }
+
+        long lowId = Math.min(senderId, recipientId);
+        long highId = Math.max(senderId, recipientId);
+
+        try (Connection conn = Database.getConnection()) {
+            if (!areFriends(conn, lowId, highId)) {
+                return "NOT_FRIENDS";
+            }
+
+            conn.setAutoCommit(false);
+            try {
+                long conversationId = findOrCreateDirectConversation(conn, lowId, highId);
+                ensureMembers(conn, conversationId, lowId, highId);
+                long messageId = insertMessage(conn, conversationId, senderId, cleanBody);
+                String sentAt = loadSentAt(conn, messageId);
+                conn.commit();
+
+                JsonObject result = new JsonObject();
+                result.addProperty("messageId", messageId);
+                result.addProperty("conversationId", conversationId);
+                result.addProperty("senderId", senderId);
+                result.addProperty("recipientId", recipientId);
+                result.addProperty("body", cleanBody);
+                result.addProperty("sentAt", sentAt);
+                return result.toString();
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
+    }
+
+    protected boolean areFriends(Connection conn, long lowId, long highId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(CHECK_FRIENDSHIP_SQL)) {
+            ps.setLong(1, lowId);
+            ps.setLong(2, highId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    protected Long findDirectConversationId(Connection conn, long lowId, long highId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(FIND_DIRECT_CONVERSATION_SQL)) {
+            ps.setLong(1, lowId);
+            ps.setLong(2, highId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong("conversation_id") : null;
+            }
+        }
+    }
+
+    protected long findOrCreateDirectConversation(Connection conn, long lowId, long highId) throws SQLException {
+        Long existingId = findDirectConversationId(conn, lowId, highId);
+        if (existingId != null) {
+            return existingId;
+        }
+        try (PreparedStatement ps = conn.prepareStatement(INSERT_DIRECT_CONVERSATION_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, lowId);
+            ps.setLong(2, highId);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getLong(1);
+                }
+            }
+        } catch (SQLIntegrityConstraintViolationException ex) {
+            Long raceId = findDirectConversationId(conn, lowId, highId);
+            if (raceId != null) {
+                return raceId;
+            }
+            throw ex;
+        }
+        throw new SQLException("Creating direct conversation failed, no ID obtained.");
+    }
+
+    private void ensureMembers(Connection conn, long conversationId, long lowId, long highId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(INSERT_MEMBER_SQL)) {
+            ps.setLong(1, conversationId);
+            ps.setLong(2, lowId);
+            ps.setLong(3, conversationId);
+            ps.setLong(4, highId);
+            ps.executeUpdate();
+        }
+    }
+
+    private long insertMessage(Connection conn, long conversationId, long senderId, String body) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(INSERT_MESSAGE_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setLong(1, conversationId);
+            ps.setLong(2, senderId);
+            ps.setString(3, body);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getLong(1);
+                }
+            }
+        }
+        throw new SQLException("Inserting message failed, no ID obtained.");
+    }
+
+    private String loadSentAt(Connection conn, long messageId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_SENT_AT_SQL)) {
+            ps.setLong(1, messageId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("sent_at") : "";
+            }
+        }
+    }
 }

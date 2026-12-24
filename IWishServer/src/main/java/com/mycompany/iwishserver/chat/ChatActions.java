@@ -9,5 +9,9 @@ package com.mycompany.iwishserver.chat;
  * @author youssef adly
  */
 public class ChatActions {
-    
+    public static final String CHAT_SEND = "CHAT_SEND";
+    public static final String CHAT_HISTORY = "CHAT_HISTORY";
+    public static final String CHAT_MESSAGE = "CHAT_MESSAGE";
+    private ChatActions() {
+    }
 }
