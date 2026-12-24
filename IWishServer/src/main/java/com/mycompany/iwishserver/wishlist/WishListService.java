@@ -1,5 +1,6 @@
 package com.mycompany.iwishserver.wishlist;
 
+import com.mycompany.iwishserver.contribution.ContributionService;
 import com.mycompany.iwishserver.db.Database;
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -7,8 +8,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 public class WishListService {
+
+    private final ContributionService contributionService = new ContributionService();
+
        public String items(long ownerId) {
         String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price "
                 + "FROM wish_item wi "
@@ -86,20 +92,37 @@ public class WishListService {
         }
     }
 
-        public String removeItem(long ownerId, long wishItemId) {
+    public String removeItem(long ownerId, long wishItemId) {
         if (wishItemId <= 0) {
             return "INVALID_INPUT";
         }
-        String sql = "UPDATE wish_item wi "
+        String sql = "SELECT wi.wish_item_id FROM wish_item wi "
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
-                + "SET wi.status = 'CANCELLED' "
                 + "WHERE wi.wish_item_id = ? AND wl.owner_id = ? "
                 + "AND wl.is_active = TRUE AND wi.status = 'ACTIVE'";
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, wishItemId);
-            ps.setLong(2, ownerId);
-            return ps.executeUpdate() > 0 ? "OK" : "NOT_FOUND";
+        try (Connection conn = Database.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, wishItemId);
+                ps.setLong(2, ownerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return "NOT_FOUND";
+                    }
+                }
+            }
+            // Refunds contributors and notifies them before the row disappears.
+            if (!contributionService.cancelWishItem(ownerId, wishItemId).ok()) {
+                return "ERROR";
+            }
+            conn.setAutoCommit(false);
+            try {
+                purgeItem(conn, wishItemId);
+                conn.commit();
+                return "OK";
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not remove wish item: " + e.getMessage(), e);
         }
@@ -164,15 +187,65 @@ public class WishListService {
     }
 
     public String delete(long ownerId) {
-        String sql = "UPDATE wish_list SET is_active = FALSE WHERE owner_id = ? AND is_active = TRUE";
-        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, ownerId);
-            return ps.executeUpdate() > 0 ? "OK" : "NONE";
+        String select = "SELECT wi.wish_item_id, wi.status FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "WHERE wl.owner_id = ?";
+        try (Connection conn = Database.getConnection()) {
+            List<Long> allIds = new ArrayList<>();
+            List<Long> activeIds = new ArrayList<>();
+            try (PreparedStatement ps = conn.prepareStatement(select)) {
+                ps.setLong(1, ownerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        allIds.add(rs.getLong("wish_item_id"));
+                        if ("ACTIVE".equals(rs.getString("status"))) {
+                            activeIds.add(rs.getLong("wish_item_id"));
+                        }
+                    }
+                }
+            }
+            for (long wishItemId : activeIds) {
+                if (!contributionService.cancelWishItem(ownerId, wishItemId).ok()) {
+                    return "ERROR";
+                }
+            }
+            conn.setAutoCommit(false);
+            try {
+                for (long wishItemId : allIds) {
+                    purgeItem(conn, wishItemId);
+                }
+                int deleted;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM wish_list WHERE owner_id = ?")) {
+                    ps.setLong(1, ownerId);
+                    deleted = ps.executeUpdate();
+                }
+                conn.commit();
+                return deleted > 0 ? "OK" : "NONE";
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not delete wish list: " + e.getMessage(), e);
-        }   
+        }
     }
-    
+
+    /** Deletes one wish item and the rows that point to it. Notifications are kept. */
+    private void purgeItem(Connection conn, long wishItemId) throws SQLException {
+        String[] statements = {
+            "DELETE FROM contribution WHERE wish_item_id = ?",
+            "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
+            "DELETE FROM wish_item WHERE wish_item_id = ?"
+        };
+        for (String sql : statements) {
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, wishItemId);
+                ps.executeUpdate();
+            }
+        }
+    }
+
         private boolean areFriends(Connection conn, long userId, long otherUserId) throws SQLException {
         String sql = "SELECT 1 FROM friendship WHERE status = 'ACCEPTED' "
                 + "AND ((user_low_id = ? AND user_high_id = ?) "
