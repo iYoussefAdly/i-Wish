@@ -73,16 +73,18 @@
         <VBox fx:id="secretChatList" />
     </VBox>
 
-    <HBox fx:id="userArea" alignment="CENTER_LEFT" onMouseClicked="#openProfile" styleClass="user-area">
-        <StackPane styleClass="avatar">
-            <ImageView fx:id="userAvatar" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
-                <image>
-                    <Image url="@../../images/avatars/avatar-gift.png" />
-                </image>
-            </ImageView>
-        </StackPane>
-        <Label fx:id="userNameLabel" maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
-        <Button mnemonicParsing="false" onMouseClicked="#logout" styleClass="icon-button">
+    <HBox fx:id="userArea" alignment="CENTER_LEFT" styleClass="user-area">
+        <HBox alignment="CENTER_LEFT" spacing="10.0" HBox.hgrow="ALWAYS" onMouseClicked="#openProfile" styleClass="profile-trigger">
+            <StackPane styleClass="avatar">
+                <ImageView fx:id="userAvatar" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+                    <image>
+                        <Image url="@../../images/avatars/avatar-gift.png" />
+                    </image>
+                </ImageView>
+            </StackPane>
+            <Label fx:id="userNameLabel" maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
+        </HBox>
+        <Button accessibleText="Log out" mnemonicParsing="false" onAction="#logout" styleClass="icon-button">
             <graphic>
                 <ImageView fitHeight="18.0" fitWidth="18.0" mouseTransparent="true" preserveRatio="true">
                     <image>
