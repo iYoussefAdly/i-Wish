@@ -174,7 +174,59 @@ public class ChatService {
             }
         }
     }
-        public String getDirectHistory(long userId, long friendId, long beforeMessageId, int limit) {
+
+    public String getSummary(long userId) {
+        String sql = "SELECT CASE WHEN c.user_low_id = ? THEN c.user_high_id ELSE c.user_low_id END AS friend_id, "
+                + "m.message_id, m.sender_id, m.body, m.sent_at, "
+                + "(SELECT COUNT(*) FROM message u WHERE u.conversation_id = c.conversation_id "
+                + "AND u.sender_id <> cm.user_id AND u.message_id > cm.last_read_message_id) AS unread "
+                + "FROM conversation c "
+                + "JOIN conversation_member cm ON cm.conversation_id = c.conversation_id AND cm.user_id = ? "
+                + "JOIN message m ON m.message_id = "
+                + "(SELECT MAX(message_id) FROM message WHERE conversation_id = c.conversation_id) "
+                + "WHERE c.type = 'DIRECT'";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setLong(2, userId);
+            JsonArray result = new JsonArray();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    JsonObject item = new JsonObject();
+                    item.addProperty("friendId", rs.getLong("friend_id"));
+                    item.addProperty("messageId", rs.getLong("message_id"));
+                    item.addProperty("senderId", rs.getLong("sender_id"));
+                    item.addProperty("body", rs.getString("body"));
+                    item.addProperty("sentAt", rs.getString("sent_at"));
+                    item.addProperty("unread", rs.getInt("unread"));
+                    result.add(item);
+                }
+            }
+            return result.toString();
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
+    }
+
+    public String markRead(long userId, long friendId) {
+        String sql = "UPDATE conversation_member cm "
+                + "JOIN conversation c ON c.conversation_id = cm.conversation_id "
+                + "SET cm.last_read_message_id = "
+                + "(SELECT COALESCE(MAX(m.message_id), 0) FROM message m WHERE m.conversation_id = c.conversation_id) "
+                + "WHERE cm.user_id = ? AND c.type = 'DIRECT' AND c.user_low_id = ? AND c.user_high_id = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            ps.setLong(2, Math.min(userId, friendId));
+            ps.setLong(3, Math.max(userId, friendId));
+            ps.executeUpdate();
+            return "OK";
+        } catch (SQLException ex) {
+            System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
+            return "DB_ERROR";
+        }
+    }
+
+    public String getDirectHistory(long userId, long friendId, long beforeMessageId, int limit) {
         if (userId <= 0 || friendId <= 0 || userId == friendId) {
             return "INVALID_INPUT";
         }
