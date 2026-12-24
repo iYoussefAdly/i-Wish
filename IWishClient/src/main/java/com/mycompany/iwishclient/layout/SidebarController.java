@@ -22,6 +22,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import com.mycompany.iwishclient.friend.FriendEvents;
+import java.util.function.BiConsumer;
 
 public class SidebarController {
 
@@ -61,6 +62,7 @@ public class SidebarController {
     private final ChatService chatService = new ChatService();
     private final ChangeListener<String> onChatMessage = (obs, old, value) -> updateChatsBadge();
     private final ChangeListener<Number> onChatRead = (obs, old, value) -> updateChatsBadge();
+    private BiConsumer<Long, String> onOpenFriendWishList;
 
     private void updateChatsBadge() {
         int count = chatService.unreadTotal();
@@ -193,8 +195,12 @@ public class SidebarController {
     private void openFriendWishList(Button item, long friendId, String name) {
         clearSelection();
         item.getStyleClass().add("friend-item-selected");
-        navigate(name + "'s birthday");
+        if (onOpenFriendWishList != null) {
+            onOpenFriendWishList.accept(friendId, name);
+        }
     }
 
+    public void setOnOpenFriendWishList(BiConsumer<Long, String> handler) {
+        this.onOpenFriendWishList = handler;
+    }
 }
-
