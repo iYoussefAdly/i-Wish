@@ -7,6 +7,7 @@ package com.mycompany.iwishserver.friend;
 import com.mycompany.iwishserver.RequestHandler;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mycompany.iwishserver.Notifier;
 
 /**
  *
@@ -39,15 +40,19 @@ public class FriendHandler implements RequestHandler {
                     return service.listFriends(userId);
                 case FriendActions.FRIEND_REQUEST_LIST:
                     return service.listRequests(userId);
-                case FriendActions.FRIEND_REQUEST_SEND:
-                    return service.sendRequest(userId, read(payload).get("userId").getAsLong());
-
+                case FriendActions.FRIEND_REQUEST_SEND: {
+                    long other = read(payload).get("userId").getAsLong();
+                    return announce(service.sendRequest(userId, other), userId, other);
+                }
                 case FriendActions.FRIEND_REQUEST_RESPOND: {
                     JsonObject data = read(payload);
-                    return service.respondToRequest(data.get("userId").getAsLong(), userId, data.get("accept").getAsBoolean());
+                    long other = data.get("userId").getAsLong();
+                    return announce(service.respondToRequest(other, userId, data.get("accept").getAsBoolean()), userId, other);
                 }
-                case FriendActions.FRIEND_REMOVE:
-                    return service.removeFriend(userId, read(payload).get("userId").getAsLong());
+                case FriendActions.FRIEND_REMOVE: {
+                    long other = read(payload).get("userId").getAsLong();
+                    return announce(service.removeFriend(userId, other), userId, other);
+                }
                 case FriendActions.FRIEND_SEARCH:
                     return service.searchUsers(userId, read(payload).get("query").getAsString());
 
@@ -62,6 +67,15 @@ public class FriendHandler implements RequestHandler {
 
     private JsonObject read(String payload) {
         return JsonParser.parseString(payload).getAsJsonObject();
+    }
+
+    private String announce(String result, long me, long other) {
+        if ("OK".equals(result)) {
+            Notifier.push(me, "FRIENDS_CHANGED");
+            Notifier.push(other, "FRIENDS_CHANGED");
+        }
+        return result;
+
     }
 
 }

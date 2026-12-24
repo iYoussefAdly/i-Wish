@@ -130,6 +130,16 @@ public class CatalogService {
         } catch (SQLException e) {
             throw new IllegalStateException("Could not delete catalog item: " + e.getMessage(), e);
         }
+        
+        
+    }
+    
+        public List<CatalogItemDto> findVisible(String text) {
+        String like = "%" + (text == null ? "" : text.trim()) + "%";
+        String sql = SELECT_COLUMNS
+                + " WHERE is_hidden = FALSE AND (name LIKE ? OR category LIKE ?)"
+                + " ORDER BY item_id";
+        return query(sql, like, like);
     }
 
 }

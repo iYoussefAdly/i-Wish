@@ -1,20 +1,27 @@
 package com.mycompany.iwishserver;
+
 import com.mycompany.common.model.CatalogItemDto;
-import java.io.IOException;
-import java.math.BigDecimal;
+import com.mycompany.iwishserver.catalog.CatalogPictureService;
 import com.mycompany.iwishserver.catalog.CatalogService;
 import com.mycompany.iwishserver.db.Database;
+import java.io.File;
+import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -33,19 +40,22 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
 public class ServerController {
 
     private static final int PORT = TcpServer.PORT;
     private static final DateTimeFormatter SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter MINUTES = DateTimeFormatter.ofPattern("HH:mm");
+    private static final String PICTURE_HINT = "Click the picture to choose a photo from this computer.";
 
     @FXML
     private Button startButton;
     @FXML
     private Button stopButton;
-
     @FXML
     private HBox problem;
     @FXML
@@ -102,7 +112,15 @@ public class ServerController {
     private TcpServer tcpServer;
     private final CatalogService catalogService = new CatalogService();
     private final Set<Long> hidden = new HashSet<>();
+    private File selectedPicture;
 
+    private record OnlineClient(HBox row, Label nameLabel, ImageView avatarView) {
+
+    }
+
+    private final Map<String, OnlineClient> onlineClients = new ConcurrentHashMap<>();
+
+    // ===== Lifecycle =====
     @FXML
     private void initialize() {
         categoryBox.getItems().setAll("Electronics", "Home", "Games", "Books", "Fashion");
@@ -113,12 +131,18 @@ public class ServerController {
         priceField.textProperty().addListener((o, a, b) -> refresh());
         searchField.textProperty().addListener((o, a, b) -> loadCatalog());
         catalogList.setCellFactory(list -> new CatalogCell());
-        catalogMessage.managedProperty().bind(catalogMessage.textProperty().isNotEmpty());
-        catalogMessage.visibleProperty().bind(catalogMessage.textProperty().isNotEmpty());
-        for (Label err : List.of(nameError, categoryError, priceError)) {
-            err.managedProperty().bind(err.textProperty().isNotEmpty());
-            err.visibleProperty().bind(err.textProperty().isNotEmpty());
+
+        // these labels take no space while they are empty
+        for (Label label : List.of(catalogMessage, nameError, categoryError, priceError, formMessage)) {
+            label.managedProperty().bind(label.textProperty().isNotEmpty());
+            label.visibleProperty().bind(label.textProperty().isNotEmpty());
         }
+        formMessage.getStyleClass().add("field-error");
+
+        Rectangle clip = new Rectangle(120, 80);
+        clip.setArcWidth(20);
+        clip.setArcHeight(20);
+        picturePreview.setClip(clip);
         refresh();
     }
 
@@ -130,52 +154,86 @@ public class ServerController {
         running = false;
     }
 
+    // ===== Server start / stop =====
     @FXML
     private void onStart() {
         if (running) {
             return;
         }
-        problem.setVisible(false);
-        problem.setManaged(false);
+        clearFormErrors();
+        setShown(problem, false);
 
-        tcpServer = new TcpServer(PORT, message -> Platform.runLater(() -> addActivity(message, false)));
+        tcpServer = new TcpServer(
+                PORT,
+                message -> Platform.runLater(() -> addActivity(message, false)),
+                client -> Platform.runLater(() -> addClient(client)),
+                client -> Platform.runLater(() -> removeClient(client)),
+                (client, name, avatarImage) -> Platform.runLater(() -> setClientName(client, name, avatarImage)));
         try {
             Database.start();
             tcpServer.start();
             running = true;
             loadCatalog();
-        } catch (IOException e) {
+        } catch (Exception e) {
+            if (tcpServer != null) {
+                tcpServer.stop();
+            }
+            Database.stop();
             running = false;
-            problemText.setText("Could not start server " + e.getMessage());
+            problemText.setText("Could not start server on port " + PORT + ": " + e.getMessage());
             problem.setVisible(true);
             problem.setManaged(true);
-            addActivity("Failed to start server on port " + e.getMessage(), true);
+            addActivity("Failed to start server on port " + PORT + ": " + e.getMessage(), true);
         }
         refresh();
     }
 
     @FXML
     private void onStop() {
+        clearFormErrors();
+        setShown(problem, false);
         if (tcpServer != null) {
             tcpServer.stop();
         }
         Database.stop();
         running = false;
         onlineBox.getChildren().clear();
+        activity.getItems().clear();
+        onlineClients.clear();
         refresh();
     }
 
+    private void refresh() {
+        clearFixedErrors();
+        startButton.setDisable(running);
+        stopButton.setDisable(!running);
+        setIcon(startButton, "play", 18, running ? "#5d746d" : "#ffffff");
+        setIcon(stopButton, "stop", 16, running ? "#d43a33" : "#5d746d");
+
+        boolean canAdd = running && formIsComplete();
+        addButton.getStyleClass().remove("form-inactive");
+        if (!canAdd) {
+            addButton.getStyleClass().add("form-inactive");
+        }
+        setIcon(addButton, "plus", 18, canAdd ? "#ffffff" : "#5d746d");
+    }
+
+    private void setIcon(Button button, String icon, int size, String color) {
+        button.setGraphic(Icons.of(icon, size, color));
+        button.setGraphicTextGap(8);
+    }
+
+    // ===== Add gift form =====
     @FXML
     private void onAdd() {
+        formMessage.setText("");
         if (!running) {
-            setFormMessage("Start the server before adding a gift.", true);
+            showProblem("Start the server before adding a gift");
             return;
         }
         if (!validateForm()) {
-            setFormMessage("Fill in all required fields before adding a gift.", true);
             return;
         }
-        setFormMessage("", false);
         try {
             CatalogItemDto created = catalogService.add(
                     nameField.getText(),
@@ -183,21 +241,92 @@ public class ServerController {
                     categoryBox.getValue(),
                     priceField.getText(),
                     null);
-            nameField.clear();
-            descriptionField.clear();
-            categoryBox.getSelectionModel().clearSelection();
-            priceField.clear();
-            setFieldError(nameField, nameError, null);
-            setFieldError(categoryBox, categoryError, null);
-            setFieldError(priceField, priceError, null);
+            try {
+                CatalogPictureService.save(created.itemId(), Files.readAllBytes(selectedPicture.toPath()));
+            } catch (Exception e) {
+                catalogService.delete(created.itemId());
+                throw e;
+            }
+            resetForm();
             loadCatalog();
             addActivity("Added to catalog: " + created.name() + " (#" + created.itemId() + ")", false);
+            showAlert(Alert.AlertType.INFORMATION, "Gift added", null,
+                    created.name() + " was added to the catalog.");
         } catch (Exception e) {
-            setFormMessage("Could not add item: " + e.getMessage(), true);
+            formMessage.setText("Could not add item: " + e.getMessage());
             addActivity("Add item failed: " + e.getMessage(), true);
         }
     }
 
+    private void resetForm() {
+        nameField.clear();
+        descriptionField.clear();
+        categoryBox.getSelectionModel().clearSelection();
+        priceField.clear();
+        clearPicture();
+        clearFormErrors();
+    }
+
+    @FXML
+    private void choosePicture(ActionEvent event) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Choose a gift picture");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
+        Window window = catalogList.getScene().getWindow();
+        File file = chooser.showOpenDialog(window);
+        if (file == null) {
+            return;
+        }
+        if (file.length() > 8L * 1024 * 1024) {
+            setPictureError("Picture is too large (max 8 MB).");
+            return;
+        }
+        Image preview = new Image(file.toURI().toString(), 480, 480, true, true);
+        if (preview.isError()) {
+            setPictureError("Could not read this image file.");
+            return;
+        }
+        formMessage.setText("");
+        selectedPicture = file;
+        showPicture(preview);
+    }
+
+    @FXML
+    private void removePicture(ActionEvent event) {
+        clearPicture();
+    }
+
+    private void clearPicture() {
+        selectedPicture = null;
+        showPicture(null);
+    }
+
+    /**
+     * Shows the chosen picture, or the empty tile when image is null.
+     */
+    private void showPicture(Image image) {
+        picturePreview.setImage(image);
+        if (image != null) {
+            cropPicture(image);
+        }
+        setShown(pictureIcon, image == null);
+        setShown(removePictureButton, image != null);
+        setPictureError(null);
+        refresh();
+    }
+
+    /**
+     * Crops from the centre to the tile's 3:2 shape, so nothing is stretched.
+     */
+    private void cropPicture(Image image) {
+        double w = Math.min(image.getWidth(), image.getHeight() * 1.5);
+        double h = w / 1.5;
+        picturePreview.setViewport(new Rectangle2D(
+                (image.getWidth() - w) / 2, (image.getHeight() - h) / 2, w, h));
+    }
+
+    // ===== Catalog list actions =====
     private void loadCatalog() {
         if (!Database.isStarted()) {
             catalogList.getItems().clear();
@@ -220,19 +349,6 @@ public class ServerController {
             catalogMessage.setText("Could not load catalog: " + e.getMessage());
             addActivity("Catalog load failed: " + e.getMessage(), true);
         }
-    }
-
-    /** General dialog for confirmation, success and error alerts; defaults to a single OK button. */
-    private Optional<ButtonType> showAlert(Alert.AlertType type, String title,
-                                           String header, String message, ButtonType... buttons) {
-        ButtonType[] choices = buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons;
-        Alert alert = new Alert(type, message, choices);
-        alert.setTitle(title);
-        alert.setHeaderText(header);
-        if (catalogList.getScene() != null) {
-            alert.initOwner(catalogList.getScene().getWindow());
-        }
-        return alert.showAndWait();
     }
 
     private void confirmDelete(CatalogItemDto item) {
@@ -263,13 +379,207 @@ public class ServerController {
             loadCatalog();
             showAlert(Alert.AlertType.INFORMATION, hide ? "Gift hidden" : "Gift shown", null,
                     item.name() + (hide ? " is now hidden from users."
-                            : " is visible to users again."));
+                    : " is visible to users again."));
         } catch (Exception e) {
             showAlert(Alert.AlertType.ERROR, "Visibility failed", null,
                     "Could not change visibility: " + e.getMessage());
         }
     }
 
+    // ===== Validation and messages =====
+    /**
+     * Marks each invalid field; returns true when all are valid.
+     */
+    private boolean validateForm() {
+        String nameMsg = nameField.getText().isBlank() ? "Enter a gift name" : null;
+        setFieldError(nameField, nameError, nameMsg);
+        String categoryMsg = categoryBox.getValue() == null ? "Choose a category" : null;
+        setFieldError(categoryBox, categoryError, categoryMsg);
+        setPictureError(selectedPicture == null ? "Choose a picture for the gift" : null);
+        setFieldError(priceField, priceError, priceProblem());
+        return formIsComplete();
+    }
+
+    private boolean formIsComplete() {
+        return !nameField.getText().isBlank()
+                && categoryBox.getValue() != null
+                && selectedPicture != null
+                && priceProblem() == null;
+    }
+
+    private String priceProblem() {
+        String text = priceField.getText().trim();
+        if (text.isEmpty()) {
+            return "Enter a price in EGP.";
+        }
+        BigDecimal price;
+        try {
+            price = new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            return "Price must be a number (e.g. 120 or 120.50).";
+        }
+        if (price.compareTo(BigDecimal.ZERO) <= 0) {
+            return "Price must be greater than zero.";
+        }
+        if (price.scale() > 2) {
+            return "Price can have at most 2 decimal places.";
+        }
+        if (price.compareTo(new BigDecimal("99999999.99")) > 0) {
+            return "Price is too large (max 99999999.99 EGP).";
+        }
+        return null;
+    }
+
+    /**
+     * Removes the errors of fields that the user has fixed.
+     */
+    private void clearFixedErrors() {
+        if (!nameField.getText().isBlank()) {
+            setFieldError(nameField, nameError, null);
+        }
+        if (categoryBox.getValue() != null) {
+            setFieldError(categoryBox, categoryError, null);
+        }
+        if (priceProblem() == null) {
+            setFieldError(priceField, priceError, null);
+        }
+    }
+
+    private void clearFormErrors() {
+        setFieldError(nameField, nameError, null);
+        setFieldError(categoryBox, categoryError, null);
+        setFieldError(priceField, priceError, null);
+        setPictureError(null);
+        formMessage.setText("");
+    }
+
+    private void setFieldError(Control field, Label errorLabel, String message) {
+        errorLabel.setText(message == null ? "" : message);
+        field.getStyleClass().remove("input-invalid");
+        if (message != null) {
+            field.getStyleClass().add("input-invalid");
+        }
+    }
+
+    private void setPictureError(String message) {
+        pictureButton.getStyleClass().remove("input-invalid");
+        pictureText.getStyleClass().remove("picture-text-error");
+        if (message != null) {
+            pictureButton.getStyleClass().add("input-invalid");
+            pictureText.getStyleClass().add("picture-text-error");
+            pictureText.setText(message);
+        } else {
+            pictureText.setText(selectedPicture == null ? PICTURE_HINT : selectedPicture.getName());
+        }
+    }
+
+    private void showProblem(String message) {
+        problemText.setText(message);
+        setShown(problem, true);
+    }
+
+    private void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
+    }
+
+    // ===== Alerts and activity log =====
+    /**
+     * Confirmation, success and error dialogs; defaults to a single OK button.
+     */
+    private Optional<ButtonType> showAlert(Alert.AlertType type, String title,
+            String header, String message, ButtonType... buttons) {
+        ButtonType[] choices = buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons;
+        Alert alert = new Alert(type, message, choices);
+        alert.setTitle(title);
+        alert.setHeaderText(header);
+        if (catalogList.getScene() != null) {
+            alert.initOwner(catalogList.getScene().getWindow());
+        }
+        return alert.showAndWait();
+    }
+
+    private void addActivity(String text, boolean error) {
+        String line = LocalTime.now().format(SECONDS) + "  " + text + (error ? "  [error]" : "");
+        activity.getItems().add(line);
+        activity.scrollTo(activity.getItems().size() - 1);
+    }
+
+    // ===== Online clients =====
+    private void addClient(String clientAddress) {
+        ImageView avatar = new ImageView(loadAvatarImage(null));
+        avatar.setFitWidth(32);
+        avatar.setFitHeight(32);
+        avatar.setPreserveRatio(true);
+        avatar.setClip(new Circle(16, 16, 16));
+
+        Label nameLabel = new Label(clientAddress);
+        nameLabel.getStyleClass().add("client-name");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        String port = clientAddress.contains(":")
+                ? clientAddress.substring(clientAddress.lastIndexOf(':') + 1)
+                : clientAddress;
+        Label portLabel = new Label("port " + port);
+        portLabel.getStyleClass().add("muted");
+
+        HBox row = new HBox(12, avatar, nameLabel, spacer, portLabel);
+        row.setAlignment(Pos.CENTER_LEFT);
+        onlineClients.put(clientAddress, new OnlineClient(row, nameLabel, avatar));
+        onlineBox.getChildren().add(row);
+    }
+
+    private void removeClient(String clientAddress) {
+        OnlineClient client = onlineClients.remove(clientAddress);
+        if (client != null) {
+            onlineBox.getChildren().remove(client.row());
+        }
+    }
+
+    private void setClientName(String clientAddress, String displayName, String avatarImage) {
+        OnlineClient client = onlineClients.get(clientAddress);
+        if (client != null) {
+            client.nameLabel().setText(displayName);
+            Image img = loadAvatarImage(avatarImage);
+            if (img != null) {
+                client.avatarView().setImage(img);
+            }
+            addActivity(displayName + " signed in (" + clientAddress + ")", false);
+        }
+    }
+
+    private Image loadAvatarImage(String avatarImage) {
+        String file = (avatarImage == null || avatarImage.isBlank() || "null".equalsIgnoreCase(avatarImage))
+                ? "avatar-gift.svg"
+                : avatarImage.trim();
+        file = file.substring(file.lastIndexOf('/') + 1).replace(".png", ".svg");
+
+        var url = getClass().getResource("images/avatars/" + file);
+        if (url == null) {
+            url = getClass().getResource("images/avatars/avatar-gift.svg");
+        }
+        if (url == null) {
+            return null;
+        }
+        var document = new com.github.weisj.jsvg.parser.SVGLoader().load(url);
+        if (document == null) {
+            return null;
+        }
+
+        int size = 128;   // أكبر من 32 عشان تفضل واضحة
+        var buffer = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = buffer.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        document.render((java.awt.Component) null, g,
+                new com.github.weisj.jsvg.view.ViewBox(0, 0, size, size));
+        g.dispose();
+        return javafx.embed.swing.SwingFXUtils.toFXImage(buffer, null);
+    }
+
+    // ===== Catalog list cell =====
     /**
      * One gift row: name and details, price, Hide/Show and Delete.
      */
@@ -312,134 +622,12 @@ public class ServerController {
             }
             name.setText(item.name());
             String category = item.category() == null ? "No category" : item.category();
-     
+
             boolean isHidden = hidden.contains(item.itemId());
             details.setText(isHidden ? "Hidden from users  \u00b7  " + category : category);
             toggle.setText(isHidden ? "Show" : "Hide");
             price.setText(item.price().toPlainString() + " EGP");
             setGraphic(row);
         }
-    }
-
-    private void refresh() {
-        clearFixedErrors();
-        startButton.setDisable(running);
-        stopButton.setDisable(!running);
-        startButton.setGraphic(Icons.of("play", 18, running ? "#5d746d" : "#ffffff"));
-        stopButton.setGraphic(Icons.of("stop", 16, running ? "#d43a33" : "#5d746d"));
-        startButton.setGraphicTextGap(8);
-        stopButton.setGraphicTextGap(8);
-
-        boolean canAdd = running && formIsComplete();
-        addButton.setDisable(false);
-        addButton.getStyleClass().remove("form-inactive");
-        if (!canAdd) {
-            addButton.getStyleClass().add("form-inactive");
-        }
-        addButton.setGraphic(Icons.of("plus", 18, canAdd ? "#ffffff" : "#5d746d"));
-        addButton.setGraphicTextGap(8);
-    }
-
-    private void setFieldError(Control field, Label errorLabel, String message) {
-        errorLabel.setText(message == null ? "" : message);
-        field.getStyleClass().remove("input-invalid");
-        if (message != null) {
-            field.getStyleClass().add("input-invalid");
-        }
-    }
-
-    private void setFormMessage(String text, boolean error) {
-        formMessage.setText(text);
-        formMessage.getStyleClass().setAll("label");
-        if (error) {
-            formMessage.getStyleClass().add("field-error");
-        }
-    }
-
-    private void clearFixedErrors() {
-        if (!nameField.getText().isBlank()) {
-            setFieldError(nameField, nameError, null);
-        }
-        if (categoryBox.getValue() != null) {
-            setFieldError(categoryBox, categoryError, null);
-        }
-        if (priceProblem() == null) {
-            setFieldError(priceField, priceError, null);
-        }
-    }
-
-    private String priceProblem() {
-        String text = priceField.getText().trim();
-        if (text.isEmpty()) {
-            return "Enter a price in EGP.";
-        }
-        BigDecimal price;
-        try {
-            price = new BigDecimal(text);
-        } catch (NumberFormatException e) {
-            return "Price must be a number (e.g. 120 or 120.50).";
-        }
-        if (price.compareTo(BigDecimal.ZERO) <= 0) {
-            return "Price must be greater than zero.";
-        }
-        if (price.scale() > 2) {
-            return "Price can have at most 2 decimal places.";
-        }
-        if (price.compareTo(new BigDecimal("99999999.99")) > 0) {
-            return "Price is too large (max 99999999.99 EGP).";
-        }
-        return null;
-    }
-
-    /** Shows red border + message under each invalid field; returns true when all are valid. */
-    private boolean validateForm() {
-        String nameMsg = nameField.getText().isBlank() ? "Enter a gift name." : null;
-        setFieldError(nameField, nameError, nameMsg);
-        String categoryMsg = categoryBox.getValue() == null ? "Choose a category." : null;
-        setFieldError(categoryBox, categoryError, categoryMsg);
-        setFieldError(priceField, priceError, priceProblem());
-        return nameMsg == null && categoryMsg == null && priceProblem() == null;
-    }
-
-    private boolean formIsComplete() {
-        return !nameField.getText().isBlank()
-                && categoryBox.getValue() != null
-                && priceProblem() == null;
-    }
-
-    private void addClient(String name, String ip) {
-        ImageView avatar = new ImageView(new Image(getClass().getResource("images/avatar-gift.png").toExternalForm()));
-        avatar.setFitWidth(32);
-        avatar.setFitHeight(32);
-        avatar.setPreserveRatio(true);
-        avatar.setClip(new Circle(16, 16, 16));
-
-        Label nameLabel = new Label(name);
-        nameLabel.getStyleClass().add("client-name");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label ipLabel = new Label(ip);
-        ipLabel.getStyleClass().add("client-ip");
-        Label since = new Label("since " + LocalTime.now().format(MINUTES));
-        since.getStyleClass().add("client-since");
-
-        HBox row = new HBox(12, avatar, nameLabel, spacer, ipLabel, since);
-        row.setAlignment(Pos.CENTER_LEFT);
-        onlineBox.getChildren().add(row);
-        addActivity(name + " signed in", false);
-    }
-
-    private void addActivity(String text, boolean error) {
-        String line = LocalTime.now().format(SECONDS) + "  " + text + (error ? "  [error]" : "");
-        activity.getItems().add(line);
-        activity.scrollTo(activity.getItems().size() - 1);
-    }
-
-    @FXML
-    private void choosePicture(ActionEvent event) {
-    }
-
-    @FXML
-    private void removePicture(ActionEvent event) {
     }
 }

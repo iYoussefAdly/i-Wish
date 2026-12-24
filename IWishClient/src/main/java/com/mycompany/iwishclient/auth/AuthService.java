@@ -12,11 +12,15 @@ public class AuthService {
         String birthdateText = birthdate == null ? "" : birthdate.toString();
         String avatarText = (avatar == null || avatar.isBlank()) ? "fox" : avatar.trim();
         String request = "AUTH_REGISTER|" + displayName + "|" + email + "|" + password + "|" + birthdateText + "|" + avatarText;
-        try (ServerConnection connection = new ServerConnection()) {
+        ServerConnection connection = null;
+        try {
+            connection = new ServerConnection();
             connection.sendLine(request);
             String response = connection.readLine();
             if (response != null && response.startsWith("OK|")) {
                 storeUserFromResponse(response);
+                Session.setServerConnection(connection);
+                connection = null; // keep open for the logged-in session
                 return "OK";
             }
             if ("EMAIL_EXISTS".equals(response)) {
@@ -28,16 +32,27 @@ public class AuthService {
             return "Server error. Please try again.";
         } catch (IOException ex) {
             return "Cannot connect to server. Please try again.";
+        } finally {
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
     }
 
     public String login(String email, String password) {
         String request = "AUTH_LOGIN|" + email + "|" + password;
-        try (ServerConnection connection = new ServerConnection()) {
+        ServerConnection connection = null;
+        try {
+            connection = new ServerConnection();
             connection.sendLine(request);
             String response = connection.readLine();
             if (response != null && response.startsWith("OK|")) {
                 storeUserFromResponse(response);
+                Session.setServerConnection(connection);
+                connection = null; // keep open for the logged-in session
                 return "OK";
             }
             if ("INVALID_CREDENTIALS".equals(response)) {
@@ -52,6 +67,13 @@ public class AuthService {
             return "Server error. Please try again.";
         } catch (IOException ex) {
             return "Cannot connect to server. Please try again.";
+        } finally {
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
     }
 

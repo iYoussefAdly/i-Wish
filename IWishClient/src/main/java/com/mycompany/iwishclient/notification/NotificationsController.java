@@ -4,17 +4,27 @@
  */
 package com.mycompany.iwishclient.notification;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mycompany.iwishclient.friend.FriendEvents;
+import com.mycompany.iwishclient.friend.FriendService;
 import java.net.URL;
 import java.util.ResourceBundle;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
+import javafx.scene.control.Button;
 
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+
 /**
  * FXML Controller class
  *
@@ -22,56 +32,120 @@ import javafx.scene.layout.VBox;
  */
 public class NotificationsController implements Initializable {
 
-
     @FXML
     private Label emptyHint;
     @FXML
     private VBox list;
-    
+
     private final NotificationService service = new NotificationService();
-    
+    private final FriendService friendService = new FriendService();
+    private final ChangeListener<Number> onChange = (obs, old, value) -> load();
+
     /**
      * Initializes the controller class.
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        service.listNotifications();
-        emptyHint.setVisible (false);
-        emptyHint.setManaged(false);
-        
-        list.getChildren().addAll(
-            row("🎁", "The desk lamp is fully paid",
-                "You, Mona and Youssef covered the whole 600 EGP for Sara.", "2 min ago", true),
-            row("👤", "Nour Samir wants to be friends",
-                "Open Find friends to accept or decline.", "1 hour ago", true),
-            row("🔁", "Your 300 EGP is refunded",
-                "Youssef removed the e-book reader from the wish list.", "Yesterday", false),
-            row("✅", "Youssef accepted your request",
-                "You can now see each other's wish lists.", "12 Dec", false)
-        );
+        load();
+        FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onChange));
     }
 
-    private HBox row(String icon, String title, String body, String time, boolean unread) {
-        StackPane iconBox = new StackPane(new Label(icon));
+    private void load() {
+        list.getChildren().clear();
+        for (JsonElement element : service.listNotifications()) {
+            list.getChildren().add(row(element.getAsJsonObject()));
+        }
+        boolean empty = list.getChildren().isEmpty();
+        emptyHint.setVisible(empty);
+        emptyHint.setManaged(empty);
+    }
+
+    private HBox row(JsonObject item) {
+        String type = item.get("type").getAsString();
+
+        StackPane iconBox = new StackPane(new Label(icon(type)));
         iconBox.getStyleClass().add("notice-icon");
 
-        VBox text = new VBox(3);
-        Label titleLabel = new Label(title);
-        titleLabel.getStyleClass().add("body-strong");
-        Label bodyLabel = new Label(body);
-        bodyLabel.getStyleClass().add("muted");
-        bodyLabel.setWrapText(true);
-        text.getChildren().addAll(titleLabel, bodyLabel);
+        Label title = new Label(title(type));
+        title.getStyleClass().add("body-strong");
+        Label body = new Label(item.get("body").getAsString());
+        body.getStyleClass().add("muted");
+        body.setWrapText(true);
+        VBox text = new VBox(3, title, body);
         HBox.setHgrow(text, Priority.ALWAYS);
 
-        Label timeLabel = new Label(time);
-        timeLabel.getStyleClass().add("muted");
-        timeLabel.setMinWidth(Label.USE_PREF_SIZE);
+        HBox row = new HBox(14, iconBox, text);
 
-        HBox row = new HBox(14, iconBox, text, timeLabel);
-        row.getStyleClass().add(unread ? "notice-unread" : "notice");
+        if (item.get("canRespond").getAsBoolean()) {
+            long actorId = item.get("actorId").getAsLong();
+            long notificationId = item.get("notificationId").getAsLong();
+            Button accept = answerButton("Accept", "button-primary", actorId, true);
+            Button decline = answerButton("Decline", "button-secondary", actorId, false);
+            accept.addEventHandler(ActionEvent.ACTION, e -> markRead(notificationId));
+            decline.addEventHandler(ActionEvent.ACTION, e -> markRead(notificationId));
+            row.getChildren().addAll(accept, decline);
+        }
+
+        String createdAt = item.get("createdAt").getAsString();
+        Label time = new Label(createdAt.substring(0, Math.min(16, createdAt.length())));
+        time.getStyleClass().add("muted");
+        time.setMinWidth(Label.USE_PREF_SIZE);
+        row.getChildren().add(time);
+        long deleteId = item.get("notificationId").getAsLong();
+        Button delete = new Button("✕");
+        delete.getStyleClass().add("button-danger");
+        delete.setMinWidth(Button.USE_PREF_SIZE);
+        delete.setOnAction(e -> {
+            service.delete(deleteId);
+            FriendEvents.CHANGES.set(FriendEvents.CHANGES.get() + 1);
+        });
+        row.getChildren().add(delete);
+
+        row.getStyleClass().add(item.get("isRead").getAsBoolean() ? "notice" : "notice-unread");
         row.setAlignment(Pos.CENTER_LEFT);
+        if (!item.get("isRead").getAsBoolean()) {
+            long id = item.get("notificationId").getAsLong();
+            row.setCursor(Cursor.HAND);
+            row.setOnMouseClicked(e -> markRead(id));
+        }
         return row;
     }
-    
+
+    private Button answerButton(String text, String style, long actorId, boolean accept) {
+        Button button = new Button(text);
+        button.getStyleClass().add(style);
+        button.setMinWidth(Button.USE_PREF_SIZE);
+        button.setOnAction(e -> {
+            friendService.respondToRequest(actorId, accept);
+            load();
+        });
+        return button;
+    }
+
+    private String icon(String type) {
+        return switch (type) {
+            case "FRIEND_REQUEST" ->
+                "👤";
+            case "FRIEND_ACCEPTED" ->
+                "✅";
+            default ->
+                "🎁";
+        };
+    }
+
+    private String title(String type) {
+        return switch (type) {
+            case "FRIEND_REQUEST" ->
+                "Friend request";
+            case "FRIEND_ACCEPTED" ->
+                "Request accepted";
+            default ->
+                "Wish list update";
+        };
+    }
+
+    private void markRead(long id) {
+        service.markRead(id);
+        FriendEvents.CHANGES.set(FriendEvents.CHANGES.get() + 1);   // reloads the list and the bell
+    }
 }

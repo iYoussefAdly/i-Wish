@@ -349,8 +349,17 @@
 }
 
 .bell-badge {
-    -fx-translate-x: 8;
-    -fx-translate-y: -8;
+    -fx-translate-x: 5;
+    -fx-translate-y: -5;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-height: 20;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 11px;
+    -fx-background-radius: 10;
+    -fx-border-color: white;
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
 }
 
 .display {
@@ -787,10 +796,11 @@
     -fx-background-color: #dcefe6;
 }
 
-.muted-body { 
+.muted-body {
     -fx-text-fill: #546b65;
     -fx-font-family: "Rubik";
-    -fx-font-size: 15px; }
+    -fx-font-size: 15px;
+}
 
 .page-scroll,
 .page-scroll > .viewport {
@@ -1270,19 +1280,44 @@
 
 .page-scroll .scroll-bar:vertical {
     -fx-background-color: transparent;
-    -fx-pref-width: 8; 
+    -fx-pref-width: 8;
 }
-.page-scroll .scroll-bar:vertical .track { 
-    -fx-background-color: transparent; 
+.page-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
 }
-.page-scroll .scroll-bar:vertical .thumb { 
+.page-scroll .scroll-bar:vertical .thumb {
     -fx-background-color: #a9bfb6;
-    -fx-background-radius: 4; }
+    -fx-background-radius: 4;
+}
 .page-scroll .scroll-bar .increment-button,
-.page-scroll .scroll-bar .decrement-button { 
-    -fx-padding: 0; 
-    -fx-pref-height: 0; }
+.page-scroll .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+}
 .page-scroll .scroll-bar .increment-arrow,
-.page-scroll .scroll-bar .decrement-arrow { 
-    -fx-padding: 0; 
-    -fx-shape: ""; }
+.page-scroll .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
+.friend-tabs > .tab-header-area {
+    -fx-padding: 0;
+}
+.friend-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+.friend-tabs .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-padding: 8 18 8 18;
+    -fx-cursor: hand;
+}
+.friend-tabs .tab:selected {
+    -fx-background-color: #dcefe6;
+}
+.friend-tabs .tab .focus-indicator {
+    -fx-border-color: transparent;
+}
+.friend-page {
+    -fx-padding: 16 0 0 0;
+}

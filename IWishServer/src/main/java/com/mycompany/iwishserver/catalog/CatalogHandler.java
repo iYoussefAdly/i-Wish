@@ -1,6 +1,9 @@
 package com.mycompany.iwishserver.catalog;
 
+import com.mycompany.common.model.CatalogItemDto;
 import com.mycompany.iwishserver.RequestHandler;
+import java.util.Base64;
+import java.util.List;
 
 public class CatalogHandler implements RequestHandler {
 
@@ -8,36 +11,63 @@ public class CatalogHandler implements RequestHandler {
 
     @Override
     public boolean supports(String action) {
-        switch (action) {
-            case CatalogActions.CATALOG_LIST:
-            case CatalogActions.CATALOG_GET:
-            case CatalogActions.CATALOG_ADD:
-            case CatalogActions.CATALOG_UPDATE:
-            case CatalogActions.CATALOG_DELETE:
-                return true;
-            default:
-                return false;
-        }
+        return CatalogActions.CATALOG_LIST.equals(action)
+                || CatalogActions.CATALOG_PICTURE.equals(action);
     }
 
     @Override
     public String handle(long userId, String action, String payload) {
-        switch (action) {
-            case CatalogActions.CATALOG_LIST:
-                return service.list();
-            case CatalogActions.CATALOG_GET:
-                return service.get(0L);
-            case CatalogActions.CATALOG_ADD:
-                service.add("", "", "", "", "");
-                return "OK";
-            case CatalogActions.CATALOG_UPDATE:
-                service.update(0L, "", "", "", "", "");
-                return "OK";
-            case CatalogActions.CATALOG_DELETE:
-                service.delete(0L);
-                return "OK";
-            default:
-                return "UNKNOWN_ACTION:" + action;
+        if (userId <= 0) {
+            return "INVALID_INPUT";
         }
+        try {
+            if (CatalogActions.CATALOG_LIST.equals(action)) {
+                return list(payload);
+            }
+            if (CatalogActions.CATALOG_PICTURE.equals(action)) {
+                return picture(Long.parseLong(payload.trim()));
+            }
+            return "UNKNOWN_ACTION:" + action;
+        } catch (NumberFormatException ex) {
+            return "INVALID_INPUT";
+        } catch (RuntimeException ex) {
+            return "ERROR";
+        }
+    }
+
+    private String list(String search) {
+        List<CatalogItemDto> items = service.findVisible(search);
+        if (items.isEmpty()) {
+            return "EMPTY";
+        }
+        StringBuilder result = new StringBuilder();
+        for (CatalogItemDto item : items) {
+            if (result.length() > 0) {
+                result.append(';');
+            }
+            byte[] picture = CatalogPictureService.get(item.itemId());
+            result.append(item.itemId()).append('|')
+                    .append(escape(item.name())).append('|')
+                    .append(escape(item.description())).append('|')
+                    .append(escape(item.category())).append('|')
+                    .append(item.price().toPlainString()).append('|')
+                    .append(picture != null && picture.length > 0 ? 1 : 0);
+        }
+        return "OK|" + result;
+    }
+
+    private String picture(long itemId) {
+        byte[] data = CatalogPictureService.get(itemId);
+        return data == null || data.length == 0
+                ? "NONE"
+                : "OK|" + Base64.getEncoder().encodeToString(data);
+    }
+
+    private String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("|", " ").replace(";", " ")
+                .replace("\r", " ").replace("\n", " ").trim();
     }
 }

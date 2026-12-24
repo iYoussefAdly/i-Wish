@@ -3,7 +3,7 @@ module com.mycompany.iwishclient {
     requires javafx.fxml;
     requires java.base;
     requires Common;
-
+    requires com.google.gson;
     opens com.mycompany.iwishclient to javafx.fxml;
     opens com.mycompany.iwishclient.layout to javafx.fxml;
     opens com.mycompany.iwishclient.auth to javafx.fxml;

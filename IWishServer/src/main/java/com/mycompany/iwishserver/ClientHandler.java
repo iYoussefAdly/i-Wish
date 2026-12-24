@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 import com.mycompany.iwishserver.auth.AuthActions;
 import com.mycompany.iwishserver.auth.AuthHandler;
 import com.mycompany.iwishserver.friend.FriendHandler;
+import com.mycompany.iwishserver.contribution.ContributionHandler;
 import com.mycompany.iwishserver.catalog.CatalogHandler;
 import com.mycompany.iwishserver.chat.ChatHandler;
 import com.mycompany.iwishserver.notification.NotificationHandler;
@@ -27,18 +28,23 @@ public class ClientHandler implements Runnable {
     private final Consumer<String> onDisconnect;
     private final Set<Socket> activeClients;
     private final List<RequestHandler> handlers = List.of(
-            new AuthHandler(), new FriendHandler(), new NotificationHandler(),
-            new WishListHandler(), new CatalogHandler(), new ChatHandler());
+            new AuthHandler(), new FriendHandler(), new ContributionHandler(),
+            new WishListHandler(), new CatalogHandler(), new NotificationHandler(),
+            new ChatHandler());
     private BufferedWriter out;
     private long userId;
 
-    public synchronized void sendLine(String line) throws IOException {
-        if (out != null) {
-            out.write(line);
-            out.newLine();
-            out.flush();
+    public void sendLine(String line) throws IOException {
+        BufferedWriter writer = out;
+        if (writer != null) {
+            synchronized (writer) {
+                writer.write(line);
+                writer.newLine();
+                writer.flush();
+            }
         }
     }
+
     @FunctionalInterface
     public interface LoginListener {
         void onLogin(String clientAddress, String displayName, String avatarImage);
@@ -76,18 +82,22 @@ public class ClientHandler implements Runnable {
              BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
             this.out = out;
-            String line;
-            while ((line = in.readLine()) != null) {
-                if (line.startsWith("SUBSCRIBE|")) {
-                    long subUserId = Long.parseLong(line.split("\\|")[1]);
-                    this.userId = subUserId;
-                    OnlineClients.register(subUserId, this);
-                    continue;
+            try {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    if (line.startsWith("SUBSCRIBE|")) {
+                        this.userId = Long.parseLong(line.split("\\|")[1]);
+                        OnlineClients.register(this.userId, this);
+                        Notifier.subscribe(this.userId, out);
+                        continue;
+                    }
+                    String action = line.split("\\|", 2)[0].trim();
+                    String response = dispatch(line);
+                    notifyLogin(action, response, clientAddress);
+                    sendLine(response);
                 }
-                String action = line.split("\\|", 2)[0].trim();
-                String response = dispatch(line);
-                notifyLogin(action, response, clientAddress);
-                sendLine(response);
+            } finally {
+                Notifier.unsubscribe(out);
             }
         } catch (IOException e) {
             // Connection closed or reset
