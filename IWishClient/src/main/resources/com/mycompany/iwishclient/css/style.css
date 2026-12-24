@@ -1283,6 +1283,21 @@
     -fx-border-color: #0e6b57;
 }
 
+.profile-preview {
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 85;
+    -fx-min-width: 170;
+    -fx-min-height: 170;
+    -fx-pref-width: 170;
+    -fx-pref-height: 170;
+    -fx-max-width: 170;
+    -fx-max-height: 170;
+}
+
+.profile-preview .image-view {
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.12), 8, 0, 0, 2);
+}
+
 .page-scroll .scroll-bar:vertical {
     -fx-background-color: transparent;
     -fx-pref-width: 8;

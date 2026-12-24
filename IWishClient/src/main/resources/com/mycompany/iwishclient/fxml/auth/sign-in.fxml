@@ -43,9 +43,9 @@
                     <HBox styleClass="server-card">
                         <VBox spacing="0.0" HBox.hgrow="ALWAYS">
                             <Label styleClass="muted" text="Server address" />
-                            <Label styleClass="server-host" text="192.168.1.20 : 5555" />
+                            <Label fx:id="serverHost" styleClass="server-host" text="127.0.0.1 : 5005" />
                         </VBox>
-                        <Button mnemonicParsing="false" styleClass="button-secondary" text="Change">
+                        <Button mnemonicParsing="false" onAction="#changeServer" styleClass="button-secondary" text="Change">
                             <graphic>
                                 <ImageView fitHeight="18.0" fitWidth="18.0" mouseTransparent="true" preserveRatio="true">
                                     <image>

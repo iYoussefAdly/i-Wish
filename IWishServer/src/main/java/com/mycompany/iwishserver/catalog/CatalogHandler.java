@@ -51,7 +51,8 @@ public class CatalogHandler implements RequestHandler {
                     .append(escape(item.description())).append('|')
                     .append(escape(item.category())).append('|')
                     .append(item.price().toPlainString()).append('|')
-                    .append(picture != null && picture.length > 0 ? 1 : 0);
+                    .append(picture != null && picture.length > 0 ? 1 : 0).append('|')
+                    .append(escape(item.image()));
         }
         return "OK|" + result;
     }
