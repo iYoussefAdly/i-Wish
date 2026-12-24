@@ -12,6 +12,7 @@ public class NotificationActions {
     public static final String NOTIFICATION_LIST = "NOTIFICATION_LIST";
     public static final String NOTIFICATION_MARK_READ = "NOTIFICATION_MARK_READ";
     public static final String NOTIFICATION_UNREAD_COUNT = "NOTIFICATION_UNREAD_COUNT";
+    public static final String NOTIFICATION_DELETE = "NOTIFICATION_DELETE";
     
     private NotificationActions() {
     }

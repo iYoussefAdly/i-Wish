@@ -349,8 +349,17 @@
 }
 
 .bell-badge {
-    -fx-translate-x: 8;
-    -fx-translate-y: -8;
+    -fx-translate-x: 5;
+    -fx-translate-y: -5;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-height: 20;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 11px;
+    -fx-background-radius: 10;
+    -fx-border-color: white;
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
 }
 
 .display {

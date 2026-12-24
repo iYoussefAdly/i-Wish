@@ -21,6 +21,7 @@ public class NotificationHandler implements RequestHandler {
             case NotificationActions.NOTIFICATION_LIST:
             case NotificationActions.NOTIFICATION_MARK_READ:
             case NotificationActions.NOTIFICATION_UNREAD_COUNT:
+            case NotificationActions.NOTIFICATION_DELETE:
                 return true;
             default:
                 return false;
@@ -38,6 +39,10 @@ public class NotificationHandler implements RequestHandler {
             }
             case NotificationActions.NOTIFICATION_UNREAD_COUNT:
                 return String.valueOf(service.countUnreadNotifications(userId));
+            case NotificationActions.NOTIFICATION_DELETE: {
+                long notificationId = JsonParser.parseString(payload).getAsJsonObject().get("notificationId").getAsLong();
+                return service.delete(userId, notificationId);
+            }
             default:
                 return "UNKNOWN_ACTION:" + action;
         }
