@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author ranamustafa
  */
 public final class Notifier {
+
     private static final Map<Long, Set<BufferedWriter>> CLIENTS = new ConcurrentHashMap<>();
 
     public static void subscribe(long userId, BufferedWriter out) {
@@ -38,9 +39,12 @@ public final class Notifier {
             }
         }
     }
-    
-    public static void broadcast(String message) {
-    CLIENTS.keySet().forEach(userId -> push(userId, message));
-}
-}
 
+    public static void broadcast(String message) {
+        CLIENTS.keySet().forEach(userId -> push(userId, message));
+    }
+
+    public static boolean isOnline(long userId) {
+        return !CLIENTS.getOrDefault(userId, Set.of()).isEmpty();
+    }
+}
