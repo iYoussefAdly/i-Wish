@@ -52,8 +52,9 @@ public class CatalogClientService {
             if (f.length < 6) {
                 continue;
             }
+            String image = f.length > 6 && !f[6].isBlank() ? f[6] : null;
             CatalogItemDto item = new CatalogItemDto(
-                    Long.parseLong(f[0]), f[1], f[2], f[3], new BigDecimal(f[4]), null);
+                    Long.parseLong(f[0]), f[1], f[2], f[3], new BigDecimal(f[4]), image);
             cache.put(item.itemId(), item);
             result.add(new CatalogEntry(item, "1".equals(f[5])));
         }
@@ -79,6 +80,9 @@ public class CatalogClientService {
     }
 
     public CatalogItemDto find(long itemId) {
+        if (!cache.containsKey(itemId)) {
+            list("");
+        }
         return cache.get(itemId);
     }
 }

@@ -276,18 +276,23 @@
     -fx-font-size: 15px;
 }
 
+.profile-trigger {
+    -fx-cursor: hand;
+}
+
 .icon-button {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
-    -fx-background-radius: 8;
+    -fx-background-radius: 10;
     -fx-border-width: 0;
-    -fx-padding: 0;
-    -fx-min-width: 18;
-    -fx-min-height: 18;
-    -fx-pref-width: 18;
-    -fx-pref-height: 18;
-    -fx-max-width: 18;
-    -fx-max-height: 18;
+    -fx-padding: 7;
+    -fx-alignment: center;
+    -fx-min-width: 32;
+    -fx-min-height: 32;
+    -fx-pref-width: 32;
+    -fx-pref-height: 32;
+    -fx-max-width: 32;
+    -fx-max-height: 32;
     -fx-content-display: graphic-only;
     -fx-cursor: hand;
 }
@@ -1276,6 +1281,21 @@
 }
 .avatar-choice-large:selected {
     -fx-border-color: #0e6b57;
+}
+
+.profile-preview {
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 85;
+    -fx-min-width: 170;
+    -fx-min-height: 170;
+    -fx-pref-width: 170;
+    -fx-pref-height: 170;
+    -fx-max-width: 170;
+    -fx-max-height: 170;
+}
+
+.profile-preview .image-view {
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.12), 8, 0, 0, 2);
 }
 
 .page-scroll .scroll-bar:vertical {

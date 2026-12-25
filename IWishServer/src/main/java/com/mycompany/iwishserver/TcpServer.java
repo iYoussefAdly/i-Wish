@@ -1,5 +1,6 @@
 package com.mycompany.iwishserver;
 
+import com.mycompany.iwishserver.db.Database;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -126,13 +127,15 @@ public class TcpServer {
     public static void main(String[] args) {
         TcpServer server = new TcpServer();
         try {
+            Database.start();
             server.start();
             System.out.println("Press Enter to stop the server...");
             System.in.read();
-        } catch (IOException e) {
+        } catch (Exception e) {
             System.err.println("Failed to start server: " + e.getMessage());
         } finally {
             server.stop();
+            Database.stop();
         }
     }
 }

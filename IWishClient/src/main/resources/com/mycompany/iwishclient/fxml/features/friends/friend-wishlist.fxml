@@ -14,11 +14,6 @@
     <children>
 
         <VBox spacing="22">
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
-                <Button mnemonicParsing="false" styleClass="tab-pill-selected" text="Wish list" />
-                <Button mnemonicParsing="false" styleClass="tab-pill" text="Chat" />
-            </HBox>
-
             <Label fx:id="messageLabel" managed="false" styleClass="muted" visible="false" wrapText="true" />
 
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">

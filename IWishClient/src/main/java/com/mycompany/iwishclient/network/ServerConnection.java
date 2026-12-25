@@ -69,6 +69,36 @@ public class ServerConnection implements AutoCloseable {
         return DEFAULT_PORT;
     }
 
+    public static String configuredHost() {
+        return resolveHost();
+    }
+
+    public static int configuredPort() {
+        return resolvePort();
+    }
+
+    public static String addressLabel() {
+        return resolveHost() + " : " + resolvePort();
+    }
+
+    /**
+     * Stores the server address for this run. New connections use it.
+     *
+     * @return true when the host and port are valid and were saved
+     */
+    public static boolean setConfiguredAddress(String host, int port) {
+        String cleanHost = host == null ? "" : host.trim();
+        if (cleanHost.isEmpty() || cleanHost.chars().anyMatch(Character::isWhitespace)) {
+            return false;
+        }
+        if (port < 1 || port > 65535) {
+            return false;
+        }
+        System.setProperty("iwish.host", cleanHost);
+        System.setProperty("iwish.port", String.valueOf(port));
+        return true;
+    }
+
     public synchronized void sendLine(String line) throws IOException {
         out.write(line);
         out.newLine();
