@@ -10,6 +10,7 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.StackPane?>
 
 <HBox spacing="20" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.chat.ChatController">
     <VBox minWidth="300" prefWidth="300" maxWidth="300" spacing="10" styleClass="chat-panel, chat-side">
@@ -22,10 +23,12 @@
             <Label fx:id="chatName" styleClass="chat-name" />
         </HBox>
         <Button fx:id="olderButton" onAction="#loadOlder" styleClass="button-secondary" text="Show older messages" />
-        <Label fx:id="emptyHint" styleClass="muted-body" />
-        <ScrollPane fx:id="scroll" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
-            <VBox fx:id="messageBox" alignment="BOTTOM_LEFT" spacing="8" styleClass="chat-messages" />
-        </ScrollPane>
+        <StackPane VBox.vgrow="ALWAYS">
+            <ScrollPane fx:id="scroll" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                <VBox fx:id="messageBox" alignment="BOTTOM_LEFT" spacing="8" styleClass="chat-messages" />
+            </ScrollPane>
+            <Label fx:id="emptyHint" mouseTransparent="true" styleClass="muted-body" />
+        </StackPane>
         <HBox fx:id="composer" alignment="CENTER_LEFT" spacing="10" styleClass="chat-composer">
             <TextField fx:id="input" onAction="#send" promptText="Write a message" HBox.hgrow="ALWAYS" />
             <Button fx:id="sendButton" minWidth="-Infinity" onAction="#send" styleClass="button-primary" text="Send">

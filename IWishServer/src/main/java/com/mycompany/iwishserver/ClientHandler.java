@@ -17,6 +17,7 @@ import com.mycompany.iwishserver.friend.FriendHandler;
 import com.mycompany.iwishserver.contribution.ContributionHandler;
 import com.mycompany.iwishserver.catalog.CatalogHandler;
 import com.mycompany.iwishserver.chat.ChatHandler;
+import com.mycompany.iwishserver.chat.GiftChatHandler;
 import com.mycompany.iwishserver.notification.NotificationHandler;
 import com.mycompany.iwishserver.profile.ProfileHandler;
 import com.mycompany.iwishserver.wishlist.WishListHandler;
@@ -31,7 +32,7 @@ public class ClientHandler implements Runnable {
     private final List<RequestHandler> handlers = List.of(
             new AuthHandler(), new FriendHandler(), new ContributionHandler(),
             new WishListHandler(), new CatalogHandler(), new NotificationHandler(),
-            new ChatHandler(), new ProfileHandler());
+            new ChatHandler(), new ProfileHandler(), new GiftChatHandler());
     private BufferedWriter out;
     private long userId;
 
