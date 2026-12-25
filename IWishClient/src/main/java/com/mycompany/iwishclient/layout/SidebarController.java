@@ -8,7 +8,6 @@ import com.mycompany.iwishclient.friend.FindFriendsController;
 import com.mycompany.iwishclient.friend.FriendService;
 import java.io.IOException;
 import java.net.URL;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -23,6 +22,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import com.mycompany.iwishclient.friend.FriendEvents;
+import java.util.function.BiConsumer;
 
 public class SidebarController {
 
@@ -39,12 +39,6 @@ public class SidebarController {
     private VBox friendsList;
 
     private Consumer<String> onNavigate;
-    private BiConsumer<Long, String> onOpenFriend;
-
-    public void setOnOpenFriend(BiConsumer<Long, String> onOpenFriend) {
-        this.onOpenFriend = onOpenFriend;
-    }
-
     @FXML
     private VBox secretChatList;
     @FXML
@@ -68,6 +62,7 @@ public class SidebarController {
     private final ChatService chatService = new ChatService();
     private final ChangeListener<String> onChatMessage = (obs, old, value) -> updateChatsBadge();
     private final ChangeListener<Number> onChatRead = (obs, old, value) -> updateChatsBadge();
+    private BiConsumer<Long, String> onOpenFriendWishList;
 
     private void updateChatsBadge() {
         int count = chatService.unreadTotal();
@@ -196,13 +191,16 @@ public class SidebarController {
         }
     }
 
+    @FXML
     private void openFriendWishList(Button item, long friendId, String name) {
         clearSelection();
         item.getStyleClass().add("friend-item-selected");
-        if (onOpenFriend != null) {
-            onOpenFriend.accept(friendId, name);
+        if (onOpenFriendWishList != null) {
+            onOpenFriendWishList.accept(friendId, name);
         }
     }
 
+    public void setOnOpenFriendWishList(BiConsumer<Long, String> handler) {
+        this.onOpenFriendWishList = handler;
+    }
 }
-

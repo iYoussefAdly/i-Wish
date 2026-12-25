@@ -7,6 +7,7 @@ import com.mycompany.iwishclient.feature.wishlist.WishListService;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -31,50 +32,101 @@ public class FriendWishListController {
 
     private static final double CARD_BAR_WIDTH = 252.0;
     private static final double DIALOG_BAR_WIDTH = 430.0;
-    private static final String[] HEAD_STYLES = {
-        "wish-head-sun", "wish-head-sky", "wish-head-lilac", "wish-head-pink"};
+    private static final BigDecimal FIFTY = BigDecimal.valueOf(50);
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    @FXML private FlowPane wishCards;
-    @FXML private Label emptyLabel;
+    @FXML
+    private FlowPane wishCards;
+    @FXML
+    private Label messageLabel;
 
     /* ---- Chip in dialog ---- */
-    @FXML private StackPane chipDialogLayer;
-    @FXML private Label chipDialogIcon;
-    @FXML private Label chipDialogTitle;
-    @FXML private Label chipDialogSubtitle;
-    @FXML private HBox chipDialogProgress;
-    @FXML private Label chipDialogStatus;
-    @FXML private Label chipNotice;
-    @FXML private TextField chipAmountField;
-    @FXML private Label chipAmountError;
-    @FXML private Button chipPreset50;
-    @FXML private Button chipPreset100;
-    @FXML private Button chipPayRest;
-    @FXML private Button chipConfirmButton;
+    @FXML
+    private StackPane chipDialogLayer;
+    @FXML
+    private Label chipDialogIcon;
+    @FXML
+    private Label chipDialogTitle;
+    @FXML
+    private Label chipDialogSubtitle;
+    @FXML
+    private Label chipDialogNotice;
 
-    private final ContributionService contributionService = new ContributionService();
+    @FXML
+    private HBox chipDialogProgress;
+    @FXML
+    private Label chipDialogStatus;
+
+    @FXML
+    private TextField chipAmountField;
+    @FXML
+    private Label chipAmountError;
+
+    @FXML
+    private Button chipPreset50;
+    @FXML
+    private Button chipPreset100;
+    @FXML
+    private Button chipPayRest;
+    @FXML
+    private Button chipConfirmButton;
+
     private final WishListService wishListService = new WishListService();
+    private final ContributionService contributionService = new ContributionService();
     private final CatalogClientService catalogService = new CatalogClientService();
+    private final ChangeListener<Number> onChanged = (obs, old, value) -> {
+        if (this.friendId > 0) {
+            load();
+        }
+    };
+    private final List<Wish> wishes = new ArrayList<>();
+    private Wish activeWish;
     private long friendId;
-    private String friendName = "";
-    private WishListService.WishItem activeWish;
+    private String friendName = "your friend";
+
     private Consumer<String> onWishCompleted;
-private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
+
     public void setOnWishCompleted(Consumer<String> onWishCompleted) {
         this.onWishCompleted = onWishCompleted;
     }
 
-    public void showFriend(long friendId, String name) {
-        this.friendId = friendId;
-        this.friendName = name;
-        chipNotice.setText(name + " sees nothing until it's fully paid, and never the amounts.");
-        load();
+    private static final class Wish {
+
+        final long wishItemId;
+        final String title;
+        final String icon;
+        final BigDecimal targetPrice;
+        BigDecimal raised;
+        BigDecimal remaining;
+        final HBox fillBox;
+        final Label status;
+        final Region bow;
+        final Button chipButton;
+
+        Wish(long wishItemId, String title, String icon, BigDecimal targetPrice,
+                BigDecimal raised, BigDecimal remaining,
+                HBox fillBox, Label status, Region bow, Button chipButton) {
+            this.wishItemId = wishItemId;
+            this.title = title;
+            this.icon = icon;
+            this.targetPrice = targetPrice == null ? BigDecimal.ZERO : targetPrice;
+            this.raised = raised == null ? BigDecimal.ZERO : raised;
+            this.remaining = remaining == null ? BigDecimal.ZERO : remaining;
+            this.fillBox = fillBox;
+            this.status = status;
+            this.bow = bow;
+            this.chipButton = chipButton;
+        }
+
+        boolean isComplete() {
+            return remaining.compareTo(BigDecimal.ZERO) <= 0;
+        }
     }
 
     @FXML
-    private void initialize()
-    {
+    private void initialize() {
         FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
+        hideMessage();
         chipAmountField.textProperty().addListener((obs, oldValue, newValue) -> {
             if (newValue != null && !newValue.matches("\\d*(\\.\\d{0,2})?")) {
                 chipAmountField.setText(oldValue == null ? "" : oldValue);
@@ -84,133 +136,209 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
         });
     }
 
+    public void setFriend(long friendId, String friendName) {
+        this.friendId = friendId;
+        this.friendName = (friendName == null || friendName.isBlank()) ? "your friend" : friendName.trim();
+        load();
+    }
+
     private void load() {
+        wishes.clear();
         wishCards.getChildren().clear();
+        hideMessage();
+
         WishListService.FriendWishList list = wishListService.getFriendList(friendId);
         if (list == null) {
-            showEmpty("No wish list to show for " + friendName
-                    + " yet. If you expected one, check your connection.");
+            showMessage("This friend doesn't have a wish list yet.");
             return;
         }
+        if (list.displayName() != null && !list.displayName().isBlank()) {
+            this.friendName = list.displayName();
+        }
+
         List<WishListService.WishItem> items = wishListService.getFriendItems(friendId);
         if (items.isEmpty()) {
-            showEmpty(friendName + " has no wishes to show yet.");
+            showMessage("No wishes on " + this.friendName + "'s list yet.");
             return;
         }
-        showEmpty(null);
         for (WishListService.WishItem item : items) {
-            wishCards.getChildren().add(card(item));
+            wishCards.getChildren().add(buildCard(item));
         }
     }
 
-    private void showEmpty(String message) {
-        boolean visible = message != null;
-        emptyLabel.setText(visible ? message : "");
-        emptyLabel.setVisible(visible);
-        emptyLabel.setManaged(visible);
-    }
+    private VBox buildCard(WishListService.WishItem item) {
+        String iconText = iconFor(item.name());
 
-    private VBox card(WishListService.WishItem item) {
+        StackPane head = new StackPane();
+        head.getStyleClass().addAll("wish-card-head", headColorFor(item.category()));
         Image picture = catalogService.picture(item.itemId());
-        Node icon;
         if (picture != null) {
             ImageView view = new ImageView(picture);
             view.setFitWidth(120);
             view.setFitHeight(80);
             view.setPreserveRatio(true);
-            icon = view;
+            head.getChildren().add(view);
         } else {
-            icon = styled(new Label("\uD83C\uDF81"), "wish-card-icon");
+            Label iconLabel = new Label(iconText);
+            iconLabel.getStyleClass().add("wish-card-icon");
+            head.getChildren().add(iconLabel);
         }
-        StackPane head = styled(new StackPane(icon), "wish-card-head",
-                HEAD_STYLES[(int) (item.itemId() % HEAD_STYLES.length)]);
         head.setMinHeight(104);
         head.setPrefHeight(104);
         head.setMaxHeight(104);
 
-        boolean done = item.remaining().signum() <= 0;
+        VBox body = new VBox(7);
+        body.getStyleClass().add("wish-card-body");
 
-        Region track = styled(new Region(), "progress-track");
-        track.setMinHeight(8);
-        track.setMaxSize(Double.MAX_VALUE, 8);
-        Region fill = styled(new Region(), "progress-fill");
-        fill.setMinHeight(8);
+        Label titleLabel = new Label(item.name());
+        titleLabel.getStyleClass().add("wish-card-title");
+
+        Label priceLabel = new Label(formatAmount(item.targetPrice()) + " EGP");
+        priceLabel.getStyleClass().add("wish-card-price");
+
+        StackPane progressArea = new StackPane();
+        progressArea.setAlignment(Pos.CENTER_LEFT);
+        progressArea.setMinHeight(24);
+        progressArea.setPrefHeight(24);
+        progressArea.setMaxHeight(24);
+
+        Region track = new Region();
+        track.getStyleClass().add("progress-track");
+        track.setPrefHeight(8);
+        track.setMaxHeight(8);
+        track.setMaxWidth(Double.MAX_VALUE);
+
+        HBox fillBox = new HBox();
+        fillBox.setAlignment(Pos.CENTER_LEFT);
+        fillBox.setMaxWidth(Double.MAX_VALUE);
+        Region fill = new Region();
+        fill.getStyleClass().add("progress-fill");
+        fill.setPrefHeight(8);
         fill.setMaxHeight(8);
         HBox.setHgrow(fill, Priority.ALWAYS);
-        HBox fillBox = new HBox(fill);
-        fillBox.setAlignment(Pos.CENTER_LEFT);
-        double width = CARD_BAR_WIDTH * ratio(item);
-        fillBox.setPrefWidth(width);
-        fillBox.setMaxWidth(width);
-        fillBox.setVisible(item.raised().signum() > 0);
-        Region bow = styled(new Region(), "ribbon-bow", "ribbon-bow-track");
+        fillBox.getChildren().add(fill);
+        StackPane.setAlignment(fillBox, Pos.CENTER_LEFT);
+
+        Region bow = new Region();
+        bow.getStyleClass().addAll("ribbon-bow", "ribbon-bow-track");
+        bow.setPrefSize(24, 20);
         bow.setMinSize(24, 20);
         bow.setMaxSize(24, 20);
-        StackPane bar = new StackPane(track, fillBox, bow);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setMinHeight(24);
-        StackPane.setAlignment(fillBox, Pos.CENTER_LEFT);
         StackPane.setAlignment(bow, Pos.CENTER_RIGHT);
 
-        Label status = styled(new Label(statusText(item)), "wish-card-status");
-        Button chip = new Button(done ? "Fully paid" : "Chip in");
-        chip.getStyleClass().add(done ? "button-secondary" : "button-accent");
-        chip.setDisable(done);
-        chip.setOnAction(e -> openChipIn(item));
-        if (done) {
-            status.getStyleClass().add("wish-card-status-done");
-            bow.getStyleClass().add("ribbon-bow-done");
-        }
-        Button secretChat = styled(new Button("Secret chat"), "button-secondary");
-        for (Button button : new Button[]{chip, secretChat}) {
-            button.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(button, Priority.ALWAYS);
-        }
+        progressArea.getChildren().addAll(track, fillBox, bow);
 
-        VBox body = styled(new VBox(7,
-                styled(new Label(item.name()), "wish-card-title"),
-                styled(new Label(formatAmount(item.targetPrice()) + " EGP"), "wish-card-price"),
-                bar, status, new HBox(8, chip, secretChat)), "wish-card-body");
-        VBox card = styled(new VBox(head, body), "wish-card");
-        card.setPrefWidth(280);
-        card.setMaxWidth(280);
+        Label statusLabel = new Label();
+        statusLabel.getStyleClass().add("wish-card-status");
+
+        HBox actions = new HBox(8);
+        Button chip = new Button("Chip in");
+        chip.getStyleClass().add("button-accent");
+        chip.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(chip, Priority.ALWAYS);
+
+        Button chat = new Button("Secret chat");
+        chat.getStyleClass().add("button-secondary");
+        chat.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(chat, Priority.ALWAYS);
+
+        actions.getChildren().addAll(chip, chat);
+
+        Wish wish = new Wish(
+                item.wishItemId(),
+                item.name(),
+                iconText,
+                item.targetPrice(),
+                item.raised(),
+                item.remaining(),
+                fillBox,
+                statusLabel,
+                bow,
+                chip
+        );
+        wishes.add(wish);
+        chip.setOnAction(e -> openChipIn(wish));
+
+        body.getChildren().addAll(titleLabel, priceLabel, progressArea, statusLabel, actions);
+        VBox card = new VBox(head, body);
+        card.getStyleClass().add("wish-card");
+
+        updateWishCard(wish);
         return card;
     }
 
-    private static <T extends Node> T styled(T node, String... classes) {
-        node.getStyleClass().addAll(classes);
-        return node;
+    private static String headColorFor(String category) {
+        if (category == null) {
+            return "wish-head-sun";
+        }
+        return switch (category) {
+            case "Electronics" ->
+                "wish-head-sky";
+            case "Fashion" ->
+                "wish-head-pink";
+            case "Home" ->
+                "wish-head-sun";
+            case "Games" ->
+                "wish-head-lilac";
+            case "Art" ->
+                "wish-head-pink";
+            default ->
+                "wish-head-sun";
+        };
     }
 
-    private static double ratio(WishListService.WishItem item) {
-        return item.targetPrice().signum() <= 0 ? 0
-                : Math.min(1, item.raised().doubleValue() / item.targetPrice().doubleValue());
-    }
-
-    private static String statusText(WishListService.WishItem item) {
-        if (item.remaining().signum() <= 0) {
-            return "Paid in full";
+    private static String iconFor(String name) {
+        if (name == null) {
+            return "🎁";
         }
-        if (item.raised().signum() == 0) {
-            return "Be the first to chip in";
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.contains("lamp")) {
+            return "💡";
         }
-        return formatAmount(item.raised()) + " paid, " + formatAmount(item.remaining()) + " to go";
+        if (lower.contains("camera")) {
+            return "📷";
+        }
+        if (lower.contains("game") || lower.contains("board")) {
+            return "🎲";
+        }
+        if (lower.contains("backpack") || lower.contains("bag")) {
+            return "🎒";
+        }
+        if (lower.contains("headphone")) {
+            return "🎧";
+        }
+        if (lower.contains("keyboard")) {
+            return "⌨️";
+        }
+        if (lower.contains("book") || lower.contains("reader")) {
+            return "📖";
+        }
+        if (lower.contains("watch")) {
+            return "⌚";
+        }
+        if (lower.contains("coffee")) {
+            return "☕";
+        }
+        if (lower.contains("watercolour") || lower.contains("art")) {
+            return "🎨";
+        }
+        return "🎁";
     }
 
     @FXML
     private void setAmount50() {
-        setAmount(BigDecimal.valueOf(50));
+        setAmount("50");
     }
 
     @FXML
     private void setAmount100() {
-        setAmount(BigDecimal.valueOf(100));
+        setAmount("100");
     }
 
     @FXML
     private void payRest() {
-        if (activeWish != null) {
-            setAmount(activeWish.remaining());
+        if (activeWish != null && activeWish.remaining.compareTo(BigDecimal.ZERO) > 0) {
+            setAmount(activeWish.remaining.stripTrailingZeros().toPlainString());
         }
     }
 
@@ -227,11 +355,15 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
             return;
         }
         BigDecimal amount = parseAmount(chipAmountField.getText());
-        WishListService.WishItem wish = activeWish;
-        ContributionResponse response = contributionService.contribute(
-                wish.wishItemId(), amount.toPlainString());
+        if (amount.signum() <= 0 || amount.compareTo(activeWish.remaining) > 0) {
+            return;
+        }
+
+        Wish wish = activeWish;
+        ContributionResponse response = contributionService.contribute(wish.wishItemId, amount.toPlainString());
 
         if (!response.ok()) {
+            validateAmount();
             String message = (response.message() == null || response.message().isBlank())
                     ? "Could not send your contribution. Please try again."
                     : response.message();
@@ -240,38 +372,45 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
             return;
         }
 
+        wish.raised = response.raised();
+        wish.remaining = response.remaining();
+        updateWishCard(wish);
+
+        boolean completed = response.completed();
+        String title = wish.title;
         closeChipDialog();
-        load();
-        if (response.completed() && onWishCompleted != null) {
-            onWishCompleted.accept(wish.name());
+
+        if (completed && onWishCompleted != null) {
+            onWishCompleted.accept(title);
         }
     }
 
-    private void openChipIn(WishListService.WishItem wish) {
+    private void openChipIn(Wish wish) {
         activeWish = wish;
-        BigDecimal remaining = wish.remaining();
+        BigDecimal remaining = wish.remaining;
 
-        chipDialogIcon.setText("\uD83C\uDF81");
-        chipDialogTitle.setText("Chip in for the " + wish.name());
-        chipDialogSubtitle.setText("For " + friendName + ", " + formatAmount(wish.targetPrice()) + " EGP");
+        chipDialogIcon.setText(wish.icon);
+        chipDialogTitle.setText("Chip in for " + wish.title);
+        chipDialogSubtitle.setText("For " + friendName + ", " + formatAmount(wish.targetPrice) + " EGP");
+        if (chipDialogNotice != null) {
+            chipDialogNotice.setText(friendName + " sees nothing until it's fully paid, and never the amounts.");
+        }
 
-        double width = DIALOG_BAR_WIDTH * ratio(wish);
-        chipDialogProgress.setPrefWidth(width);
-        chipDialogProgress.setMaxWidth(width);
-        boolean started = wish.raised().signum() > 0;
-        chipDialogProgress.setVisible(started);
-        chipDialogProgress.setManaged(started);
-        chipDialogStatus.setText(statusText(wish));
+        updateDialogProgress();
+
+        boolean hasRemaining = remaining.compareTo(BigDecimal.ZERO) > 0;
+        boolean has50 = remaining.compareTo(FIFTY) >= 0;
+        boolean has100 = remaining.compareTo(HUNDRED) >= 0;
 
         chipPayRest.setText("Pay the rest: " + formatAmount(remaining));
-        boolean fifty = remaining.compareTo(BigDecimal.valueOf(50)) >= 0;
-        boolean hundred = remaining.compareTo(BigDecimal.valueOf(100)) >= 0;
-        chipPreset50.setVisible(fifty);
-        chipPreset50.setManaged(fifty);
-        chipPreset100.setVisible(hundred);
-        chipPreset100.setManaged(hundred);
+        chipPayRest.setVisible(hasRemaining);
+        chipPayRest.setManaged(hasRemaining);
+        chipPreset50.setVisible(has50);
+        chipPreset50.setManaged(has50);
+        chipPreset100.setVisible(has100);
+        chipPreset100.setManaged(has100);
 
-        setAmount(remaining.min(BigDecimal.valueOf(100)));
+        setAmount(remaining.min(HUNDRED).stripTrailingZeros().toPlainString());
         validateAmount();
 
         chipDialogLayer.setVisible(true);
@@ -280,8 +419,8 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
         chipAmountField.selectAll();
     }
 
-    private void setAmount(BigDecimal value) {
-        chipAmountField.setText(value.stripTrailingZeros().toPlainString());
+    private void setAmount(String value) {
+        chipAmountField.setText(value);
         chipAmountField.positionCaret(chipAmountField.getText().length());
     }
 
@@ -289,12 +428,13 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
         if (activeWish == null) {
             return;
         }
-        BigDecimal amount = parseAmount(chipAmountField.getText());
-        boolean tooMuch = amount.compareTo(activeWish.remaining()) > 0;
+        String text = chipAmountField.getText() == null ? "" : chipAmountField.getText().trim();
+        BigDecimal amount = parseAmount(text);
+        boolean tooMuch = amount.compareTo(activeWish.remaining) > 0;
         boolean valid = amount.signum() > 0 && !tooMuch;
 
         if (tooMuch) {
-            showAmountError("Only " + formatAmount(activeWish.remaining())
+            showAmountError("Only " + formatAmount(activeWish.remaining)
                     + " EGP is left. Lower the amount to pay the rest.");
         } else {
             hideAmountError();
@@ -308,9 +448,7 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
         chipAmountError.setText(message);
         chipAmountError.setVisible(true);
         chipAmountError.setManaged(true);
-        if (!chipAmountField.getStyleClass().contains("field-error")) {
-            chipAmountField.getStyleClass().add("field-error");
-        }
+        addStyleClass(chipAmountField, "field-error");
     }
 
     private void hideAmountError() {
@@ -319,11 +457,96 @@ private final ChangeListener<Number> onChanged = (obs, old, value) -> load();
         chipAmountField.getStyleClass().remove("field-error");
     }
 
+    private void showMessage(String message) {
+        if (messageLabel != null) {
+            messageLabel.setText(message);
+            messageLabel.setVisible(true);
+            messageLabel.setManaged(true);
+        }
+    }
+
+    private void hideMessage() {
+        if (messageLabel != null) {
+            messageLabel.setVisible(false);
+            messageLabel.setManaged(false);
+        }
+    }
+
+    private void updateDialogProgress() {
+        if (activeWish == null) {
+            return;
+        }
+        Wish wish = activeWish;
+        double ratio = wish.targetPrice.signum() == 0
+                ? 0
+                : wish.raised.doubleValue() / wish.targetPrice.doubleValue();
+        double width = DIALOG_BAR_WIDTH * Math.max(0, Math.min(1, ratio));
+        chipDialogProgress.setPrefWidth(width);
+        chipDialogProgress.setMaxWidth(width);
+        boolean started = wish.raised.compareTo(BigDecimal.ZERO) > 0;
+        chipDialogProgress.setVisible(started);
+        chipDialogProgress.setManaged(started);
+
+        if (wish.isComplete()) {
+            chipDialogStatus.setText("Paid in full");
+        } else if (!started) {
+            chipDialogStatus.setText("Be the first to chip in");
+        } else {
+            chipDialogStatus.setText(formatAmount(wish.raised) + " paid, "
+                    + formatAmount(wish.remaining) + " to go");
+        }
+    }
+
+    private void updateWishCard(Wish wish) {
+        double ratio = wish.targetPrice.signum() == 0
+                ? 0
+                : wish.raised.doubleValue() / wish.targetPrice.doubleValue();
+        double width = CARD_BAR_WIDTH * Math.max(0, Math.min(1, ratio));
+        wish.fillBox.setPrefWidth(width);
+        wish.fillBox.setMaxWidth(width);
+        boolean started = wish.raised.compareTo(BigDecimal.ZERO) > 0;
+        wish.fillBox.setVisible(started);
+        wish.fillBox.setManaged(started);
+
+        if (wish.isComplete()) {
+            wish.status.setText("Paid in full");
+            addStyleClass(wish.status, "wish-card-status-done");
+            addStyleClass(wish.bow, "ribbon-bow-done");
+            wish.chipButton.setText("Fully paid");
+            wish.chipButton.setDisable(true);
+            wish.chipButton.getStyleClass().remove("button-accent");
+            addStyleClass(wish.chipButton, "button-secondary");
+        } else if (!started) {
+            wish.status.setText("Be the first to chip in");
+            wish.status.getStyleClass().remove("wish-card-status-done");
+            wish.bow.getStyleClass().remove("ribbon-bow-done");
+            wish.chipButton.setText("Chip in");
+            wish.chipButton.setDisable(false);
+        } else {
+            wish.status.setText(formatAmount(wish.raised) + " paid, "
+                    + formatAmount(wish.remaining) + " to go");
+            wish.status.getStyleClass().remove("wish-card-status-done");
+            wish.bow.getStyleClass().remove("ribbon-bow-done");
+            wish.chipButton.setText("Chip in");
+            wish.chipButton.setDisable(false);
+        }
+    }
+
+    private static void addStyleClass(Node node, String styleClass) {
+        if (!node.getStyleClass().contains(styleClass)) {
+            node.getStyleClass().add(styleClass);
+        }
+    }
+
     private static BigDecimal parseAmount(String text) {
         if (text == null || text.isBlank() || text.equals(".")) {
             return BigDecimal.ZERO;
         }
-        return new BigDecimal(text.trim());
+        try {
+            return new BigDecimal(text.trim());
+        } catch (NumberFormatException ex) {
+            return BigDecimal.ZERO;
+        }
     }
 
     private static String formatAmount(BigDecimal amount) {

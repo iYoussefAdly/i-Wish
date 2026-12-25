@@ -1,8 +1,8 @@
- 
- 
-
 package com.mycompany.iwishclient.feature.wishlist;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mycompany.iwishclient.auth.Session;
 import com.mycompany.iwishclient.network.ServerConnection;
 import java.io.IOException;
@@ -14,15 +14,33 @@ import java.util.List;
  *
  * @author MARINA
  */
-
 public class WishListService {
 
-    public record WishList(long wishListId, String title) { }
+    public record WishList(long wishListId, String title) {
+
+    }
 
     public record WishItem(long wishItemId, long itemId, String name, String category,
-                           BigDecimal targetPrice, BigDecimal raised, BigDecimal remaining) { }
+            BigDecimal targetPrice, BigDecimal raised, BigDecimal remaining) {
 
-    public record FriendWishList(long friendUserId, String displayName, String title) { }
+    }
+
+    public record FriendWishList(long friendUserId, String displayName, String title) {
+
+    }
+
+    public record RemoveResult(boolean ok, String errorCode, String message,
+            int refundedCount, BigDecimal refundedAmount) {
+
+        public static RemoveResult success(int refundedCount, BigDecimal refundedAmount) {
+            return new RemoveResult(true, null, null, refundedCount,
+                    refundedAmount == null ? BigDecimal.ZERO : refundedAmount);
+        }
+
+        public static RemoveResult failure(String errorCode, String message) {
+            return new RemoveResult(false, errorCode, message, 0, BigDecimal.ZERO);
+        }
+    }
 
     private String request(String line) {
         ServerConnection connection = Session.getServerConnection();
@@ -45,7 +63,6 @@ public class WishListService {
     }
 
     // ===== My wish list =====
-
     public WishList getList() {
         String response = request("WISH_LIST_GET|" + userId());
         if (!response.startsWith("OK|")) {
@@ -75,12 +92,36 @@ public class WishListService {
         return request("WISH_ITEM_ADD|" + userId() + "|" + itemId);
     }
 
-    public String removeItem(long wishItemId) {
-        return request("WISH_ITEM_REMOVE|" + userId() + "|" + wishItemId);
+    public RemoveResult removeItem(long wishItemId) {
+        String response = request("WISH_ITEM_REMOVE|" + userId() + "|" + wishItemId);
+        if ("OFFLINE".equals(response)) {
+            return RemoveResult.failure("INTERNAL", "Cannot reach the server. Please try again.");
+        }
+        try {
+            JsonElement parsed = JsonParser.parseString(response);
+            if (!parsed.isJsonObject()) {
+                return RemoveResult.failure("INTERNAL", "Invalid server response.");
+            }
+            JsonObject data = parsed.getAsJsonObject();
+            boolean ok = data.has("ok") && !data.get("ok").isJsonNull() && data.get("ok").getAsBoolean();
+            if (!ok) {
+                String code = data.has("errorCode") && !data.get("errorCode").isJsonNull()
+                        ? data.get("errorCode").getAsString() : "INTERNAL";
+                String message = data.has("message") && !data.get("message").isJsonNull()
+                        ? data.get("message").getAsString() : "";
+                return RemoveResult.failure(code, message);
+            }
+            int count = data.has("refundedCount") && !data.get("refundedCount").isJsonNull()
+                    ? data.get("refundedCount").getAsInt() : 0;
+            BigDecimal amount = data.has("refundedAmount") && !data.get("refundedAmount").isJsonNull()
+                    ? new BigDecimal(data.get("refundedAmount").getAsString()) : BigDecimal.ZERO;
+            return RemoveResult.success(count, amount);
+        } catch (RuntimeException ex) {
+            return RemoveResult.failure("INTERNAL", "Invalid server response.");
+        }
     }
 
     // ===== Friend's wish list =====
-
     public FriendWishList getFriendList(long friendUserId) {
         String response = request("FRIEND_WISH_LIST_GET|" + userId() + "|" + friendUserId);
         if (!response.startsWith("OK|")) {
@@ -97,7 +138,6 @@ public class WishListService {
     }
 
     // ===== Parsing =====
-
     private List<WishItem> parseItems(String response) {
         List<WishItem> items = new ArrayList<>();
         if (!response.startsWith("OK|")) {

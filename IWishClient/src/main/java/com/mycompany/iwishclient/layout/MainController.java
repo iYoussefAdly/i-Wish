@@ -38,7 +38,7 @@ public class MainController {
     @FXML
     private void initialize() {
         sidebarController.setOnNavigate(this::navigate);
-        sidebarController.setOnOpenFriend(this::showFriendWishList);
+        sidebarController.setOnOpenFriendWishList(this::showFriendWishList);
         sidebarController.selectMyWishList();
 
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onChange));
@@ -87,6 +87,7 @@ public class MainController {
         } else if ("Chats".equals(destination)) {
             pageTitle.setText("Chats");
             load("chat", "chat");
+
         } else {
             showPlaceholder(destination);
         }
@@ -97,12 +98,12 @@ public class MainController {
         loadContent(new StackPane());
     }
 
-    private void showFriendWishList(long friendId, String name) {
-        pageTitle.setText(name + "'s birthday");
+    private void showFriendWishList(long friendId, String friendName) {
+        pageTitle.setText(friendName + "'s wish list");
         FXMLLoader loader = load("friends", "friend-wishlist");
         FriendWishListController controller = loader.getController();
         controller.setOnWishCompleted(this::showCelebrationVideo);
-        controller.showFriend(friendId, name);
+        controller.setFriend(friendId, friendName);
     }
 
     private void showCelebrationVideo(String wishTitle) {

@@ -19,12 +19,11 @@
                 <Button mnemonicParsing="false" styleClass="tab-pill" text="Chat" />
             </HBox>
 
+            <Label fx:id="messageLabel" managed="false" styleClass="muted" visible="false" wrapText="true" />
+
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
                 <content>
-                    <VBox spacing="16.0">
-                        <Label fx:id="emptyLabel" managed="false" visible="false" wrapText="true" />
-                        <FlowPane fx:id="wishCards" hgap="24.0" prefWrapLength="900.0" vgap="24.0" />
-                    </VBox>
+                    <FlowPane fx:id="wishCards" hgap="24.0" prefWrapLength="900.0" vgap="24.0" />
                 </content>
             </ScrollPane>
         </VBox>
@@ -40,7 +39,7 @@
                         </StackPane>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                             <Label fx:id="chipDialogTitle" styleClass="chip-dialog-title" text="Chip in for the desk lamp" />
-                            <Label fx:id="chipDialogSubtitle" styleClass="chip-dialog-subtitle" text="" />
+                            <Label fx:id="chipDialogSubtitle" styleClass="chip-dialog-subtitle" text="For your friend" />
                         </VBox>
                         <Button mnemonicParsing="false" onAction="#closeChipDialog" styleClass="dialog-close" text="✕" />
                     </HBox>
@@ -69,7 +68,7 @@
 
                     <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="chip-notice">
                         <Label styleClass="chip-notice-icon" text="🔒" />
-                        <Label fx:id="chipNotice" styleClass="chip-notice-text" text="Your friend sees nothing until it's fully paid, and never the amounts." wrapText="true" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="chipDialogNotice" styleClass="chip-notice-text" text="Your friend sees nothing until it's fully paid, and never the amounts." wrapText="true" HBox.hgrow="ALWAYS" />
                     </HBox>
 
                     <HBox spacing="12.0">

@@ -5,23 +5,17 @@ import com.mycompany.common.ui.ConfirmDialog;
 import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
 import com.mycompany.iwishclient.feature.catalog.WishCards;
 import com.mycompany.iwishclient.friend.FriendEvents;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
-import javafx.stage.StageStyle;
 
 public class MyWishListController {
 
@@ -35,7 +29,7 @@ public class MyWishListController {
     @FXML
     private TextField titleField;
     @FXML
-    private Label title, subtitle, errorLabel;
+    private Label title, subtitle, errorLabel, feedbackLabel;
     @FXML
     private Button deleteButton, saveButton;
     @FXML
@@ -45,12 +39,13 @@ public class MyWishListController {
     public void setOnAddWish(Runnable onAddWish) {
         this.onAddWish = onAddWish;
     }
+
     private final ChangeListener<Number> onChanged = (obs, old, value) -> {
-    boolean renaming = currentList != null && createPane.isVisible();
-    if (!renaming) {
-        load();
-    }
-};
+        boolean renaming = currentList != null && createPane.isVisible();
+        if (!renaming) {
+            load();
+        }
+    };
 
     @FXML
     private void initialize() {
@@ -91,8 +86,8 @@ public class MyWishListController {
 
     @FXML
     private void delete() {
-        if (!ConfirmDialog.show(deleteButton.getScene().getWindow(),
-                "Delete your wish list?", "Your friends will not see this list any more.", "Delete")) {
+        if (!deleteButton.getText().startsWith("Confirm")) {
+            deleteButton.setText("Confirm delete");
             return;
         }
         String result = service.deleteList();
@@ -111,6 +106,7 @@ public class MyWishListController {
     }
 
     private void refresh() {
+        hideFeedback();
         boolean exists = currentList != null;
         show(createPane, !exists);
         show(listPane, exists);
@@ -127,11 +123,28 @@ public class MyWishListController {
             Button remove = new Button("Remove");
             remove.getStyleClass().add("button-secondary");
             remove.setOnAction(e -> {
-                if (ConfirmDialog.show(cards.getScene().getWindow(),
-                        "Remove " + item.name() + "?", "It will be removed from your wish list.", "Remove")
-                        && "OK".equals(service.removeItem(item.wishItemId()))) {
-                    load();
+                if (!ConfirmDialog.show(cards.getScene().getWindow(),
+                        "Remove " + item.name() + "?", "It will be removed from your wish list.", "Remove")) {
+                    return;
                 }
+                WishListService.RemoveResult result = service.removeItem(item.wishItemId());
+                if (!result.ok()) {
+                    String message = (result.message() == null || result.message().isBlank())
+                            ? "Could not remove this wish. Please try again."
+                            : result.message();
+                    showFeedback(message, true);
+                    return;
+                }
+                load();
+                String message;
+                if (result.refundedCount() > 0) {
+                    message = "Wish removed. Refunded " + result.refundedCount() + " contribution"
+                            + (result.refundedCount() == 1 ? "" : "s")
+                            + " (" + formatRefund(result.refundedAmount()) + " EGP).";
+                } else {
+                    message = "Wish removed.";
+                }
+                showFeedback(message, false);
             });
             CatalogItemDto dto = catalogService.find(item.itemId());
             if (dto == null) {
@@ -157,5 +170,24 @@ public class MyWishListController {
     private void hideError() {
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
+    }
+
+    private void showFeedback(String message, boolean error) {
+        feedbackLabel.setText(message);
+        feedbackLabel.setStyle(error ? "-fx-text-fill: #d32f2f;" : "-fx-text-fill: #2e7d32;");
+        feedbackLabel.setVisible(true);
+        feedbackLabel.setManaged(true);
+    }
+
+    private void hideFeedback() {
+        if (feedbackLabel != null) {
+            feedbackLabel.setVisible(false);
+            feedbackLabel.setManaged(false);
+        }
+    }
+
+    private static String formatRefund(BigDecimal amount) {
+        BigDecimal safe = amount == null ? BigDecimal.ZERO : amount;
+        return safe.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 }
