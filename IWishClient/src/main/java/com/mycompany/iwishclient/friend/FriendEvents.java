@@ -24,6 +24,7 @@ public final class FriendEvents {
     public static final IntegerProperty WISHLIST_CHANGES = new SimpleIntegerProperty();
     public static final StringProperty MESSAGE = new SimpleStringProperty();
     public static final IntegerProperty READS = new SimpleIntegerProperty();
+    public static final StringProperty GIFT_MESSAGE = new SimpleStringProperty();
     private static ServerConnection connection;
 
     public static void start() {
@@ -37,6 +38,11 @@ public final class FriendEvents {
                 if (line.startsWith("CHAT_MESSAGE|")) {
                     String json = line.substring("CHAT_MESSAGE|".length());
                     Platform.runLater(() -> MESSAGE.set(json));
+                    return;
+                }
+                if (line.startsWith("GIFT_MESSAGE|")) {
+                    String json = line.substring("GIFT_MESSAGE|".length());
+                    Platform.runLater(() -> GIFT_MESSAGE.set(json));
                     return;
                 }
                 IntegerProperty changed = switch (line) {
