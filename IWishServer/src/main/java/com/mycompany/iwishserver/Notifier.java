@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  *
@@ -17,6 +19,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Notifier {
 
     private static final Map<Long, Set<BufferedWriter>> CLIENTS = new ConcurrentHashMap<>();
+
+    static {
+
+        Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, "iwish-ping");
+            thread.setDaemon(true);
+            return thread;
+        }).scheduleAtFixedRate(() -> broadcast("PING"), 5, 5, TimeUnit.SECONDS);
+    }
 
     public static void subscribe(long userId, BufferedWriter out) {
         CLIENTS.computeIfAbsent(userId, id -> ConcurrentHashMap.newKeySet()).add(out);

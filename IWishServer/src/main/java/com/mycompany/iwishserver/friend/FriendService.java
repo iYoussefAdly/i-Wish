@@ -89,7 +89,7 @@ public class FriendService {
             preparedStatement.setLong(2, Math.max(fromId, toId));
             preparedStatement.setLong(3, fromId);
             preparedStatement.executeUpdate();
-            notifications.create(toId, NotificationType.FRIEND_REQUEST, fromId, nameOf(fromId) + "sent you a friend request");
+            notifications.create(toId, NotificationType.FRIEND_REQUEST, fromId, nameOf(fromId) + " sent you a friend request");
             return "OK";
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1062) {
@@ -120,7 +120,7 @@ public class FriendService {
                 return "NOT_FOUND";
             }
             if (accept) {
-                notifications.create(requesterId, NotificationType.FRIEND_ACCEPTED, userId, nameOf(userId) + "accepted your friend request");
+                notifications.create(requesterId, NotificationType.FRIEND_ACCEPTED, userId, nameOf(userId) + " accepted your friend request");
 
             }
             return "OK";

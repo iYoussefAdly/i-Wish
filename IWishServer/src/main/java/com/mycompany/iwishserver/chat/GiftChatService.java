@@ -29,7 +29,10 @@ public class GiftChatService {
             + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
             + "JOIN friendship f ON f.status = 'ACCEPTED' "
             + "AND (f.user_low_id = wl.owner_id OR f.user_high_id = wl.owner_id) "
-            + "WHERE wi.wish_item_id = ? AND wi.status <> 'CANCELLED'";
+            + "WHERE wi.wish_item_id = ? AND wi.status = 'ACTIVE' "
+            + "AND EXISTS (SELECT 1 FROM contribution co WHERE co.wish_item_id = wi.wish_item_id "
+            + "AND co.status = 'ACTIVE' AND co.contributor_id = "
+            + "CASE WHEN f.user_low_id = wl.owner_id THEN f.user_high_id ELSE f.user_low_id END)";
 
     public String list(long userId) {
         String sql = "SELECT wi.wish_item_id, ci.name AS item_name, o.user_id AS owner_id, o.display_name AS owner_name, "
@@ -39,16 +42,18 @@ public class GiftChatService {
                 + "FROM friendship f "
                 + "JOIN user_app o ON o.user_id = CASE WHEN f.user_low_id = ? THEN f.user_high_id ELSE f.user_low_id END "
                 + "JOIN wish_list wl ON wl.owner_id = o.user_id "
-                + "JOIN wish_item wi ON wi.wish_list_id = wl.wish_list_id AND wi.status <> 'CANCELLED' "
+                + "JOIN wish_item wi ON wi.wish_list_id = wl.wish_list_id AND wi.status = 'ACTIVE' "
                 + "JOIN catalog_item ci ON ci.item_id = wi.item_id "
                 + "LEFT JOIN conversation c ON c.wish_item_id = wi.wish_item_id "
                 + "LEFT JOIN conversation_member cm ON cm.conversation_id = c.conversation_id AND cm.user_id = ? "
                 + "LEFT JOIN message m ON m.message_id = "
                 + "(SELECT MAX(message_id) FROM message WHERE conversation_id = c.conversation_id) "
                 + "WHERE f.status = 'ACCEPTED' AND (f.user_low_id = ? OR f.user_high_id = ?) "
+                + "AND EXISTS (SELECT 1 FROM contribution co WHERE co.wish_item_id = wi.wish_item_id "
+                + "AND co.status = 'ACTIVE' AND co.contributor_id = ?) "
                 + "ORDER BY m.message_id DESC, o.display_name, ci.name";
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            for (int i = 1; i <= 5; i++) {
+            for (int i = 1; i <= 6; i++) {
                 ps.setLong(i, userId);
             }
             JsonArray result = new JsonArray();
