@@ -84,6 +84,7 @@ public class AccountController {
         previewImage.setFitWidth(150);
         previewImage.setFitHeight(150);
         previewImage.setPreserveRatio(true);
+        previewImage.setSmooth(true);
         preview.getChildren().setAll(previewImage);
         selectedAvatar = avatarName(user.avatar());
 
@@ -110,6 +111,7 @@ public class AccountController {
             icon.setFitWidth(52);
             icon.setFitHeight(52);
             icon.setPreserveRatio(true);
+            icon.setSmooth(true);
             icon.setMouseTransparent(true);
             button.setGraphic(icon);
             choices.getChildren().add(button);
