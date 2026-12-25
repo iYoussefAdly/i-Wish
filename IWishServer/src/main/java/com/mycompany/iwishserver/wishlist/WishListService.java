@@ -9,6 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 public class WishListService {
 
@@ -91,7 +93,23 @@ public class WishListService {
     }
 
     public CancelResult removeItem(long ownerId, long wishItemId) {
-        return contributionService.cancelWishItem(ownerId, wishItemId);
+        CancelResult result = contributionService.cancelWishItem(ownerId, wishItemId);
+        if (!result.ok()) {
+            return result;
+        }
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                purgeItem(conn, wishItemId);
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not remove wish item: " + e.getMessage(), e);
+        }
+        return result;
     }
 
     public String get(long ownerId) {
@@ -151,12 +169,61 @@ public class WishListService {
     }
 
     public String delete(long ownerId) {
-        String sql = "UPDATE wish_list SET is_active = FALSE WHERE owner_id = ? AND is_active = TRUE";
-        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, ownerId);
-            return ps.executeUpdate() > 0 ? "OK" : "NONE";
+        String select = "SELECT wi.wish_item_id, wi.status FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "WHERE wl.owner_id = ?";
+        try (Connection conn = Database.getConnection()) {
+            List<Long> allIds = new ArrayList<>();
+            List<Long> activeIds = new ArrayList<>();
+            try (PreparedStatement ps = conn.prepareStatement(select)) {
+                ps.setLong(1, ownerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        allIds.add(rs.getLong("wish_item_id"));
+                        if ("ACTIVE".equals(rs.getString("status"))) {
+                            activeIds.add(rs.getLong("wish_item_id"));
+                        }
+                    }
+                }
+            }
+            for (long wishItemId : activeIds) {
+                if (!contributionService.cancelWishItem(ownerId, wishItemId).ok()) {
+                    return "ERROR";
+                }
+            }
+            conn.setAutoCommit(false);
+            try {
+                for (long wishItemId : allIds) {
+                    purgeItem(conn, wishItemId);
+                }
+                int deleted;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM wish_list WHERE owner_id = ?")) {
+                    ps.setLong(1, ownerId);
+                    deleted = ps.executeUpdate();
+                }
+                conn.commit();
+                return deleted > 0 ? "OK" : "NONE";
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not delete wish list: " + e.getMessage(), e);
+        }
+    }
+
+    private void purgeItem(Connection conn, long wishItemId) throws SQLException {
+        String[] statements = {
+            "DELETE FROM contribution WHERE wish_item_id = ?",
+            "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
+            "DELETE FROM wish_item WHERE wish_item_id = ?"
+        };
+        for (String sql : statements) {
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, wishItemId);
+                ps.executeUpdate();
+            }
         }
     }
 
@@ -213,8 +280,7 @@ public class WishListService {
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
                 + "JOIN catalog_item c ON c.item_id = wi.item_id "
                 + "JOIN wish_item_progress p ON p.wish_item_id = wi.wish_item_id "
-                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status = 'ACTIVE' "
-                + "ORDER BY wi.wish_item_id";
+                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status IN ('ACTIVE', 'COMPLETED') " + "ORDER BY wi.wish_item_id";
         try (Connection conn = Database.getConnection()) {
             if (!areFriends(conn, userId, friendUserId)) {
                 return "NOT_FRIEND";

@@ -49,10 +49,12 @@ public class ClientHandler implements Runnable {
 
     @FunctionalInterface
     public interface LoginListener {
+
         void onLogin(String clientAddress, String displayName, String avatarImage);
     }
 
     private final LoginListener onLogin;
+
     public ClientHandler(Socket clientSocket, Consumer<String> logger, Set<Socket> activeClients) {
         this(clientSocket, logger, activeClients, null, null, null);
     }
@@ -70,7 +72,7 @@ public class ClientHandler implements Runnable {
         this.onConnect = onConnect;
         this.onDisconnect = onDisconnect;
         this.onLogin = onLogin;
-    } 
+    }
 
     @Override
     public void run() {
@@ -79,9 +81,7 @@ public class ClientHandler implements Runnable {
         if (onConnect != null) {
             onConnect.accept(clientAddress);
         }
-        try (Socket socket = clientSocket;
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
+        try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
             this.out = out;
             try {
@@ -97,6 +97,9 @@ public class ClientHandler implements Runnable {
                     String response = dispatch(line);
                     notifyLogin(action, response, clientAddress);
                     sendLine(response);
+                    if (changedWishList(action, response)) {
+                        Notifier.broadcast("WISHLIST_CHANGED");
+                    }
                 }
             } finally {
                 Notifier.unsubscribe(out);
@@ -109,7 +112,7 @@ public class ClientHandler implements Runnable {
                 activeClients.remove(clientSocket);
             }
             logger.accept("Client disconnected: " + clientAddress);
-             if (onDisconnect != null) {
+            if (onDisconnect != null) {
                 onDisconnect.accept(clientAddress);
             }
         }
@@ -136,6 +139,20 @@ public class ClientHandler implements Runnable {
             }
         }
     }
+    
+    private boolean changedWishList(String action, String response) {
+    switch (action) {
+        case "WISH_LIST_SAVE":
+        case "WISH_LIST_DELETE":
+        case "WISH_ITEM_ADD":
+        case "WISH_ITEM_REMOVE":
+            return response.startsWith("OK");
+        case "CONTRIBUTION_ADD":
+            return response.contains("\"ok\":true");
+        default:
+            return false;
+    }
+}
 
     private String dispatch(String line) {
         String[] parts = line.split("\\|", 2);

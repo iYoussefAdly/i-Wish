@@ -1,11 +1,15 @@
 package com.mycompany.iwishclient.feature.wishlist;
 
 import com.mycompany.common.model.CatalogItemDto;
+import com.mycompany.common.ui.ConfirmDialog;
 import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
 import com.mycompany.iwishclient.feature.catalog.WishCards;
+import com.mycompany.iwishclient.friend.FriendEvents;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -36,8 +40,16 @@ public class MyWishListController {
         this.onAddWish = onAddWish;
     }
 
+    private final ChangeListener<Number> onChanged = (obs, old, value) -> {
+        boolean renaming = currentList != null && createPane.isVisible();
+        if (!renaming) {
+            load();
+        }
+    };
+
     @FXML
     private void initialize() {
+        FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
         titleField.textProperty().addListener((obs, oldV, newV) -> hideError());
         load();
     }
@@ -111,6 +123,10 @@ public class MyWishListController {
             Button remove = new Button("Remove");
             remove.getStyleClass().add("button-secondary");
             remove.setOnAction(e -> {
+                if (!ConfirmDialog.show(cards.getScene().getWindow(),
+                        "Remove " + item.name() + "?", "It will be removed from your wish list.", "Remove")) {
+                    return;
+                }
                 WishListService.RemoveResult result = service.removeItem(item.wishItemId());
                 if (!result.ok()) {
                     String message = (result.message() == null || result.message().isBlank())

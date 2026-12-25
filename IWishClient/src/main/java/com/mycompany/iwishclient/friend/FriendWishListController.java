@@ -2,19 +2,25 @@ package com.mycompany.iwishclient.friend;
 
 import com.mycompany.iwishclient.contribution.ContributionResponse;
 import com.mycompany.iwishclient.contribution.ContributionService;
+import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
 import com.mycompany.iwishclient.feature.wishlist.WishListService;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -67,6 +73,12 @@ public class FriendWishListController {
 
     private final WishListService wishListService = new WishListService();
     private final ContributionService contributionService = new ContributionService();
+    private final CatalogClientService catalogService = new CatalogClientService();
+    private final ChangeListener<Number> onChanged = (obs, old, value) -> {
+        if (this.friendId > 0) {
+            load();
+        }
+    };
     private final List<Wish> wishes = new ArrayList<>();
     private Wish activeWish;
     private long friendId;
@@ -113,9 +125,10 @@ public class FriendWishListController {
 
     @FXML
     private void initialize() {
+        FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
         hideMessage();
         chipAmountField.textProperty().addListener((obs, oldValue, newValue) -> {
-            if (newValue != null && !newValue.matches("\\d*")) {
+            if (newValue != null && !newValue.matches("\\d*(\\.\\d{0,2})?")) {
                 chipAmountField.setText(oldValue == null ? "" : oldValue);
                 return;
             }
@@ -126,6 +139,10 @@ public class FriendWishListController {
     public void setFriend(long friendId, String friendName) {
         this.friendId = friendId;
         this.friendName = (friendName == null || friendName.isBlank()) ? "your friend" : friendName.trim();
+        load();
+    }
+
+    private void load() {
         wishes.clear();
         wishCards.getChildren().clear();
         hideMessage();
@@ -154,9 +171,21 @@ public class FriendWishListController {
 
         StackPane head = new StackPane();
         head.getStyleClass().addAll("wish-card-head", headColorFor(item.category()));
-        Label iconLabel = new Label(iconText);
-        iconLabel.getStyleClass().add("wish-card-icon");
-        head.getChildren().add(iconLabel);
+        Image picture = catalogService.picture(item.itemId());
+        if (picture != null) {
+            ImageView view = new ImageView(picture);
+            view.setFitWidth(120);
+            view.setFitHeight(80);
+            view.setPreserveRatio(true);
+            head.getChildren().add(view);
+        } else {
+            Label iconLabel = new Label(iconText);
+            iconLabel.getStyleClass().add("wish-card-icon");
+            head.getChildren().add(iconLabel);
+        }
+        head.setMinHeight(104);
+        head.setPrefHeight(104);
+        head.setMaxHeight(104);
 
         VBox body = new VBox(7);
         body.getStyleClass().add("wish-card-body");
@@ -304,7 +333,7 @@ public class FriendWishListController {
     @FXML
     private void payRest() {
         if (activeWish != null && activeWish.remaining.compareTo(BigDecimal.ZERO) > 0) {
-            setAmount(activeWish.remaining.setScale(0, RoundingMode.HALF_UP).toPlainString());
+            setAmount(activeWish.remaining.stripTrailingZeros().toPlainString());
         }
     }
 
@@ -320,20 +349,20 @@ public class FriendWishListController {
         if (activeWish == null || chipConfirmButton.isDisable()) {
             return;
         }
-        long amount = parseAmount(chipAmountField.getText());
-        BigDecimal amountDec = BigDecimal.valueOf(amount);
-        if (amount <= 0 || amountDec.compareTo(activeWish.remaining) > 0) {
+        BigDecimal amount = parseAmount(chipAmountField.getText());
+        if (amount.signum() <= 0 || amount.compareTo(activeWish.remaining) > 0) {
             return;
         }
 
         Wish wish = activeWish;
-        ContributionResponse response = contributionService.contribute(wish.wishItemId, String.valueOf(amount));
+        ContributionResponse response = contributionService.contribute(wish.wishItemId, amount.toPlainString());
 
         if (!response.ok()) {
             validateAmount();
             String message = (response.message() == null || response.message().isBlank())
                     ? "Could not send your contribution. Please try again."
                     : response.message();
+            load(); // someone else may have paid in the meantime
             showAmountError(message);
             return;
         }
@@ -376,7 +405,7 @@ public class FriendWishListController {
         chipPreset100.setVisible(has100);
         chipPreset100.setManaged(has100);
 
-        chipAmountField.setText(String.valueOf(Math.min(100L, Math.max(1L, remaining.longValue()))));
+        setAmount(remaining.min(HUNDRED).stripTrailingZeros().toPlainString());
         validateAmount();
 
         chipDialogLayer.setVisible(true);
@@ -395,9 +424,9 @@ public class FriendWishListController {
             return;
         }
         String text = chipAmountField.getText() == null ? "" : chipAmountField.getText().trim();
-        long amount = parseAmount(text);
-        boolean tooMuch = BigDecimal.valueOf(amount).compareTo(activeWish.remaining) > 0;
-        boolean valid = !text.isEmpty() && amount > 0 && !tooMuch;
+        BigDecimal amount = parseAmount(text);
+        boolean tooMuch = amount.compareTo(activeWish.remaining) > 0;
+        boolean valid = amount.signum() > 0 && !tooMuch;
 
         if (tooMuch) {
             showAmountError("Only " + formatAmount(activeWish.remaining)
@@ -407,7 +436,7 @@ public class FriendWishListController {
         }
 
         chipConfirmButton.setDisable(!valid);
-        chipConfirmButton.setText(valid ? "Chip in " + formatAmount(BigDecimal.valueOf(amount)) + " EGP" : "Chip in");
+        chipConfirmButton.setText(valid ? "Chip in " + formatAmount(amount) + " EGP" : "Chip in");
     }
 
     private void showAmountError(String message) {
@@ -504,19 +533,18 @@ public class FriendWishListController {
         }
     }
 
-    private static long parseAmount(String text) {
-        if (text == null || text.isBlank()) {
-            return 0;
+    private static BigDecimal parseAmount(String text) {
+        if (text == null || text.isBlank() || text.equals(".")) {
+            return BigDecimal.ZERO;
         }
         try {
-            return Long.parseLong(text.trim());
+            return new BigDecimal(text.trim());
         } catch (NumberFormatException ex) {
-            return Long.MAX_VALUE;
+            return BigDecimal.ZERO;
         }
     }
 
     private static String formatAmount(BigDecimal amount) {
-        BigDecimal safe = amount == null ? BigDecimal.ZERO : amount;
-        return String.format(Locale.US, "%,d", safe.setScale(0, RoundingMode.HALF_UP).longValue());
+        return new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US)).format(amount);
     }
 }

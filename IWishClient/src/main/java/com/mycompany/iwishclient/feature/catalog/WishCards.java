@@ -1,16 +1,21 @@
 package com.mycompany.iwishclient.feature.catalog;
 
 import com.mycompany.common.model.CatalogItemDto;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 
 import com.mycompany.iwishclient.App;
 
 public final class WishCards {
+
+    private static final double CARD_WIDTH = 296;
+    private static final double PICTURE_HEIGHT = 160;
 
     public static VBox card(CatalogItemDto item, Button action) {
         return card(item, action, null);
@@ -21,19 +26,26 @@ public final class WishCards {
         if (resolved == null && item.image() != null && !item.image().isBlank()) {
             var url = App.class.getResource("images/" + item.image());
             if (url != null) {
-                resolved = new Image(url.toExternalForm(), true);
+                resolved = new Image(url.toExternalForm());
             }
         }
-        if (resolved == null) {
-            resolved = new Image(App.class.getResource("images/bow.png").toExternalForm(), true);
+        boolean hasPicture = resolved != null && !resolved.isError();
+        if (!hasPicture) {
+            resolved = new Image(App.class.getResource("images/bow.png").toExternalForm());
         }
         ImageView pictureView = new ImageView(resolved);
-        pictureView.setFitWidth(120);
-        pictureView.setFitHeight(70);
-        pictureView.setPreserveRatio(true);
+        if (hasPicture) {
+            fill(pictureView, resolved);
+        } else {
+            pictureView.setFitWidth(120);
+            pictureView.setFitHeight(70);
+            pictureView.setPreserveRatio(true);
+        }
 
         StackPane tile = new StackPane(pictureView);
-        tile.setMinHeight(110);
+        tile.setMinHeight(PICTURE_HEIGHT);
+        tile.setPrefHeight(PICTURE_HEIGHT);
+        tile.setMaxHeight(PICTURE_HEIGHT);
         String category = item.category() == null ? "" : item.category();
         String[] colors = {"surface-wrap-sun", "surface-wrap-sky", "surface-wrap-pink"};
         tile.getStyleClass().addAll(colors[Math.floorMod(category.hashCode(), 3)], "gift-picture");
@@ -45,9 +57,28 @@ public final class WishCards {
         VBox text = new VBox(6, name, price, action);
         text.setStyle("-fx-padding: 14;");
         VBox card = new VBox(tile, text);
-        card.setPrefWidth(296);
+        card.setPrefWidth(CARD_WIDTH);
+        card.setMaxWidth(CARD_WIDTH);
         card.getStyleClass().add("card");
         card.setStyle("-fx-padding: 0;");
         return card;
+    }
+
+    /** Covers the whole picture area, cropping the edges instead of stretching. */
+    private static void fill(ImageView view, Image image) {
+        double width = CARD_WIDTH - 2;  
+        double scale = Math.max(width / image.getWidth(), PICTURE_HEIGHT / image.getHeight());
+        double cropWidth = width / scale;
+        double cropHeight = PICTURE_HEIGHT / scale;
+        view.setViewport(new Rectangle2D((image.getWidth() - cropWidth) / 2,
+                (image.getHeight() - cropHeight) / 2, cropWidth, cropHeight));
+        view.setFitWidth(width);
+        view.setFitHeight(PICTURE_HEIGHT);
+
+ 
+        Rectangle clip = new Rectangle(width, PICTURE_HEIGHT + 30);
+        clip.setArcWidth(30);
+        clip.setArcHeight(30);
+        view.setClip(clip);
     }
 }

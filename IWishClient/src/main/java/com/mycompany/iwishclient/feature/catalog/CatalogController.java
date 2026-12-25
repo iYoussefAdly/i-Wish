@@ -2,9 +2,12 @@ package com.mycompany.iwishclient.feature.catalog;
 
 import com.mycompany.common.model.CatalogItemDto;
 import com.mycompany.iwishclient.feature.wishlist.WishListService;
+import com.mycompany.iwishclient.friend.FriendEvents;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -24,12 +27,21 @@ public class CatalogController {
 
     public void setOnBack(Runnable onBack) { this.onBack = onBack; }
 
-    @FXML private void initialize() {
-        for (WishListService.WishItem item : wishListService.getItems()) {
-            addedItemIds.add(item.itemId());
-        }
-        search();
+private final ChangeListener<Number> onChanged = (obs, old, value) -> reload();
+
+@FXML private void initialize() {
+    FriendEvents.CATALOG_CHANGES.addListener(new WeakChangeListener<>(onChanged));
+    FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
+    reload();
+}
+
+private void reload() {
+    addedItemIds.clear();
+    for (WishListService.WishItem item : wishListService.getItems()) {
+        addedItemIds.add(item.itemId());
     }
+    search();
+}
 
     @FXML private void back() { onBack.run(); }
 

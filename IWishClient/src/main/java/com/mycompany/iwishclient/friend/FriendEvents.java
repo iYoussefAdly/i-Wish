@@ -20,6 +20,8 @@ import javafx.beans.property.StringProperty;
 public final class FriendEvents {
 
     public static final IntegerProperty CHANGES = new SimpleIntegerProperty();
+    public static final IntegerProperty CATALOG_CHANGES = new SimpleIntegerProperty();
+    public static final IntegerProperty WISHLIST_CHANGES = new SimpleIntegerProperty();
     public static final StringProperty MESSAGE = new SimpleStringProperty();
     public static final IntegerProperty READS = new SimpleIntegerProperty();
     private static ServerConnection connection;
@@ -35,9 +37,20 @@ public final class FriendEvents {
                 if (line.startsWith("CHAT_MESSAGE|")) {
                     String json = line.substring("CHAT_MESSAGE|".length());
                     Platform.runLater(() -> MESSAGE.set(json));
+                    return;
                 }
-                if ("FRIENDS_CHANGED".equals(line) || "NOTIFICATIONS_CHANGED".equals(line)) {
-                    Platform.runLater(() -> CHANGES.set(CHANGES.get() + 1));
+                IntegerProperty changed = switch (line) {
+                    case "FRIENDS_CHANGED", "NOTIFICATIONS_CHANGED" ->
+                        CHANGES;
+                    case "CATALOG_CHANGED" ->
+                        CATALOG_CHANGES;
+                    case "WISHLIST_CHANGED" ->
+                        WISHLIST_CHANGES;
+                    default ->
+                        null;
+                };
+                if (changed != null) {
+                    Platform.runLater(() -> changed.set(changed.get() + 1));
                 }
             });
         } catch (IOException e) {

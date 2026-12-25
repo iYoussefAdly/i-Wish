@@ -38,5 +38,9 @@ public final class Notifier {
             }
         }
     }
+    
+    public static void broadcast(String message) {
+    CLIENTS.keySet().forEach(userId -> push(userId, message));
+}
 }
 
