@@ -1,16 +1,53 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.effect.ColorAdjust?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="CENTER" spacing="14" styleClass="night, gift-night" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
-    <StackPane maxWidth="-Infinity" styleClass="night-lock">
-        <Label text="🔒" />
-    </StackPane>
-    <Label styleClass="chat-name" 
-           text="Secret gift chats" />
-    <Label styleClass="muted-body" 
-           text="Plan a surprise with friends. 
-The person you are buying for can't see it." />
-</VBox>
+<HBox spacing="20" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.chat.GiftChatController">
+    <VBox minWidth="300" prefWidth="300" maxWidth="300" spacing="10" styleClass="chat-panel, chat-side">
+        <TextField fx:id="giftSearch" promptText="Search gifts or friends" />
+        <ListView fx:id="giftList" styleClass="chat-list" VBox.vgrow="ALWAYS" />
+    </VBox>
+    <VBox alignment="CENTER" spacing="12" minWidth="0" styleClass="night, gift-night" HBox.hgrow="ALWAYS">
+        <HBox fx:id="chatHeader" alignment="CENTER_LEFT" spacing="12" styleClass="chat-header">
+            <StackPane maxWidth="-Infinity" styleClass="night-lock">
+                <Label text="🔒" />
+            </StackPane>
+            <VBox spacing="2">
+                <Label fx:id="chatTitle" styleClass="chat-name" />
+                <Label fx:id="chatSubtitle" styleClass="text-night-muted" />
+            </VBox>
+        </HBox>
+        <Button fx:id="olderButton" onAction="#loadOlder" styleClass="button-secondary" text="Show older messages" />
+        <StackPane VBox.vgrow="ALWAYS">
+            <ScrollPane fx:id="scroll" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                <VBox fx:id="messageBox" alignment="BOTTOM_LEFT" spacing="8" styleClass="chat-messages" />
+            </ScrollPane>
+            <Label fx:id="emptyHint" mouseTransparent="true" styleClass="muted-body" />
+        </StackPane>
+        <HBox fx:id="composer" alignment="CENTER_LEFT" spacing="10" styleClass="chat-composer">
+            <TextField fx:id="input" onAction="#send" promptText="Plan a surprise..." HBox.hgrow="ALWAYS" />
+            <Button fx:id="sendButton" minWidth="-Infinity" onAction="#send" styleClass="button-accent" text="Send">
+                <graphic>
+                    <ImageView fitHeight="18.0" fitWidth="18.0" preserveRatio="true" mouseTransparent="true">
+                        <effect>
+                            <ColorAdjust brightness="1.0" />
+                        </effect>
+                        <image>
+                            <Image url="@../../../images/icon-send.png" />
+                        </image>
+                    </ImageView>
+                </graphic>
+            </Button>
+        </HBox>
+    </VBox>
+</HBox>

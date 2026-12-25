@@ -1506,3 +1506,9 @@
 .status-offline {
     -fx-background-color: #d43a33;
 }
+.night .chat-messages .bubble {
+    -fx-background-color: #312d5e;
+}
+.night .chat-messages .bubble-mine {
+    -fx-background-color: #47418a;
+}
