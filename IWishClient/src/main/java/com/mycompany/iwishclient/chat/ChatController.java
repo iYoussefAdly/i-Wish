@@ -80,7 +80,7 @@ public class ChatController implements Initializable {
     private final FriendService friendService = new FriendService();
 
     private record Friend(long id, String name, int avatarId,
-            long lastMessageId, String preview, String sentAt, int unread) {
+            long lastMessageId, String preview, String sentAt, int unread, boolean online) {
 
     }
 
@@ -127,15 +127,16 @@ public class ChatController implements Initializable {
                 long id = Long.parseLong(parts[0]);
                 int avatarId = Integer.parseInt(parts[2]);
                 JsonObject chat = chats.get(id);
+                boolean online = parts.length > 3 && parts[3].equals("1");
                 if (chat == null) {
-                    loaded.add(new Friend(id, parts[1], avatarId, 0, "", "", 0));
+                    loaded.add(new Friend(id, parts[1], avatarId, 0, "", "", 0, online));
                 } else {
                     boolean mine = chat.get("senderId").getAsLong() == Session.getCurrentUser().id();
                     loaded.add(new Friend(id, parts[1], avatarId,
                             chat.get("messageId").getAsLong(),
                             (mine ? "You: " : "") + chat.get("body").getAsString(),
                             chat.get("sentAt").getAsString(),
-                            chat.get("unread").getAsInt()));
+                            chat.get("unread").getAsInt(), online));
                 }
             }
         }
@@ -157,6 +158,14 @@ public class ChatController implements Initializable {
 
     private ListCell<Friend> friendCell() {
         return new ListCell<>() {
+            {
+                setOnMouseClicked(e -> {
+                    if (getItem() != null) {
+                        open(getItem().id());
+                    }
+                });
+            }
+
             @Override
             protected void updateItem(Friend friend, boolean empty) {
                 super.updateItem(friend, empty);
@@ -194,7 +203,7 @@ public class ChatController implements Initializable {
                     side.getChildren().add(count);
                 }
 
-                HBox row = new HBox(10, avatar, text, side);
+                HBox row = new HBox(10, FindFriendsController.withStatus(avatar, friend.online()), text, side);
                 row.setAlignment(Pos.CENTER_LEFT);
                 if (friend.id() == friendId) {
                     row.getStyleClass().add("chat-row-selected");
@@ -203,7 +212,7 @@ public class ChatController implements Initializable {
                 } else {
                     row.getStyleClass().add("chat-row");
                 }
-                row.setOnMouseClicked(e -> open(friend.id()));
+
                 setGraphic(row);
             }
         };
@@ -245,22 +254,23 @@ public class ChatController implements Initializable {
         markRead();
         scrollToBottom();
     }
-/** Puts the day above the first message of each day. */
-private void addDayLabels() {
-    messageBox.getChildren().removeIf(node -> node.getUserData() == null);
-    String previous = "";
-    for (int i = 0; i < messageBox.getChildren().size(); i++) {
-        String day = (String) messageBox.getChildren().get(i).getUserData();
-        if (!day.equals(previous)) {
-            Label label = new Label(day.equals(LocalDate.now().toString()) ? "Today" : day);
-            label.getStyleClass().add("chat-day");
-            HBox line = new HBox(label);
-            line.setAlignment(Pos.CENTER);
-            messageBox.getChildren().add(i++, line);
-            previous = day;
+
+    private void addDayLabels() {
+        messageBox.getChildren().removeIf(node -> node.getUserData() == null);
+        String previous = "";
+        for (int i = 0; i < messageBox.getChildren().size(); i++) {
+            String day = (String) messageBox.getChildren().get(i).getUserData();
+            if (!day.equals(previous)) {
+                Label label = new Label(day.equals(LocalDate.now().toString()) ? "Today" : day);
+                label.getStyleClass().add("chat-day");
+                HBox line = new HBox(label);
+                line.setAlignment(Pos.CENTER);
+                messageBox.getChildren().add(i++, line);
+                previous = day;
+            }
         }
     }
-}
+
     private void addOlderPage() {
         JsonArray page = service.history(friendId, oldestMessageId);
         for (int i = 0; i < page.size(); i++) {
@@ -295,10 +305,13 @@ private void addDayLabels() {
     }
 
     private void receive(String json) {
+        if (friendList.getScene() == null) {
+            return;
+        }
         JsonObject message = JsonParser.parseString(json).getAsJsonObject();
         if (message.get("senderId").getAsLong() == friendId) {
             append(message);
-            markRead();         
+            markRead();
         } else {
             loadFriends();
         }

@@ -5,11 +5,7 @@
 package com.mycompany.iwishclient.friend;
 
 import java.net.URL;
-import javafx.util.Duration;
 import java.util.ResourceBundle;
-import javafx.animation.Animation;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.event.ActionEvent;
@@ -33,7 +29,6 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import com.mycompany.iwishclient.friend.FriendEvents;
-
 
 /**
  * FXML Controller class
@@ -89,8 +84,7 @@ public class FindFriendsController implements Initializable {
             }
         });
         friendFilter.textProperty().addListener((obs, old, text) -> filterFriends(text));
-        startAutoRefresh();
-        
+
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onFriendsChanged));
     }
 
@@ -160,6 +154,9 @@ public class FindFriendsController implements Initializable {
             remove.getStyleClass().add("button-danger");
             HBox row = personRow(parts[1], Integer.parseInt(parts[2]), remove);
             row.setId("friend-" + id);
+            boolean online = parts.length > 3 && parts[3].equals("1");
+            ImageView avatar = (ImageView) row.getChildren().remove(0);
+            row.getChildren().add(0, withStatus(avatar, online));
             remove.setOnAction(e -> {
                 if (confirmRemove(parts[1])) {
                     removeFriend(id);
@@ -231,6 +228,15 @@ public class FindFriendsController implements Initializable {
             row.setVisible(match);
             row.setManaged(match);
         }
+    }
+
+    public static StackPane withStatus(ImageView avatar, boolean online) {
+        Region dot = new Region();
+        dot.getStyleClass().addAll("status-dot", online ? "status-online" : "status-offline");
+        StackPane stack = new StackPane(avatar, dot);
+        stack.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane.setAlignment(dot, Pos.BOTTOM_RIGHT);
+        return stack;
     }
 
     private HBox personRow(String name, int avatartId, Button... buttons) {
@@ -316,24 +322,9 @@ public class FindFriendsController implements Initializable {
         return confirmed[0];
     }
     private final ChangeListener<Number> onFriendsChanged = (obs, old, value) -> {
-    showFriends();
-    showRequests();
-    search(null);
-};
-    private void startAutoRefresh() {
-    Timeline refresh = new Timeline();
-    refresh.getKeyFrames().add(new KeyFrame(Duration.seconds(5), e -> {
-        if (friendsTab.getTabPane().getScene() == null) {
-            refresh.stop();          // the screen was closed
-            return;
-        }
         showFriends();
         showRequests();
-        if (peopleTab.isSelected()) {
-            search(null);
-        }
-    }));
-    refresh.setCycleCount(Animation.INDEFINITE);
-    refresh.play();
-}
+        search(null);
+    };
+
 }

@@ -118,11 +118,12 @@ public class SidebarController {
 
         for (String friend : response.split(",")) {
             String[] parts = friend.split(":");
-            addFriendItem(Long.parseLong(parts[0]), parts[1], Integer.parseInt(parts[2]));
+            addFriendItem(Long.parseLong(parts[0]), parts[1], Integer.parseInt(parts[2]),
+                    parts.length > 3 && parts[3].equals("1"));
         }
     }
 
-    private void addFriendItem(long friendId, String name, int avatarId) {
+    private void addFriendItem(long friendId, String name, int avatarId, boolean online) {
         String path = "/com/mycompany/iwishclient/images/avatars/avatar-"
                 + FindFriendsController.AVATARS[avatarId - 1] + ".png";
         ImageView avatar = new ImageView(new Image(App.class.getResource(path).toExternalForm()));
@@ -130,7 +131,7 @@ public class SidebarController {
         avatar.setFitHeight(28);
         avatar.setPreserveRatio(true);
         Button item = new Button(name);
-        item.setGraphic(avatar);
+        item.setGraphic(FindFriendsController.withStatus(avatar, online));
         item.setMaxWidth(Double.MAX_VALUE);
         item.setAlignment(Pos.CENTER_LEFT);
         item.getStyleClass().add("friend-item");

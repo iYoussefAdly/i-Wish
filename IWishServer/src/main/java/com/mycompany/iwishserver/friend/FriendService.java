@@ -5,6 +5,7 @@
 package com.mycompany.iwishserver.friend;
 
 import com.mycompany.common.model.NotificationType;
+import com.mycompany.iwishserver.Notifier;
 import com.mycompany.iwishserver.db.Database;
 import com.mycompany.iwishserver.notification.NotificationService;
 import java.sql.Connection;
@@ -38,7 +39,8 @@ public class FriendService {
                     }
                     result.append(rs.getLong("user_id")).append(":")
                             .append(rs.getString("display_name")).append(":")
-                            .append(rs.getLong("avatar_id"));
+                            .append(rs.getLong("avatar_id")).append(":")
+                            .append(Notifier.isOnline(rs.getLong("user_id")) ? 1 : 0);
                 }
             }
             return result.toString();

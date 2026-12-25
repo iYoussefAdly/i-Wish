@@ -1442,3 +1442,67 @@
 .chat-composer .button-primary {
     -fx-background-radius: 23;
 }
+
+.chat-empty-icon {
+    -fx-background-color: #dcefe6;
+    -fx-background-radius: 40;
+    -fx-min-width: 80;
+    -fx-min-height: 80;
+}
+.chat-row,
+.chat-row-selected,
+.chat-row-unread {
+    -fx-min-height: 58;
+}
+.chat-composer .button-primary:disabled {
+    -fx-opacity: 0.55;
+}
+.chat-composer .text-field:focused {
+    -fx-background-color: white;
+}
+
+.gift-night {
+    -fx-background-color: #232046;
+    -fx-background-radius: 16;
+    -fx-padding: 16;
+}
+.night .chat-composer .text-field {
+    -fx-background-color: #312d5e;
+    -fx-border-color: #47418a;
+}
+.gift-row,
+.gift-row-selected {
+    -fx-padding: 10;
+    -fx-min-height: 58;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+.gift-row:hover {
+    -fx-background-color: #eef5f1;
+}
+.gift-row-selected {
+    -fx-background-color: #e3d5f8;
+}
+.gift-chat-item {
+    -fx-font-size: 13px;
+}
+.night .button-accent:disabled {
+    -fx-opacity: 0.7;
+}
+
+.status-dot {
+    -fx-min-width: 10;
+    -fx-min-height: 10;
+    -fx-max-width: 10;
+    -fx-max-height: 10;
+    -fx-background-radius: 5;
+    -fx-border-color: white;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 5;
+}
+.status-online {
+    -fx-background-color: #2e9e5b;
+}
+.status-offline {
+    -fx-background-color: #d43a33;
+}
