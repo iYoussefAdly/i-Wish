@@ -8,6 +8,7 @@ import com.mycompany.common.model.User;
 import com.mycompany.iwishclient.auth.Session;
 import com.mycompany.iwishclient.network.ServerConnection;
 import java.io.IOException;
+import java.net.SocketTimeoutException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
@@ -79,15 +80,26 @@ public final class FriendEvents {
             try {
                 server = new ServerConnection();
                 connection = server;
-                server.setReadTimeout(lost ? 6000 : SILENCE_LIMIT);
+                server.setReadTimeout(SILENCE_LIMIT);
                 server.sendLine("SUBSCRIBE|" + me + "|");
 
-                String line;
-                while ((line = server.readLine()) != null) {
-                    if (lost) {
-                        server.setReadTimeout(SILENCE_LIMIT);
-                        lost = false;
-                        Platform.runLater(() -> ONLINE.set(true));
+                if (lost) {
+                    lost = false;
+                    Platform.runLater(() -> ONLINE.set(true));
+                }
+
+                while (Thread.currentThread() == worker && !Thread.currentThread().isInterrupted()) {
+                    String line;
+                    try {
+                        line = server.readLine();
+                    } catch (SocketTimeoutException timeout) {
+                        // No incoming data for SILENCE_LIMIT; verify the server is still reachable.
+                        try (ServerConnection probe = new ServerConnection()) {
+                            continue;
+                        }
+                    }
+                    if (line == null) {
+                        break;
                     }
                     handleLine(line);
                 }
