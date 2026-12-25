@@ -84,6 +84,7 @@ public class ClientHandler implements Runnable {
         try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
 
             this.out = out;
+            boolean listening = false;
             try {
                 String line;
                 while ((line = in.readLine()) != null) {
@@ -91,6 +92,8 @@ public class ClientHandler implements Runnable {
                         this.userId = Long.parseLong(line.split("\\|")[1]);
                         OnlineClients.register(this.userId, this);
                         Notifier.subscribe(this.userId, out);
+                        listening = true;
+                        Notifier.broadcast("FRIENDS_CHANGED");
                         continue;
                     }
                     String action = line.split("\\|", 2)[0].trim();
@@ -103,6 +106,9 @@ public class ClientHandler implements Runnable {
                 }
             } finally {
                 Notifier.unsubscribe(out);
+                if (listening) {
+                    Notifier.broadcast("FRIENDS_CHANGED");
+                }
             }
         } catch (IOException e) {
             // Connection closed or reset
@@ -139,20 +145,20 @@ public class ClientHandler implements Runnable {
             }
         }
     }
-    
+
     private boolean changedWishList(String action, String response) {
-    switch (action) {
-        case "WISH_LIST_SAVE":
-        case "WISH_LIST_DELETE":
-        case "WISH_ITEM_ADD":
-        case "WISH_ITEM_REMOVE":
-            return response.startsWith("OK");
-        case "CONTRIBUTION_ADD":
-            return response.contains("\"ok\":true");
-        default:
-            return false;
+        switch (action) {
+            case "WISH_LIST_SAVE":
+            case "WISH_LIST_DELETE":
+            case "WISH_ITEM_ADD":
+            case "WISH_ITEM_REMOVE":
+                return response.startsWith("OK");
+            case "CONTRIBUTION_ADD":
+                return response.contains("\"ok\":true");
+            default:
+                return false;
+        }
     }
-}
 
     private String dispatch(String line) {
         String[] parts = line.split("\\|", 2);
