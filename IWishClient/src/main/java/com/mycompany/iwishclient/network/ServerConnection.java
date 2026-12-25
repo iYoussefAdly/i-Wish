@@ -109,6 +109,10 @@ public class ServerConnection implements AutoCloseable {
         return in.readLine();
     }
 
+    public void setReadTimeout(int timeoutMillis) throws IOException {
+        socket.setSoTimeout(timeoutMillis);
+    }
+
     public boolean isConnected() {
         return socket.isConnected() && !socket.isClosed();
     }

@@ -9,13 +9,13 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane styleClass="app-shell" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.layout.MainController">
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.layout.MainController">
+    <BorderPane fx:id="shell" styleClass="app-shell">
     <left>
         <fx:include fx:id="sidebar" source="sidebar.fxml" />
     </left>
     <center>
         <VBox styleClass="content-column">
-            <fx:include fx:id="connectionBanner" source="connection-banner.fxml" />
             <HBox alignment="CENTER_LEFT" styleClass="top-bar">
                 <Label fx:id="pageTitle" maxWidth="Infinity" styleClass="heading" text="My wish list" HBox.hgrow="ALWAYS" />
                 <StackPane maxHeight="-Infinity" maxWidth="-Infinity">
@@ -35,3 +35,5 @@
         </VBox>
     </center>
 </BorderPane>
+    <fx:include fx:id="connectionBanner" source="connection-banner.fxml" />
+</StackPane>

@@ -1521,3 +1521,31 @@
 .night .chat-messages .bubble-mine {
     -fx-background-color: #47418a;
 }
+
+.offline-overlay {
+    -fx-background-color: rgba(22, 49, 44, 0.72);
+}
+.offline-card {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-padding: 36 36 24 36;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 30, 0, 0, 10);
+}
+.offline-icon {
+    -fx-background-color: #ffc53d;
+    -fx-background-radius: 999;
+    -fx-min-width: 68;
+    -fx-min-height: 68;
+    -fx-max-height: 68;
+}
+.offline-title {
+    -fx-font-family: "Baloo Bhaijaan 2";
+    -fx-font-size: 24px;
+}
+.offline-text {
+    -fx-text-fill: #5c6f68;
+}
+.offline-hint {
+    -fx-text-fill: #5c6f68;
+    -fx-font-size: 12px;
+}
