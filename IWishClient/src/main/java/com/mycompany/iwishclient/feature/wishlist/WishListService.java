@@ -21,7 +21,7 @@ public class WishListService {
     }
 
     public record WishItem(long wishItemId, long itemId, String name, String category,
-            BigDecimal targetPrice, BigDecimal raised, BigDecimal remaining) {
+            BigDecimal targetPrice, BigDecimal raised, BigDecimal remaining, BigDecimal mine) {
 
     }
 
@@ -150,9 +150,12 @@ public class WishListService {
             }
             BigDecimal raised = f.length > 5 ? new BigDecimal(f[5]) : BigDecimal.ZERO;
             BigDecimal remaining = f.length > 6 ? new BigDecimal(f[6]) : BigDecimal.ZERO;
+            BigDecimal mine = f.length > 7 ? new BigDecimal(f[7]) : BigDecimal.ZERO;
             items.add(new WishItem(Long.parseLong(f[0]), Long.parseLong(f[1]), f[2],
-                    f[3], new BigDecimal(f[4]), raised, remaining));
+              f[3], new BigDecimal(f[4]), raised, remaining, mine));
+
         }
         return items;
     }
+
 }

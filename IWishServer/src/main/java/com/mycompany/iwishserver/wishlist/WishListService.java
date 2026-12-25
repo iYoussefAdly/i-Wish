@@ -256,7 +256,8 @@ public class WishListService {
                 return "NOT_FRIEND";
             }
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setLong(1, friendUserId);
+                ps.setLong(1, userId);
+                ps.setLong(2, friendUserId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
                         return "NONE";
@@ -275,7 +276,10 @@ public class WishListService {
             return "INVALID_INPUT";
         }
         String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price, "
-                + "p.raised, p.remaining "
+                + "p.raised, p.remaining, "
+                + "(SELECT COALESCE(SUM(co.amount), 0) FROM contribution co "
+                + "WHERE co.wish_item_id = wi.wish_item_id AND co.contributor_id = ? "
+                + "AND co.status = 'ACTIVE') AS mine "
                 + "FROM wish_item wi "
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
                 + "JOIN catalog_item c ON c.item_id = wi.item_id "
@@ -299,8 +303,8 @@ public class WishListService {
                                 .append(escape(rs.getString("category"))).append('|')
                                 .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
                                 .append(rs.getBigDecimal("raised").toPlainString()).append('|')
-                                .append(rs.getBigDecimal("remaining").toPlainString());
-                    }
+                                .append(rs.getBigDecimal("remaining").toPlainString()).append('|')
+                                .append(rs.getBigDecimal("mine").toPlainString());                    }
                 }
             }
             return result.length() == 0 ? "EMPTY" : "OK|" + result;

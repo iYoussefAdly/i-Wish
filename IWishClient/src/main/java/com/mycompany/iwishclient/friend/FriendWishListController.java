@@ -102,6 +102,8 @@ public class FriendWishListController {
         final Label status;
         final Region bow;
         final Button chipButton;
+        final Label mineLabel = new Label();
+        BigDecimal mine = BigDecimal.ZERO;
 
         Wish(long wishItemId, String title, String icon, BigDecimal targetPrice,
                 BigDecimal raised, BigDecimal remaining,
