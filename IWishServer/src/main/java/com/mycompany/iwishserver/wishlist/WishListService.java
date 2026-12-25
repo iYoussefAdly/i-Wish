@@ -17,11 +17,13 @@ public class WishListService {
     private final ContributionService contributionService = new ContributionService();
 
     public String items(long ownerId) {
-        String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price "
+        String sql = "SELECT wi.wish_item_id, wi.item_id, c.name, c.category, wi.target_price, "
+                + "p.raised, p.remaining "
                 + "FROM wish_item wi "
                 + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
                 + "JOIN catalog_item c ON c.item_id = wi.item_id "
-                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status = 'ACTIVE' "
+                + "JOIN wish_item_progress p ON p.wish_item_id = wi.wish_item_id "
+                + "WHERE wl.owner_id = ? AND wl.is_active = TRUE AND wi.status IN ('ACTIVE', 'COMPLETED') "
                 + "ORDER BY wi.wish_item_id";
         StringBuilder result = new StringBuilder();
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -35,7 +37,9 @@ public class WishListService {
                             .append(rs.getLong("item_id")).append('|')
                             .append(escape(rs.getString("name"))).append('|')
                             .append(escape(rs.getString("category"))).append('|')
-                            .append(rs.getBigDecimal("target_price").toPlainString());
+                            .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
+                            .append(rs.getBigDecimal("raised").toPlainString()).append('|')
+                            .append(rs.getBigDecimal("remaining").toPlainString());
                 }
             }
             return result.length() == 0 ? "EMPTY" : "OK|" + result;
@@ -291,7 +295,8 @@ public class WishListService {
             StringBuilder result = new StringBuilder();
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setLong(1, userId);
-                ps.setLong(2, friendUserId);                try (ResultSet rs = ps.executeQuery()) {
+                ps.setLong(2, friendUserId);
+                try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         if (result.length() > 0) {
                             result.append(';');
@@ -303,7 +308,8 @@ public class WishListService {
                                 .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
                                 .append(rs.getBigDecimal("raised").toPlainString()).append('|')
                                 .append(rs.getBigDecimal("remaining").toPlainString()).append('|')
-                                .append(rs.getBigDecimal("mine").toPlainString());                    }
+                                .append(rs.getBigDecimal("mine").toPlainString());
+                    }
                 }
             }
             return result.length() == 0 ? "EMPTY" : "OK|" + result;

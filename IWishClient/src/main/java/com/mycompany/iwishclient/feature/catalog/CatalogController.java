@@ -16,36 +16,48 @@ import javafx.scene.layout.FlowPane;
 
 public class CatalogController {
 
-    @FXML private TextField searchField;
-    @FXML private FlowPane cards;
-    @FXML private Label messageLabel;
+    @FXML
+    private TextField searchField;
+    @FXML
+    private FlowPane cards;
+    @FXML
+    private Label messageLabel;
 
     private final CatalogClientService catalogService = new CatalogClientService();
     private final WishListService wishListService = new WishListService();
     private final Set<Long> addedItemIds = new HashSet<>();
     private Runnable onBack;
 
-    public void setOnBack(Runnable onBack) { this.onBack = onBack; }
-
-private final ChangeListener<Number> onChanged = (obs, old, value) -> reload();
-
-@FXML private void initialize() {
-    FriendEvents.CATALOG_CHANGES.addListener(new WeakChangeListener<>(onChanged));
-    FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
-    reload();
-}
-
-private void reload() {
-    addedItemIds.clear();
-    for (WishListService.WishItem item : wishListService.getItems()) {
-        addedItemIds.add(item.itemId());
+    public void setOnBack(Runnable onBack) {
+        this.onBack = onBack;
     }
-    search();
-}
 
-    @FXML private void back() { onBack.run(); }
+    private final ChangeListener<Number> onChanged = (obs, old, value) -> reload();
 
-    @FXML private void search() {
+    @FXML
+    private void initialize() {
+        FriendEvents.CATALOG_CHANGES.addListener(new WeakChangeListener<>(onChanged));
+        FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
+        reload();
+    }
+
+    private void reload() {
+        addedItemIds.clear();
+        for (WishListService.WishItem item : wishListService.getItems()) {
+            if (item.remaining().signum() > 0) {
+                addedItemIds.add(item.itemId());
+            }
+        }
+        search();
+    }
+
+    @FXML
+    private void back() {
+        onBack.run();
+    }
+
+    @FXML
+    private void search() {
         hideMessage();
         String text = searchField.getText() == null ? "" : searchField.getText().trim();
         cards.getChildren().clear();

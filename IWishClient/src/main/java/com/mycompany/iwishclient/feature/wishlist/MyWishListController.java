@@ -146,6 +146,10 @@ public class MyWishListController {
                 }
                 showFeedback(message, false);
             });
+            if (item.remaining().signum() == 0) {
+                remove.setText("Completed");
+                remove.setDisable(true);
+            }
             CatalogItemDto dto = catalogService.find(item.itemId());
             if (dto == null) {
                 dto = new CatalogItemDto(item.itemId(), item.name(), "", item.category(),
