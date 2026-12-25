@@ -258,7 +258,7 @@ public class FriendWishListController {
         wishes.add(wish);
         chip.setOnAction(e -> openChipIn(wish));
 
-        body.getChildren().addAll(titleLabel, priceLabel, progressArea, statusLabel, wish.mineLabel, actions);
+        body.getChildren().addAll(titleLabel, priceLabel, progressArea, statusLabel, actions);
         VBox card = new VBox(head, body);
         card.getStyleClass().add("wish-card");
 

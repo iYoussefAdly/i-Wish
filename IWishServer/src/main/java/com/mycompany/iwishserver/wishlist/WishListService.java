@@ -256,8 +256,7 @@ public class WishListService {
                 return "NOT_FRIEND";
             }
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setLong(1, userId);
-                ps.setLong(2, friendUserId);
+                ps.setLong(1, friendUserId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
                         return "NONE";
@@ -291,8 +290,8 @@ public class WishListService {
             }
             StringBuilder result = new StringBuilder();
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setLong(1, friendUserId);
-                try (ResultSet rs = ps.executeQuery()) {
+                ps.setLong(1, userId);
+                ps.setLong(2, friendUserId);                try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         if (result.length() > 0) {
                             result.append(';');
