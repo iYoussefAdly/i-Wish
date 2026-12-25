@@ -40,12 +40,35 @@ public class WishListService {
                             .append(rs.getBigDecimal("target_price").toPlainString()).append('|')
                             .append(rs.getBigDecimal("raised").toPlainString()).append('|')
                             .append(rs.getBigDecimal("remaining").toPlainString());
+                    if (rs.getBigDecimal("remaining").signum() == 0) {
+                        // "mine" is always 0 for the owner, then the names of the givers
+                        result.append("|0|").append(givers(conn, rs.getLong("wish_item_id")));
+                    }
                 }
             }
             return result.length() == 0 ? "EMPTY" : "OK|" + result;
         } catch (SQLException e) {
             throw new IllegalStateException("Could not load wish items: " + e.getMessage(), e);
         }
+    }
+
+//      Names of everyone who paid for this gift, tab separated, in order of
+//      first contribution.
+    private String givers(Connection conn, long wishItemId) throws SQLException {
+        String sql = "SELECT u.display_name FROM contribution co "
+                + "JOIN user_app u ON u.user_id = co.contributor_id "
+                + "WHERE co.wish_item_id = ? AND co.status = 'ACTIVE' "
+                + "GROUP BY u.user_id, u.display_name ORDER BY MIN(co.contribution_id)";
+        List<String> names = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    names.add(escape(rs.getString(1)).replace("\t", " "));
+                }
+            }
+        }
+        return String.join("\t", names);
     }
 
     public String addItem(long ownerId, long itemId) {
@@ -221,6 +244,14 @@ public class WishListService {
         String[] statements = {
             "DELETE FROM contribution WHERE wish_item_id = ?",
             "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
+            "DELETE FROM wish_item WHERE wish_item_id = ?",
+            "DELETE FROM contribution WHERE wish_item_id = ?",
+            "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
+            "DELETE FROM message WHERE conversation_id IN "
+            + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
+            "DELETE FROM conversation_member WHERE conversation_id IN "
+            + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
+            "DELETE FROM conversation WHERE wish_item_id = ?",
             "DELETE FROM wish_item WHERE wish_item_id = ?"
         };
         for (String sql : statements) {
