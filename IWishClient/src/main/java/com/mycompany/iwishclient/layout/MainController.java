@@ -16,6 +16,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 
 public class MainController {
@@ -35,6 +36,9 @@ public class MainController {
     private ConnectionBannerController connectionBannerController;
 
     @FXML
+    private BorderPane shell;
+
+    @FXML
     private Label bellBadge;
 
     @FXML
@@ -44,11 +48,23 @@ public class MainController {
         sidebarController.selectMyWishList();
 
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onChange));
+        FriendEvents.ONLINE.addListener(new WeakChangeListener<>(onOnline));
+        onConnection(FriendEvents.ONLINE.get());
         updateBadge();
     }
 
     private final NotificationService notificationService = new NotificationService();
     private final ChangeListener<Number> onChange = (obs, old, value) -> updateBadge();
+    private final ChangeListener<Boolean> onOnline = (obs, old, online) -> onConnection(online);
+
+    private void onConnection(boolean online) {
+        shell.setDisable(!online);
+        if (online) {
+            connectionBannerController.hide();
+        } else {
+            connectionBannerController.show();
+        }
+    }
 
     private void updateBadge() {
         int count = notificationService.countUnreadNotifications();
