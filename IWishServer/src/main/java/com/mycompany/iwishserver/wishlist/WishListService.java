@@ -244,9 +244,12 @@ public class WishListService {
         String[] statements = {
             "DELETE FROM contribution WHERE wish_item_id = ?",
             "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
+<<<<<<< Updated upstream
             "DELETE FROM wish_item WHERE wish_item_id = ?",
             "DELETE FROM contribution WHERE wish_item_id = ?",
             "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
+=======
+>>>>>>> Stashed changes
             "DELETE FROM message WHERE conversation_id IN "
             + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
             "DELETE FROM conversation_member WHERE conversation_id IN "

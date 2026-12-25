@@ -11,6 +11,8 @@ import java.util.List;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -146,16 +148,20 @@ public class MyWishListController {
                 }
                 showFeedback(message, false);
             });
+            Node footer = remove;
             if (item.remaining().signum() == 0) {
-                remove.setText("Completed");
-                remove.setDisable(true);
+                Label gift = new Label(giftFrom(item.givers()));
+                gift.getStyleClass().add("gift-from");
+                gift.setWrapText(true);
+                VBox.setMargin(gift, new Insets(10, 0, 4, 0));
+                footer = gift;
             }
             CatalogItemDto dto = catalogService.find(item.itemId());
             if (dto == null) {
                 dto = new CatalogItemDto(item.itemId(), item.name(), "", item.category(),
                         item.targetPrice(), null);
             }
-            cards.getChildren().add(WishCards.card(dto, remove,
+            cards.getChildren().add(WishCards.card(dto, footer,
                     catalogService.picture(item.itemId())));
         }
     }
@@ -193,5 +199,16 @@ public class MyWishListController {
     private static String formatRefund(BigDecimal amount) {
         BigDecimal safe = amount == null ? BigDecimal.ZERO : amount;
         return safe.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private static String giftFrom(List<String> givers) {
+        if (givers.isEmpty()) {
+            return "A gift from your friends";
+        }
+        List<String> names = givers.stream().map(n -> n.strip().split("\\s+")[0]).toList();
+        int last = names.size() - 1;
+        String joined = last == 0 ? names.get(0)
+                : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
+        return "A gift from " + joined;
     }
 }
