@@ -1307,6 +1307,19 @@
     -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.12), 8, 0, 0, 2);
 }
 
+.profile-info-value {
+    -fx-background-color: #f6faf8;
+    -fx-background-radius: 10;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-min-height: 46;
+    -fx-padding: 11 14 11 14;
+    -fx-font-family: "Rubik";
+    -fx-font-size: 15px;
+    -fx-text-fill: #16312c;
+}
+
 .page-scroll .scroll-bar:vertical {
     -fx-background-color: transparent;
     -fx-pref-width: 8;

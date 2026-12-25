@@ -3,30 +3,79 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.account.AccountController">
     <content>
-        <HBox alignment="CENTER_LEFT" maxHeight="-Infinity" spacing="48.0" styleClass="card, card-roomy">
+        <VBox spacing="24.0">
             <children>
-                <VBox alignment="TOP_CENTER" minWidth="200.0" spacing="16.0">
+                <HBox alignment="CENTER_LEFT" maxHeight="-Infinity" spacing="48.0" styleClass="card, card-roomy">
                     <children>
-                        <StackPane fx:id="preview" styleClass="profile-preview" />
-                        <Label fx:id="name" styleClass="heading-small" textAlignment="CENTER" wrapText="true" />
+                        <VBox alignment="TOP_CENTER" minWidth="200.0" spacing="16.0">
+                            <children>
+                                <StackPane fx:id="preview" styleClass="profile-preview" />
+                                <Label fx:id="name" styleClass="heading-small" textAlignment="CENTER" wrapText="true" />
+                            </children>
+                        </VBox>
+                        <VBox spacing="24.0" HBox.hgrow="ALWAYS">
+                            <children>
+                                <Label styleClass="heading-small" text="Choose an avatar" />
+                                <FlowPane fx:id="choices" hgap="28.0" vgap="20.0" />
+                                <Label fx:id="feedbackLabel" managed="false" styleClass="small" visible="false" wrapText="true" />
+                                <Button fx:id="saveButton" mnemonicParsing="false" onAction="#save" styleClass="button-primary" text="Save avatar" />
+                            </children>
+                        </VBox>
                     </children>
-                </VBox>
-                <VBox spacing="24" HBox.hgrow="ALWAYS">
+                </HBox>
+                <VBox spacing="20.0" styleClass="card, card-roomy">
                     <children>
-                        <Label styleClass="heading-small" text="Choose an avatar" />
-                        <FlowPane fx:id="choices" hgap="28.0" vgap="20.0" />
-                        <Label fx:id="feedbackLabel" managed="false" styleClass="small" visible="false" wrapText="true" />
-                        <Button fx:id="saveButton" mnemonicParsing="false" onAction="#save" styleClass="button-primary" text="Save avatar" />
+                        <Label styleClass="heading-small" text="Profile information" />
+                        <GridPane hgap="24.0" vgap="18.0">
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="50.0" />
+                                <ColumnConstraints percentWidth="50.0" />
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints />
+                            </rowConstraints>
+                            <children>
+                                <VBox styleClass="field" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                    <children>
+                                        <Label styleClass="field-label" text="Full name" />
+                                        <Label fx:id="fullNameValue" maxWidth="Infinity" styleClass="profile-info-value" wrapText="true" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="field" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                    <children>
+                                        <Label styleClass="field-label" text="Email" />
+                                        <Label fx:id="emailValue" maxWidth="Infinity" styleClass="profile-info-value" wrapText="true" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </GridPane>
+                        <VBox styleClass="field">
+                            <children>
+                                <Label styleClass="field-label" text="Date of birth" />
+                                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                    <children>
+                                        <TextField fx:id="birthdateField" prefWidth="240.0" promptText="DD / MM / YYYY" />
+                                        <Button fx:id="saveBirthdateButton" mnemonicParsing="false" onAction="#saveBirthdate" styleClass="button-primary" text="Save date of birth" />
+                                    </children>
+                                </HBox>
+                                <Label fx:id="birthdateError" managed="false" styleClass="field-help, field-help-error" visible="false" wrapText="true" />
+                                <Label fx:id="birthdateFeedbackLabel" managed="false" styleClass="small" visible="false" wrapText="true" />
+                            </children>
+                        </VBox>
                     </children>
                 </VBox>
             </children>
-        </HBox>
+        </VBox>
     </content>
 </ScrollPane>
