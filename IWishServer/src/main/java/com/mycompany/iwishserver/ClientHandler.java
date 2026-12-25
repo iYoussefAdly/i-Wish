@@ -77,8 +77,7 @@ public class ClientHandler implements Runnable {
     @Override
     public void run() {
         String clientAddress = clientSocket.getInetAddress().getHostAddress() + ":" + clientSocket.getPort();
-        logger.accept("Client connected: " + clientAddress);
-        if (onConnect != null) {
+         if (onConnect != null) {
             onConnect.accept(clientAddress);
         }
         try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
@@ -111,8 +110,7 @@ public class ClientHandler implements Runnable {
             if (activeClients != null) {
                 activeClients.remove(clientSocket);
             }
-            logger.accept("Client disconnected: " + clientAddress);
-            if (onDisconnect != null) {
+             if (onDisconnect != null) {
                 onDisconnect.accept(clientAddress);
             }
         }

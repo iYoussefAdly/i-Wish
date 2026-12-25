@@ -512,22 +512,12 @@ public class ServerController {
         avatar.setPreserveRatio(true);
         avatar.setClip(new Circle(16, 16, 16));
 
-        Label nameLabel = new Label(clientAddress);
+        Label nameLabel = new Label("Guest");
         nameLabel.getStyleClass().add("client-name");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        String port = clientAddress.contains(":")
-                ? clientAddress.substring(clientAddress.lastIndexOf(':') + 1)
-                : clientAddress;
-        Label portLabel = new Label("port " + port);
-        portLabel.getStyleClass().add("muted");
-
-        HBox row = new HBox(12, avatar, nameLabel, spacer, portLabel);
+        HBox row = new HBox(12, avatar, nameLabel);
         row.setAlignment(Pos.CENTER_LEFT);
         onlineClients.put(clientAddress, new OnlineClient(row, nameLabel, avatar));
-        onlineBox.getChildren().add(row);
     }
 
     private void removeClient(String clientAddress) {
@@ -544,6 +534,9 @@ public class ServerController {
             Image img = loadAvatarImage(avatarImage);
             if (img != null) {
                 client.avatarView().setImage(img);
+            }
+            if (!onlineBox.getChildren().contains(client.row())) {
+                onlineBox.getChildren().add(client.row());
             }
             addActivity(displayName + " signed in (" + clientAddress + ")", false);
         }
