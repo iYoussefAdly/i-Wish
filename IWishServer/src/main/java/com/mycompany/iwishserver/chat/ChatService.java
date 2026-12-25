@@ -184,7 +184,9 @@ public class ChatService {
                 + "JOIN conversation_member cm ON cm.conversation_id = c.conversation_id AND cm.user_id = ? "
                 + "JOIN message m ON m.message_id = "
                 + "(SELECT MAX(message_id) FROM message WHERE conversation_id = c.conversation_id) "
-                + "WHERE c.type = 'DIRECT'";
+                + "WHERE c.type = 'DIRECT' AND EXISTS (SELECT 1 FROM friendship f "
+                + "WHERE f.user_low_id = c.user_low_id AND f.user_high_id = c.user_high_id "
+                + "AND f.status = 'ACCEPTED')";
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, userId);
             ps.setLong(2, userId);
