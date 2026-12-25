@@ -30,21 +30,25 @@ public class NotificationHandler implements RequestHandler {
 
     @Override
     public String handle(long userId, String action, String payload) {
-        switch (action) {
-            case NotificationActions.NOTIFICATION_LIST:
-                return service.listNotifications(userId);
-            case NotificationActions.NOTIFICATION_MARK_READ: {
-                long notificationId = JsonParser.parseString(payload).getAsJsonObject().get("notificationId").getAsLong();
-                return service.markRead(userId, notificationId);
+        try {
+            switch (action) {
+                case NotificationActions.NOTIFICATION_LIST:
+                    return service.listNotifications(userId);
+                case NotificationActions.NOTIFICATION_MARK_READ: {
+                    long notificationId = JsonParser.parseString(payload).getAsJsonObject().get("notificationId").getAsLong();
+                    return service.markRead(userId, notificationId);
+                }
+                case NotificationActions.NOTIFICATION_UNREAD_COUNT:
+                    return String.valueOf(service.countUnreadNotifications(userId));
+                case NotificationActions.NOTIFICATION_DELETE: {
+                    long notificationId = JsonParser.parseString(payload).getAsJsonObject().get("notificationId").getAsLong();
+                    return service.delete(userId, notificationId);
+                }
+                default:
+                    return "UNKNOWN_ACTION:" + action;
             }
-            case NotificationActions.NOTIFICATION_UNREAD_COUNT:
-                return String.valueOf(service.countUnreadNotifications(userId));
-            case NotificationActions.NOTIFICATION_DELETE: {
-                long notificationId = JsonParser.parseString(payload).getAsJsonObject().get("notificationId").getAsLong();
-                return service.delete(userId, notificationId);
-            }
-            default:
-                return "UNKNOWN_ACTION:" + action;
+        } catch (RuntimeException ex) {
+            return "INVALID_INPUT";
         }
     }
 

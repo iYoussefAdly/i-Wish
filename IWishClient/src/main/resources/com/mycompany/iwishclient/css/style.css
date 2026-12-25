@@ -1527,3 +1527,33 @@
 .night .chat-messages .bubble-mine {
     -fx-background-color: #47418a;
 }
+
+.chat-list .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+    -fx-padding: 4 0 4 0;
+}
+.chat-list .scroll-bar:horizontal {
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+.chat-list .scroll-bar .track,
+.chat-list .corner {
+    -fx-background-color: transparent;
+}
+.chat-list .scroll-bar .thumb {
+    -fx-background-color: #c5d8d0;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0 1 0 1;
+}
+.chat-list .scroll-bar .thumb:hover {
+    -fx-background-color: #a9bfb6;
+}
+.chat-list .scroll-bar .increment-button,
+.chat-list .scroll-bar .decrement-button,
+.chat-list .scroll-bar .increment-arrow,
+.chat-list .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-shape: "";
+}
