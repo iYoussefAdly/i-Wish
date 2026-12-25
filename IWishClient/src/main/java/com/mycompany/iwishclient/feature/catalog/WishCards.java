@@ -11,17 +11,18 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 
 import com.mycompany.iwishclient.App;
+import javafx.scene.Node;
 
 public final class WishCards {
 
     private static final double CARD_WIDTH = 296;
     private static final double PICTURE_HEIGHT = 160;
 
-    public static VBox card(CatalogItemDto item, Button action) {
+    public static VBox card(CatalogItemDto item, Node action) {
         return card(item, action, null);
     }
 
-    public static VBox card(CatalogItemDto item, Button action, Image picture) {
+    public static VBox card(CatalogItemDto item, Node action, Image picture) {
         Image resolved = picture;
         if (resolved == null && item.image() != null && !item.image().isBlank()) {
             var url = App.class.getResource("images/" + item.image());
