@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mycompany.iwishserver.RequestHandler;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 public class ProfileHandler implements RequestHandler {
 
@@ -14,23 +16,46 @@ public class ProfileHandler implements RequestHandler {
 
     @Override
     public boolean supports(String action) {
-        return ProfileActions.PROFILE_UPDATE_AVATAR.equals(action);
+        return ProfileActions.PROFILE_GET.equals(action)
+                || ProfileActions.PROFILE_UPDATE_AVATAR.equals(action)
+                || ProfileActions.PROFILE_UPDATE_BIRTHDATE.equals(action);
     }
 
     @Override
     public String handle(long userId, String action, String payload) {
-        if (!ProfileActions.PROFILE_UPDATE_AVATAR.equals(action)) {
-            return "UNKNOWN_ACTION:" + action;
+        if (ProfileActions.PROFILE_GET.equals(action)) {
+            return handleGetProfile(userId);
         }
-        JsonObject data;
-        try {
-            JsonElement parsed = JsonParser.parseString(payload == null ? "" : payload);
-            if (!parsed.isJsonObject()) {
-                return errorJson("VALIDATION", "Payload must be a JSON object.");
-            }
-            data = parsed.getAsJsonObject();
-        } catch (RuntimeException ex) {
-            return errorJson("VALIDATION", "Payload must be valid JSON.");
+        if (ProfileActions.PROFILE_UPDATE_AVATAR.equals(action)) {
+            return handleUpdateAvatar(userId, payload);
+        }
+        if (ProfileActions.PROFILE_UPDATE_BIRTHDATE.equals(action)) {
+            return handleUpdateBirthdate(userId, payload);
+        }
+        return "UNKNOWN_ACTION:" + action;
+    }
+
+    private String handleGetProfile(long userId) {
+        ProfileService.ProfileInfoResult result = service.getProfile(userId);
+        if (!result.ok()) {
+            return errorJson(result.errorCode(), result.message());
+        }
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", true);
+        out.addProperty("displayName", result.displayName());
+        out.addProperty("email", result.email());
+        if (result.birthdate() != null) {
+            out.addProperty("birthdate", result.birthdate());
+        } else {
+            out.add("birthdate", null);
+        }
+        return gson.toJson(out);
+    }
+
+    private String handleUpdateAvatar(long userId, String payload) {
+        JsonObject data = parseJsonObject(payload);
+        if (data == null) {
+            return errorJson("VALIDATION", "Payload must be a JSON object.");
         }
 
         String avatar = readString(data, "avatar");
@@ -44,6 +69,39 @@ public class ProfileHandler implements RequestHandler {
         out.addProperty("avatarName", result.avatarName());
         out.addProperty("avatarImage", result.avatarImage());
         return gson.toJson(out);
+    }
+
+    private String handleUpdateBirthdate(long userId, String payload) {
+        JsonObject data = parseJsonObject(payload);
+        if (data == null) {
+            return errorJson("VALIDATION", "Payload must be a JSON object.");
+        }
+        String rawBirthdate = readString(data, "birthdate");
+        LocalDate birthdate = null;
+        if (rawBirthdate != null && !rawBirthdate.isBlank()) {
+            try {
+                birthdate = LocalDate.parse(rawBirthdate.trim());
+            } catch (DateTimeParseException ex) {
+                return errorJson("VALIDATION", "Date of birth must be in YYYY-MM-DD format.");
+            }
+        }
+        ProfileService.BirthdateUpdateResult result = service.updateBirthdate(userId, birthdate);
+        if (!result.ok()) {
+            return errorJson(result.errorCode(), result.message());
+        }
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", true);
+        out.addProperty("birthdate", result.birthdate());
+        return gson.toJson(out);
+    }
+
+    private static JsonObject parseJsonObject(String payload) {
+        try {
+            JsonElement parsed = JsonParser.parseString(payload == null ? "" : payload);
+            return parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     private static String readString(JsonObject data, String field) {
