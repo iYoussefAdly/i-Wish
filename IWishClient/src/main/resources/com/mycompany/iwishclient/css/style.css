@@ -855,6 +855,15 @@
     -fx-max-height: 104;
 }
 
+.wish-card-mine {
+    -fx-background-color: #e3f4ea;
+    -fx-text-fill: #1f6b42;
+    -fx-background-radius: 999;
+    -fx-padding: 3 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
 .wish-head-sun {
     -fx-background-color: #ffe08f;
 }

@@ -253,10 +253,12 @@ public class FriendWishListController {
                 bow,
                 chip
         );
+        wish.mine = item.mine();
+        wish.mineLabel.getStyleClass().add("wish-card-mine");
         wishes.add(wish);
         chip.setOnAction(e -> openChipIn(wish));
 
-        body.getChildren().addAll(titleLabel, priceLabel, progressArea, statusLabel, actions);
+        body.getChildren().addAll(titleLabel, priceLabel, progressArea, statusLabel, wish.mineLabel, actions);
         VBox card = new VBox(head, body);
         card.getStyleClass().add("wish-card");
 
@@ -368,7 +370,7 @@ public class FriendWishListController {
             showAmountError(message);
             return;
         }
-
+        wish.mine = wish.mine.add(amount);
         wish.raised = response.raised();
         wish.remaining = response.remaining();
         updateWishCard(wish);
@@ -388,7 +390,8 @@ public class FriendWishListController {
 
         chipDialogIcon.setText(wish.icon);
         chipDialogTitle.setText("Chip in for " + wish.title);
-        chipDialogSubtitle.setText("For " + friendName + ", " + formatAmount(wish.targetPrice) + " EGP");
+        chipDialogSubtitle.setText("For " + friendName + ", " + formatAmount(wish.targetPrice) + " EGP"
+                + (wish.mine.signum() > 0 ? "\nYou already paid " + formatAmount(wish.mine) + " EGP" : ""));
         if (chipDialogNotice != null) {
             chipDialogNotice.setText(friendName + " sees nothing until it's fully paid, and never the amounts.");
         }
@@ -527,6 +530,7 @@ public class FriendWishListController {
             wish.chipButton.setText("Chip in");
             wish.chipButton.setDisable(false);
         }
+        showMine(wish);
     }
 
     private static void addStyleClass(Node node, String styleClass) {
@@ -548,5 +552,18 @@ public class FriendWishListController {
 
     private static String formatAmount(BigDecimal amount) {
         return new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US)).format(amount);
+    }
+
+    /**
+     * Tells me whether I already paid for this wish, and how much.
+     */
+    private void showMine(Wish wish) {
+        boolean paid = wish.mine.signum() > 0;
+        wish.mineLabel.setText(paid ? "✓ You paid " + formatAmount(wish.mine) + " EGP" : "");
+        wish.mineLabel.setVisible(paid);
+        wish.mineLabel.setManaged(paid);
+        if (!wish.isComplete()) {
+            wish.chipButton.setText(paid ? "Chip in again" : "Chip in");
+        }
     }
 }
