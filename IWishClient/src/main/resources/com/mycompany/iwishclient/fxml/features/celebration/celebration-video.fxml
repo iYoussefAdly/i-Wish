@@ -14,7 +14,6 @@
         <AnchorPane fx:id="confettiLayer" mouseTransparent="true" />
         <VBox alignment="CENTER" spacing="24.0">
             <children>
-                <HBox fx:id="giverAvatars" alignment="CENTER" minHeight="56.0" spacing="-8.0" />
                 <Label fx:id="celebrationTitle" alignment="CENTER" styleClass="celebration-title" text="Your gift is on its way!" textAlignment="CENTER" wrapText="true" />
                 <Label fx:id="celebrationSubtitle" alignment="CENTER" styleClass="celebration-subtitle" text="Your friends got it for you." textAlignment="CENTER" wrapText="true" />
                 <StackPane maxHeight="-Infinity" maxWidth="-Infinity" styleClass="celebration-frame">
