@@ -25,6 +25,16 @@ import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.ParallelTransition;
+import javafx.animation.PauseTransition;
+import javafx.animation.RotateTransition;
+import javafx.animation.SequentialTransition;
+import javafx.animation.TranslateTransition;
+import javafx.scene.Node;
+import javafx.scene.layout.VBox;
 
 /**
  * Celebration video ("Gift received") full-screen view.
@@ -113,6 +123,7 @@ public class CelebrationVideoController {
     private MediaPlayer mediaPlayer;
     private MediaView mediaView;
     private boolean mediaFailed;
+    private final List<Animation> animations = new ArrayList<>();
 
     @FXML
     private void initialize() {
@@ -128,6 +139,62 @@ public class CelebrationVideoController {
 
         populateConfetti();
         setUpVideo();
+        animateScreen();
+    }
+
+    private void animateScreen() {
+        VBox content = (VBox) celebrationTitle.getParent();
+        enter(celebrationTitle, 150);
+        enter(celebrationSubtitle, 350);
+        enter(videoContainer.getParent(), 550);
+        int i = 0;
+        for (Node piece : confettiLayer.getChildren()) {
+            dropConfetti(piece, i++);
+        }
+    }
+
+    private void enter(Node node, double delay) {
+        node.setOpacity(0);
+        Duration time = Duration.millis(550);
+        FadeTransition fade = new FadeTransition(time, node);
+        fade.setToValue(1);
+        ScaleTransition grow = new ScaleTransition(time, node);
+        grow.setFromX(0.85);
+        grow.setFromY(0.85);
+        grow.setToX(1);
+        grow.setToY(1);
+        TranslateTransition slide = new TranslateTransition(time, node);
+        slide.setFromY(30);
+        slide.setToY(0);
+        slide.setInterpolator(Interpolator.EASE_OUT);
+        ParallelTransition all = new ParallelTransition(fade, grow, slide);
+        all.setDelay(Duration.millis(delay));
+        play(all);
+    }
+
+    private void dropConfetti(Node piece, int i) {
+        piece.setTranslateY(-DESIGN_HEIGHT);
+        TranslateTransition fall = new TranslateTransition(Duration.millis(1100 + (i % 7) * 180), piece);
+        fall.setToY(0);
+        fall.setInterpolator(Interpolator.EASE_OUT);
+
+        TranslateTransition floating = new TranslateTransition(Duration.millis(1400 + (i % 5) * 250), piece);
+        floating.setByY(14);
+        floating.setAutoReverse(true);
+        floating.setCycleCount(Animation.INDEFINITE);
+
+        RotateTransition turn = new RotateTransition(Duration.millis(1800 + (i % 4) * 400), piece);
+        turn.setByAngle(i % 2 == 0 ? 60 : -60);
+        turn.setAutoReverse(true);
+        turn.setCycleCount(Animation.INDEFINITE);
+
+        play(new SequentialTransition(new PauseTransition(Duration.millis((i % 9) * 70)),
+                fall, new ParallelTransition(floating, turn)));
+    }
+
+    private void play(Animation animation) {
+        animations.add(animation);
+        animation.play();
     }
 
     /**
@@ -195,6 +262,7 @@ public class CelebrationVideoController {
 
     @FXML
     private void backToWishList() {
+        animations.forEach(Animation::stop);
         disposeVideo();
         try {
             SceneManager.showMain();
