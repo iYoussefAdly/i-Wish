@@ -88,13 +88,15 @@ public class MyWishListController {
 
     @FXML
     private void delete() {
-        if (!deleteButton.getText().startsWith("Confirm")) {
-            deleteButton.setText("Confirm delete");
+        if (!ConfirmDialog.show(deleteButton.getScene().getWindow(),
+                "Delete " + currentList.title() + "?",
+                "All wishes will be removed and unfinished gifts will be refunded.", "Delete")) {
             return;
         }
         String result = service.deleteList();
         if ("ERROR".equals(result) || "OFFLINE".equals(result)) {
-            showError("Could not delete your wish list. Please try again.");
+            showFeedback("Could not delete your wish list. Please try again.", true);
+            return;
         }
         titleField.clear();
         hideError();
