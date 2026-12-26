@@ -241,22 +241,6 @@ public class WishListService {
     }
 
     private void purgeItem(Connection conn, long wishItemId) throws SQLException {
-<<<<<<< HEAD
-    String[] statements = {
-        "DELETE FROM contribution WHERE wish_item_id = ?",
-        "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
-        "DELETE FROM message WHERE conversation_id IN "
-                + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
-        "DELETE FROM conversation_member WHERE conversation_id IN "
-                + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
-        "DELETE FROM conversation WHERE wish_item_id = ?",
-        "DELETE FROM wish_item WHERE wish_item_id = ?"
-    };
-    for (String sql : statements) {
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, wishItemId);
-            ps.executeUpdate();
-=======
         String[] statements = {
             "DELETE FROM contribution WHERE wish_item_id = ?",
             "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
@@ -272,10 +256,8 @@ public class WishListService {
                 ps.setLong(1, wishItemId);
                 ps.executeUpdate();
             }
->>>>>>> Implementation-Logic-of-Catalog-and-wishList
         }
     }
-}
 
     private boolean areFriends(Connection conn, long userId, long otherUserId) throws SQLException {
         String sql = "SELECT 1 FROM friendship WHERE status = 'ACCEPTED' "
