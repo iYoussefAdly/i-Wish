@@ -3,6 +3,7 @@ package com.mycompany.iwishclient.friend;
 import com.mycompany.iwishclient.contribution.ContributionResponse;
 import com.mycompany.iwishclient.contribution.ContributionService;
 import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
+import com.mycompany.iwishclient.feature.catalog.WishCards;
 import com.mycompany.iwishclient.feature.wishlist.WishListService;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
@@ -29,6 +30,9 @@ import javafx.scene.layout.VBox;
 
 public class FriendWishListController {
 
+    private static final double CARD_WIDTH = 280.0;
+    private static final double CARD_HEAD_HEIGHT = 104.0;
+    private static final double CARD_HEAD_ARC = 32.0;
     private static final double CARD_BAR_WIDTH = 252.0;
     private static final double DIALOG_BAR_WIDTH = 430.0;
     private static final BigDecimal FIFTY = BigDecimal.valueOf(50);
@@ -167,20 +171,22 @@ public class FriendWishListController {
         StackPane head = new StackPane();
         head.getStyleClass().addAll("wish-card-head", headColorFor(item.category()));
         Image picture = catalogService.picture(item.itemId());
+        if (picture == null || picture.isError()
+                || picture.getWidth() <= 0 || picture.getHeight() <= 0) {
+            picture = WishCards.bundledPicture(catalogService.find(item.itemId()));
+        }
         if (picture != null) {
             ImageView view = new ImageView(picture);
-            view.setFitWidth(120);
-            view.setFitHeight(80);
-            view.setPreserveRatio(true);
+            WishCards.fill(view, picture, CARD_WIDTH - 2, CARD_HEAD_HEIGHT, CARD_HEAD_ARC);
             head.getChildren().add(view);
         } else {
             Label iconLabel = new Label(iconText);
             iconLabel.getStyleClass().add("wish-card-icon");
             head.getChildren().add(iconLabel);
         }
-        head.setMinHeight(104);
-        head.setPrefHeight(104);
-        head.setMaxHeight(104);
+        head.setMinHeight(CARD_HEAD_HEIGHT);
+        head.setPrefHeight(CARD_HEAD_HEIGHT);
+        head.setMaxHeight(CARD_HEAD_HEIGHT);
 
         VBox body = new VBox(7);
         body.getStyleClass().add("wish-card-body");

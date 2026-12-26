@@ -24,11 +24,8 @@ public final class WishCards {
 
     public static VBox card(CatalogItemDto item, Node action, Image picture) {
         Image resolved = picture;
-        if (resolved == null && item.image() != null && !item.image().isBlank()) {
-            var url = App.class.getResource("images/" + item.image());
-            if (url != null) {
-                resolved = new Image(url.toExternalForm());
-            }
+        if (resolved == null) {
+            resolved = bundledPicture(item);
         }
         boolean hasPicture = resolved != null && !resolved.isError();
         if (!hasPicture) {
@@ -65,21 +62,48 @@ public final class WishCards {
         return card;
     }
 
+    /**
+     * Loads the picture bundled with the app for catalog items that have an
+     * {@code image} path (for example {@code gifts/headphones.png}).
+     * Returns {@code null} when the item has no usable bundled picture.
+     */
+    public static Image bundledPicture(CatalogItemDto item) {
+        if (item == null || item.image() == null || item.image().isBlank()) {
+            return null;
+        }
+        var url = App.class.getResource("images/" + item.image());
+        if (url == null) {
+            return null;
+        }
+        Image image = new Image(url.toExternalForm());
+        return image.isError() || image.getWidth() <= 0 || image.getHeight() <= 0 ? null : image;
+    }
+
     /** Covers the whole picture area, cropping the edges instead of stretching. */
     private static void fill(ImageView view, Image image) {
-        double width = CARD_WIDTH - 2;  
-        double scale = Math.max(width / image.getWidth(), PICTURE_HEIGHT / image.getHeight());
+        fill(view, image, CARD_WIDTH - 2, PICTURE_HEIGHT, 30);
+    }
+
+    /**
+     * Covers a picture area of the given size with the image, cropping the edges
+     * instead of stretching it. {@code arc} is the rounded-corner size (twice the radius).
+     */
+    public static void fill(ImageView view, Image image, double width, double height, double arc) {
+        if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
+            return;
+        }
+        double scale = Math.max(width / image.getWidth(), height / image.getHeight());
         double cropWidth = width / scale;
-        double cropHeight = PICTURE_HEIGHT / scale;
+        double cropHeight = height / scale;
         view.setViewport(new Rectangle2D((image.getWidth() - cropWidth) / 2,
                 (image.getHeight() - cropHeight) / 2, cropWidth, cropHeight));
         view.setFitWidth(width);
-        view.setFitHeight(PICTURE_HEIGHT);
+        view.setFitHeight(height);
+        view.setPreserveRatio(false);
 
- 
-        Rectangle clip = new Rectangle(width, PICTURE_HEIGHT + 30);
-        clip.setArcWidth(30);
-        clip.setArcHeight(30);
+        Rectangle clip = new Rectangle(width, height + arc);
+        clip.setArcWidth(arc);
+        clip.setArcHeight(arc);
         view.setClip(clip);
     }
 }
