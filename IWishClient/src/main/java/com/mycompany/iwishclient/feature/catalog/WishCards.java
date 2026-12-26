@@ -12,11 +12,13 @@ import javafx.scene.shape.Rectangle;
 
 import com.mycompany.iwishclient.App;
 import javafx.scene.Node;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 
 public final class WishCards {
 
-    private static final double CARD_WIDTH = 296;
-    private static final double PICTURE_HEIGHT = 160;
+    private static final double CARD_WIDTH = 252;
+    private static final double PICTURE_HEIGHT = 130;
 
     public static VBox card(CatalogItemDto item, Node action) {
         return card(item, action, null);
@@ -52,8 +54,11 @@ public final class WishCards {
         name.getStyleClass().add("heading-small");
         Label price = new Label(item.price().stripTrailingZeros().toPlainString() + " EGP");
         price.getStyleClass().add("muted");
-        VBox text = new VBox(6, name, price, action);
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);    
+        VBox text = new VBox(6, name, price, spacer, action);
         text.setStyle("-fx-padding: 14;");
+        VBox.setVgrow(text, Priority.ALWAYS);     
         VBox card = new VBox(tile, text);
         card.setPrefWidth(CARD_WIDTH);
         card.setMaxWidth(CARD_WIDTH);
@@ -64,8 +69,8 @@ public final class WishCards {
 
     /**
      * Loads the picture bundled with the app for catalog items that have an
-     * {@code image} path (for example {@code gifts/headphones.png}).
-     * Returns {@code null} when the item has no usable bundled picture.
+     * {@code image} path (for example {@code gifts/headphones.png}). Returns
+     * {@code null} when the item has no usable bundled picture.
      */
     public static Image bundledPicture(CatalogItemDto item) {
         if (item == null || item.image() == null || item.image().isBlank()) {
@@ -79,14 +84,17 @@ public final class WishCards {
         return image.isError() || image.getWidth() <= 0 || image.getHeight() <= 0 ? null : image;
     }
 
-    /** Covers the whole picture area, cropping the edges instead of stretching. */
+    /**
+     * Covers the whole picture area, cropping the edges instead of stretching.
+     */
     private static void fill(ImageView view, Image image) {
         fill(view, image, CARD_WIDTH - 2, PICTURE_HEIGHT, 30);
     }
 
     /**
-     * Covers a picture area of the given size with the image, cropping the edges
-     * instead of stretching it. {@code arc} is the rounded-corner size (twice the radius).
+     * Covers a picture area of the given size with the image, cropping the
+     * edges instead of stretching it. {@code arc} is the rounded-corner size
+     * (twice the radius).
      */
     public static void fill(ImageView view, Image image, double width, double height, double arc) {
         if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
