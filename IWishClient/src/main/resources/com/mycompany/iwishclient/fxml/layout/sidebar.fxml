@@ -68,11 +68,6 @@
         </ScrollPane>
     </VBox>
 
-    <VBox styleClass="sidebar-section">
-        <Label styleClass="section-label" text="Secret gift chats" />
-        <VBox fx:id="secretChatList" />
-    </VBox>
-
     <HBox fx:id="userArea" alignment="CENTER_LEFT" styleClass="user-area">
         <HBox alignment="CENTER_LEFT" spacing="10.0" HBox.hgrow="ALWAYS" onMouseClicked="#openProfile" styleClass="profile-trigger">
             <StackPane styleClass="avatar">

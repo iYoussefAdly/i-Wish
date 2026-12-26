@@ -39,8 +39,6 @@ public class SidebarController {
 
     private Consumer<String> onNavigate;
     @FXML
-    private VBox secretChatList;
-    @FXML
     private ImageView userAvatar;
 
     @FXML
