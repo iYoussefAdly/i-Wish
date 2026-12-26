@@ -68,7 +68,9 @@ public final class FriendEvents {
         Platform.runLater(() -> ONLINE.set(true));
     }
 
-    /** Skips the wait before the next reconnect. */
+    /**
+     * Skips the wait before the next reconnect.
+     */
     public static void retryNow() {
         RETRY.release();
     }
@@ -84,8 +86,9 @@ public final class FriendEvents {
                 server.sendLine("SUBSCRIBE|" + me + "|");
 
                 if (lost) {
+                    ServerConnection requests = new ServerConnection();
                     lost = false;
-                    Platform.runLater(() -> ONLINE.set(true));
+                    Platform.runLater(() -> reconnected(me, requests));
                 }
 
                 while (Thread.currentThread() == worker && !Thread.currentThread().isInterrupted()) {
@@ -133,6 +136,30 @@ public final class FriendEvents {
             }
         }
     }
+
+    private static void reconnected(long me, ServerConnection requests) {
+        User current = Session.getCurrentUser();
+        if (current == null || current.id() != me) {
+            closeQuietly(requests);
+            return;
+        }
+        Session.setServerConnection(requests);
+        ONLINE.set(true);
+        CHANGES.set(CHANGES.get() + 1);
+        WISHLIST_CHANGES.set(WISHLIST_CHANGES.get() + 1);
+    }
+//    private static void reconnected(long me, ServerConnection requests) {
+//            User current = Session.getCurrentUser();
+//            if (current == null || current.id() != me) {
+//                    closeQuietly(requests);
+//                    return;
+//            }
+//
+//            Session.setServerConnection(requests);
+//            ONLINE.set(true);
+//            CHANGES.set(CHANGES.get() + 1);
+//            WISHLIST_CHANGES.set(WISHLIST_CHANGES.get() + 1);
+//    }
 
     private static void disconnected(long me) {
         User current = Session.getCurrentUser();
