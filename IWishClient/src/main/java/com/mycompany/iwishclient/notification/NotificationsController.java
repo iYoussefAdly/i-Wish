@@ -8,6 +8,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mycompany.iwishclient.friend.FriendEvents;
 import com.mycompany.iwishclient.friend.FriendService;
+import com.mycompany.iwishclient.navigation.SceneManager;
+import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
 import javafx.beans.value.ChangeListener;
@@ -83,9 +85,12 @@ public class NotificationsController implements Initializable {
 
         HBox row = new HBox(14, iconBox, text);
 
+        long notificationId = item.get("notificationId").getAsLong();
+        boolean canCelebrate = booleanValue(item, "canCelebrate");
+        long wishItemId = longValue(item, "wishItemId");
+
         if (item.get("canRespond").getAsBoolean()) {
             long actorId = item.get("actorId").getAsLong();
-            long notificationId = item.get("notificationId").getAsLong();
             Button accept = answerButton("Accept", "button-primary", actorId, true);
             Button decline = answerButton("Decline", "button-secondary", actorId, false);
             accept.addEventHandler(ActionEvent.ACTION, e -> markRead(notificationId));
@@ -93,12 +98,32 @@ public class NotificationsController implements Initializable {
             row.getChildren().addAll(accept, decline);
         }
 
+        if (canCelebrate && wishItemId > 0) {
+            String itemName = stringValue(item, "itemName");
+            Button watch = new Button("▶ Watch the video");
+            watch.getStyleClass().add("button-primary");
+            watch.setMinWidth(Button.USE_PREF_SIZE);
+            watch.setOnAction(e -> openCelebration(wishItemId, notificationId, itemName));
+            row.getChildren().add(watch);
+
+            text.setCursor(Cursor.HAND);
+            text.setOnMouseClicked(e -> {
+                e.consume();
+                openCelebration(wishItemId, notificationId, itemName);
+            });
+            iconBox.setCursor(Cursor.HAND);
+            iconBox.setOnMouseClicked(e -> {
+                e.consume();
+                openCelebration(wishItemId, notificationId, itemName);
+            });
+        }
+
         String createdAt = item.get("createdAt").getAsString();
         Label time = new Label(createdAt.substring(0, Math.min(16, createdAt.length())));
         time.getStyleClass().add("muted");
         time.setMinWidth(Label.USE_PREF_SIZE);
         row.getChildren().add(time);
-        long deleteId = item.get("notificationId").getAsLong();
+        long deleteId = notificationId;
         Button delete = new Button("✕");
         delete.getStyleClass().add("button-danger");
         delete.setMinWidth(Button.USE_PREF_SIZE);
@@ -108,12 +133,12 @@ public class NotificationsController implements Initializable {
         });
         row.getChildren().add(delete);
 
-        row.getStyleClass().add(item.get("isRead").getAsBoolean() ? "notice" : "notice-unread");
+        boolean unread = !item.get("isRead").getAsBoolean();
+        row.getStyleClass().add(unread ? "notice-unread" : "notice");
         row.setAlignment(Pos.CENTER_LEFT);
-        if (!item.get("isRead").getAsBoolean()) {
-            long id = item.get("notificationId").getAsLong();
+        if (unread) {
             row.setCursor(Cursor.HAND);
-            row.setOnMouseClicked(e -> markRead(id));
+            row.setOnMouseClicked(e -> markRead(notificationId));
         }
         return row;
     }
@@ -135,6 +160,12 @@ public class NotificationsController implements Initializable {
                 "icon-user-plus";
             case "FRIEND_ACCEPTED" ->
                 "icon-check";
+            case "GIFT_FUNDED" ->
+                "icon-heart";
+            case "GIFT_RECEIVED" ->
+                "wrapped-gift";
+            case "CONTRIBUTION_REFUNDED" ->
+                "icon-retry";
             default ->
                 "wrapped-gift";
         };
@@ -146,6 +177,12 @@ public class NotificationsController implements Initializable {
                 "Friend request";
             case "FRIEND_ACCEPTED" ->
                 "Request accepted";
+            case "GIFT_FUNDED" ->
+                "Gift fully funded";
+            case "GIFT_RECEIVED" ->
+                "Your gift is ready";
+            case "CONTRIBUTION_REFUNDED" ->
+                "Contribution refunded";
             default ->
                 "Wish list update";
         };
@@ -154,5 +191,29 @@ public class NotificationsController implements Initializable {
     private void markRead(long id) {
         service.markRead(id);
         FriendEvents.CHANGES.set(FriendEvents.CHANGES.get() + 1);   // reloads the list and the bell
+    }
+
+    private void openCelebration(long wishItemId, long notificationId, String itemName) {
+        markRead(notificationId);
+        try {
+            SceneManager.showCelebrationVideo(wishItemId, itemName);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not load the celebration video screen", ex);
+        }
+    }
+
+    private static boolean booleanValue(JsonObject item, String key) {
+        JsonElement value = item.get(key);
+        return value != null && !value.isJsonNull() && value.getAsBoolean();
+    }
+
+    private static long longValue(JsonObject item, String key) {
+        JsonElement value = item.get(key);
+        return value == null || value.isJsonNull() ? 0L : value.getAsLong();
+    }
+
+    private static String stringValue(JsonObject item, String key) {
+        JsonElement value = item.get(key);
+        return value == null || value.isJsonNull() ? null : value.getAsString();
     }
 }

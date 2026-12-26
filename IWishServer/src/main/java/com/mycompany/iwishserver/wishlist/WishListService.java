@@ -1,5 +1,7 @@
 package com.mycompany.iwishserver.wishlist;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.mycompany.iwishserver.contribution.CancelResult;
 import com.mycompany.iwishserver.contribution.ContributionService;
 import com.mycompany.iwishserver.db.Database;
@@ -52,9 +54,8 @@ public class WishListService {
         }
     }
 
-//      Names of everyone who paid for this gift, tab separated, in order of
-//      first contribution.
-    private String givers(Connection conn, long wishItemId) throws SQLException {
+//      Names of everyone who paid for this gift, in order of first contribution.
+    private List<String> giverNames(Connection conn, long wishItemId) throws SQLException {
         String sql = "SELECT u.display_name FROM contribution co "
                 + "JOIN user_app u ON u.user_id = co.contributor_id "
                 + "WHERE co.wish_item_id = ? AND co.status = 'ACTIVE' "
@@ -64,11 +65,80 @@ public class WishListService {
             ps.setLong(1, wishItemId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    names.add(escape(rs.getString(1)).replace("\t", " "));
+                    String name = rs.getString(1);
+                    names.add(name == null ? "" : name.trim());
                 }
             }
         }
-        return String.join("\t", names);
+        return names;
+    }
+
+    // Names of everyone who paid for this gift, tab separated, for the protocol.
+    private String givers(Connection conn, long wishItemId) throws SQLException {
+        List<String> escaped = new ArrayList<>();
+        for (String name : giverNames(conn, wishItemId)) {
+            escaped.add(escape(name).replace("\t", " "));
+        }
+        return String.join("\t", escaped);
+    }
+
+    /** Celebration details for the owner of a fully funded wish item. */
+    public String celebration(long userId, long wishItemId) {
+        if (userId <= 0) {
+            return celebrationError("UNAUTHENTICATED", "Sign in first.");
+        }
+        if (wishItemId <= 0) {
+            return celebrationError("VALIDATION", "wishItemId must be a positive number.");
+        }
+        String sql = "SELECT wl.owner_id, wi.status, ci.name "
+                + "FROM wish_item wi "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "JOIN catalog_item ci ON ci.item_id = wi.item_id "
+                + "WHERE wi.wish_item_id = ?";
+        try (Connection conn = Database.getConnection()) {
+            long ownerId;
+            String status;
+            String itemName;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, wishItemId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return celebrationError("NOT_FOUND", "This gift could not be found.");
+                    }
+                    ownerId = rs.getLong("owner_id");
+                    status = rs.getString("status");
+                    itemName = rs.getString("name");
+                }
+            }
+            if (ownerId != userId) {
+                return celebrationError("FORBIDDEN", "Only the owner of this wish can open its celebration.");
+            }
+            if (!"COMPLETED".equals(status)) {
+                return celebrationError("CONFLICT", "This gift is not fully funded yet.");
+            }
+            JsonArray givers = new JsonArray();
+            for (String name : giverNames(conn, wishItemId)) {
+                if (!name.isBlank()) {
+                    givers.add(name);
+                }
+            }
+            JsonObject out = new JsonObject();
+            out.addProperty("ok", true);
+            out.addProperty("wishItemId", wishItemId);
+            out.addProperty("itemName", itemName == null ? "" : itemName);
+            out.add("givers", givers);
+            return out.toString();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not load celebration: " + e.getMessage(), e);
+        }
+    }
+
+    private static String celebrationError(String errorCode, String message) {
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", false);
+        out.addProperty("errorCode", errorCode);
+        out.addProperty("message", message);
+        return out.toString();
     }
 
     public String addItem(long ownerId, long itemId) {
@@ -241,22 +311,6 @@ public class WishListService {
     }
 
     private void purgeItem(Connection conn, long wishItemId) throws SQLException {
-<<<<<<< HEAD
-    String[] statements = {
-        "DELETE FROM contribution WHERE wish_item_id = ?",
-        "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
-        "DELETE FROM message WHERE conversation_id IN "
-                + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
-        "DELETE FROM conversation_member WHERE conversation_id IN "
-                + "(SELECT conversation_id FROM conversation WHERE wish_item_id = ?)",
-        "DELETE FROM conversation WHERE wish_item_id = ?",
-        "DELETE FROM wish_item WHERE wish_item_id = ?"
-    };
-    for (String sql : statements) {
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, wishItemId);
-            ps.executeUpdate();
-=======
         String[] statements = {
             "DELETE FROM contribution WHERE wish_item_id = ?",
             "UPDATE notification SET wish_item_id = NULL WHERE wish_item_id = ?",
@@ -272,10 +326,8 @@ public class WishListService {
                 ps.setLong(1, wishItemId);
                 ps.executeUpdate();
             }
->>>>>>> Implementation-Logic-of-Catalog-and-wishList
         }
     }
-}
 
     private boolean areFriends(Connection conn, long userId, long otherUserId) throws SQLException {
         String sql = "SELECT 1 FROM friendship WHERE status = 'ACCEPTED' "

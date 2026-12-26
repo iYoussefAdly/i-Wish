@@ -126,16 +126,7 @@ public class MainController {
         pageTitle.setText(friendName + "'s wish list");
         FXMLLoader loader = load("friends", "friend-wishlist");
         FriendWishListController controller = loader.getController();
-        controller.setOnWishCompleted(this::showCelebrationVideo);
         controller.setFriend(friendId, friendName);
-    }
-
-    private void showCelebrationVideo(String wishTitle) {
-        try {
-            SceneManager.showCelebrationVideo(wishTitle);
-        } catch (IOException ex) {
-            throw new IllegalStateException("Could not load the celebration video screen", ex);
-        }
     }
 
     private void showMyWishList() {

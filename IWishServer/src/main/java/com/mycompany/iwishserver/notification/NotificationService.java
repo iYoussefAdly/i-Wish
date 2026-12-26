@@ -11,6 +11,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.mycompany.iwishserver.Notifier;
 import java.sql.Statement;
@@ -24,10 +25,15 @@ public class NotificationService {
 
     public String listNotifications(long userId) {
         String sql = "SELECT n.notification_id, n.type, n.body, n.is_read, n.created_at, "
-                + "n.actor_id, u.avatar_id, "
+                + "n.actor_id, n.wish_item_id, u.avatar_id, ci.name AS item_name, "
+                + "(n.type = 'GIFT_RECEIVED' AND wi.status = 'COMPLETED' "
+                + "AND wl.owner_id = n.recipient_id) AS can_celebrate, "
                 + "(n.type = 'FRIEND_REQUEST' AND f.status = 'PENDING') AS can_respond "
                 + "FROM notification n "
                 + "LEFT JOIN user_app u ON u.user_id = n.actor_id "
+                + "LEFT JOIN wish_item wi ON wi.wish_item_id = n.wish_item_id "
+                + "LEFT JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "LEFT JOIN catalog_item ci ON ci.item_id = wi.item_id "
                 + "LEFT JOIN friendship f ON f.user_low_id = LEAST(n.actor_id, n.recipient_id) "
                 + "AND f.user_high_id = GREATEST(n.actor_id, n.recipient_id) "
                 + "AND f.requester_id = n.actor_id "
@@ -45,6 +51,19 @@ public class NotificationService {
                     item.addProperty("createdAt", rs.getString("created_at"));
                     item.addProperty("actorId", rs.getLong("actor_id"));
                     item.addProperty("avatarId", rs.getLong("avatar_id"));
+                    long wishItemId = rs.getLong("wish_item_id");
+                    if (rs.wasNull()) {
+                        item.add("wishItemId", JsonNull.INSTANCE);
+                    } else {
+                        item.addProperty("wishItemId", wishItemId);
+                    }
+                    String itemName = rs.getString("item_name");
+                    if (itemName == null) {
+                        item.add("itemName", JsonNull.INSTANCE);
+                    } else {
+                        item.addProperty("itemName", itemName);
+                    }
+                    item.addProperty("canCelebrate", rs.getBoolean("can_celebrate"));
                     item.addProperty("canRespond", rs.getBoolean("can_respond"));
                     result.add(item);
                 }

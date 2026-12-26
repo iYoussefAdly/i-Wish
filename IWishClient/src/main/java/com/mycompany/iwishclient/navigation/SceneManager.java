@@ -42,18 +42,30 @@ public final class SceneManager {
     }
 
     public static void showCelebrationVideo() throws IOException {
-        showCelebrationVideo(null);
+        openCelebration(null, null);
     }
 
-  
     public static void showCelebrationVideo(String wishTitle) throws IOException {
+        openCelebration(null, wishTitle);
+    }
+
+    public static void showCelebrationVideo(long wishItemId, String fallbackTitle) throws IOException {
+        openCelebration(wishItemId, fallbackTitle);
+    }
+
+    private static void openCelebration(Long wishItemId, String fallbackTitle) throws IOException {
         URL url = App.class.getResource("fxml/features/celebration/celebration-video.fxml");
         if (url == null) {
             throw new IOException("FXML resource not found: fxml/features/celebration/celebration-video.fxml");
         }
         FXMLLoader loader = new FXMLLoader(url);
         Parent root = loader.load();
-        loader.<CelebrationVideoController>getController().setWishTitle(wishTitle);
+        CelebrationVideoController controller = loader.getController();
+        if (wishItemId == null) {
+            controller.setWishTitle(fallbackTitle);
+        } else {
+            controller.setWish(wishItemId, fallbackTitle);
+        }
         switchScene(root);
     }
 

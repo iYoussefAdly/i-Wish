@@ -19,6 +19,7 @@ public class WishListHandler implements RequestHandler {
             case WishListActions.WISH_ITEMS_GET:
             case WishListActions.WISH_ITEM_ADD:
             case WishListActions.WISH_ITEM_REMOVE:
+            case WishListActions.WISH_CELEBRATION_GET:
             case WishListActions.FRIEND_WISH_LIST_GET:
             case WishListActions.FRIEND_WISH_ITEMS_GET:
                 return true;
@@ -43,6 +44,8 @@ public class WishListHandler implements RequestHandler {
                     return service.addItem(userId, parseId(payload));
                 case WishListActions.WISH_ITEM_REMOVE:
                     return removeItemJson(userId, payload);
+                case WishListActions.WISH_CELEBRATION_GET:
+                    return celebrationJson(userId, payload);
                 case WishListActions.FRIEND_WISH_LIST_GET:
                     return service.friendList(userId, parseId(payload));
                 case WishListActions.FRIEND_WISH_ITEMS_GET:
@@ -73,6 +76,20 @@ public class WishListHandler implements RequestHandler {
             return gson.toJson(out);
         }
         return errorJson(result.errorCode(), result.message());
+    }
+
+    private String celebrationJson(long userId, String payload) {
+        long wishItemId;
+        try {
+            wishItemId = parseId(payload);
+        } catch (NumberFormatException ex) {
+            return errorJson("VALIDATION", "wishItemId must be a positive number.");
+        }
+        try {
+            return service.celebration(userId, wishItemId);
+        } catch (RuntimeException ex) {
+            return errorJson("INTERNAL", "Could not load the celebration.");
+        }
     }
 
     private String errorJson(String errorCode, String message) {

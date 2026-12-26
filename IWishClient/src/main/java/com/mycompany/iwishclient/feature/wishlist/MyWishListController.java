@@ -5,6 +5,8 @@ import com.mycompany.common.ui.ConfirmDialog;
 import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
 import com.mycompany.iwishclient.feature.catalog.WishCards;
 import com.mycompany.iwishclient.friend.FriendEvents;
+import com.mycompany.iwishclient.navigation.SceneManager;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -155,8 +157,12 @@ public class MyWishListController {
                 Label gift = new Label(giftFrom(item.givers()));
                 gift.getStyleClass().add("gift-from");
                 gift.setWrapText(true);
-                VBox.setMargin(gift, new Insets(10, 0, 4, 0));
-                footer = gift;
+                Button watch = new Button("▶ Watch the video");
+                watch.getStyleClass().add("button-primary");
+                watch.setOnAction(e -> openCelebration(item.wishItemId(), item.name()));
+                VBox giftBox = new VBox(8, gift, watch);
+                VBox.setMargin(giftBox, new Insets(10, 0, 4, 0));
+                footer = giftBox;
             }
             CatalogItemDto dto = catalogService.find(item.itemId());
             if (dto == null) {
@@ -165,6 +171,14 @@ public class MyWishListController {
             }
             cards.getChildren().add(WishCards.card(dto, footer,
                     catalogService.picture(item.itemId())));
+        }
+    }
+
+    private void openCelebration(long wishItemId, String itemName) {
+        try {
+            SceneManager.showCelebrationVideo(wishItemId, itemName);
+        } catch (IOException ex) {
+            showFeedback("Could not open the celebration video. Please try again.", true);
         }
     }
 

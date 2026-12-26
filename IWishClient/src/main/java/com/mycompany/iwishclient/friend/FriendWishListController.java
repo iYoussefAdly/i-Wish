@@ -10,7 +10,6 @@ import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
@@ -83,12 +82,6 @@ public class FriendWishListController {
     private Wish activeWish;
     private long friendId;
     private String friendName = "your friend";
-
-    private Consumer<String> onWishCompleted;
-
-    public void setOnWishCompleted(Consumer<String> onWishCompleted) {
-        this.onWishCompleted = onWishCompleted;
-    }
 
     private static final class Wish {
 
@@ -375,13 +368,7 @@ public class FriendWishListController {
         wish.remaining = response.remaining();
         updateWishCard(wish);
 
-        boolean completed = response.completed();
-        String title = wish.title;
         closeChipDialog();
-
-        if (completed && onWishCompleted != null) {
-            onWishCompleted.accept(title);
-        }
     }
 
     private void openChipIn(Wish wish) {

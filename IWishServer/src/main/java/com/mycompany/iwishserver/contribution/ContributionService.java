@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.mycompany.common.model.NotificationType;
+import com.mycompany.iwishserver.Notifier;
 import com.mycompany.iwishserver.notification.NotificationService;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -92,6 +93,7 @@ public class ContributionService {
         }
 
         amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+        Set<Long> notifyRecipients = new LinkedHashSet<>();
 
         try (Connection conn = Database.getConnection()) {
             conn.setAutoCommit(false);
@@ -192,9 +194,11 @@ public class ContributionService {
                                 wishItemId,
                                 fundedBody
                         );
+                        notifyRecipients.add(recipientId);
                     }
 
-                    String receivedBody = "Your wish \"" + wishItem.itemName() + "\" has been fully funded!";
+                    String receivedBody = "Your wish \"" + wishItem.itemName()
+                            + "\" has been fully funded! Watch your celebration video to see who got it for you.";
                     notificationService.create(
                             conn,
                             wishItem.ownerId(),
@@ -203,8 +207,12 @@ public class ContributionService {
                             wishItemId,
                             receivedBody
                     );
+                    notifyRecipients.add(wishItem.ownerId());
                 }
                 conn.commit();
+                for (Long recipientId : notifyRecipients) {
+                    Notifier.push(recipientId, "NOTIFICATIONS_CHANGED");
+                }
                 return ContributionResult.success(
                         newRaised.setScale(2),
                         newRemaining.setScale(2),
@@ -250,6 +258,7 @@ public class ContributionService {
             return CancelResult.failure("VALIDATION", "wishItemId must be positive.");
         }
 
+        Set<Long> notifyRecipients = new LinkedHashSet<>();
         try (Connection conn = Database.getConnection()) {
             conn.setAutoCommit(false);
             try {
@@ -319,9 +328,13 @@ public class ContributionService {
                             wishItemId,
                             body
                     );
+                    notifyRecipients.add(c.contributorId());
                 }
 
                 conn.commit();
+                for (Long recipientId : notifyRecipients) {
+                    Notifier.push(recipientId, "NOTIFICATIONS_CHANGED");
+                }
                 return CancelResult.success(refundedCount, refundedTotal.setScale(2));
 
             } catch (SQLException e) {

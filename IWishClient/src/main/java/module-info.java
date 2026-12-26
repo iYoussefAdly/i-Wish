@@ -1,6 +1,7 @@
 module com.mycompany.iwishclient {
     requires javafx.controls;
     requires javafx.fxml;
+    requires javafx.media;
     requires java.base;
     requires Common;
     requires com.google.gson;

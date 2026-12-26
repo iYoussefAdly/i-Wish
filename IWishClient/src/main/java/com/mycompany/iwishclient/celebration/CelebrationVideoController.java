@@ -1,16 +1,30 @@
 package com.mycompany.iwishclient.celebration;
 
+import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.navigation.SceneManager;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
+import javafx.animation.ScaleTransition;
 import javafx.fxml.FXML;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.MediaView;
 import javafx.scene.shape.Rectangle;
-
-import com.mycompany.iwishclient.navigation.SceneManager;
+import javafx.util.Duration;
 
 /**
  * Celebration video ("Gift received") full-screen view.
@@ -22,6 +36,7 @@ public class CelebrationVideoController {
     private static final double VIDEO_WIDTH = 640.0;
     private static final double VIDEO_HEIGHT = 360.0;
     private static final double VIDEO_ARC = 40.0;
+    private static final String VIDEO_RESOURCE = "/com/mycompany/iwishclient/videos/celebration.mp4";
 
     private static final ConfettiSpec[] CONFETTI_SPECS = {
         new ConfettiSpec(0.07, 712.03, 17.894, 19.077, 10.314, 16.106, -36.7, "confetti-ribbon"),
@@ -77,10 +92,27 @@ public class CelebrationVideoController {
     private Label celebrationTitle;
 
     @FXML
+    private Label celebrationSubtitle;
+
+    @FXML
     private AnchorPane confettiLayer;
 
     @FXML
     private AnchorPane videoContainer;
+
+    @FXML
+    private AnchorPane poster;
+
+    @FXML
+    private Button playButton;
+
+    @FXML
+    private Label videoTime;
+
+    private final CelebrationService celebrationService = new CelebrationService();
+    private MediaPlayer mediaPlayer;
+    private MediaView mediaView;
+    private boolean mediaFailed;
 
     @FXML
     private void initialize() {
@@ -95,6 +127,7 @@ public class CelebrationVideoController {
         videoContainer.setClip(videoClip);
 
         populateConfetti();
+        setUpVideo();
     }
 
     /** Sets the wish name shown in "Your <wish> is on its way!". */
@@ -102,15 +135,227 @@ public class CelebrationVideoController {
         if (wishTitle == null || wishTitle.isBlank()) {
             return;
         }
-        celebrationTitle.setText("Your " + wishTitle.toLowerCase(Locale.US) + " is on its way!");
+        celebrationTitle.setText("Your " + wishTitle.trim().toLowerCase(Locale.US) + " is on its way!");
+    }
+
+    /** Loads the real wish title and giver names for the owner's celebration. */
+    public void setWish(long wishItemId, String fallbackTitle) {
+        setWishTitle(fallbackTitle);
+        if (wishItemId <= 0) {
+            return;
+        }
+        CelebrationService.CelebrationDetails details = celebrationService.load(wishItemId);
+        if (!details.ok()) {
+            return;
+        }
+        if (!details.itemName().isBlank()) {
+            setWishTitle(details.itemName());
+        }
+        celebrationSubtitle.setText(giversLine(details.givers()));
+    }
+
+    private static String giversLine(List<String> givers) {
+        List<String> names = new ArrayList<>();
+        for (String giver : givers) {
+            if (giver == null || giver.isBlank()) {
+                continue;
+            }
+            names.add(giver.trim().split("\\s+")[0]);
+        }
+        if (names.isEmpty()) {
+            return "Your friends got it for you.";
+        }
+        if (names.size() == 1) {
+            return names.get(0) + " got it for you.";
+        }
+        int last = names.size() - 1;
+        return String.join(", ", names.subList(0, last)) + " and " + names.get(last) + " got it for you.";
+    }
+
+    @FXML
+    private void playVideo() {
+        if (mediaPlayer == null || mediaFailed) {
+            playFallbackCelebration();
+            return;
+        }
+        MediaPlayer.Status status = mediaPlayer.getStatus();
+        if (status == MediaPlayer.Status.PLAYING) {
+            mediaPlayer.pause();
+            showPlayButton(true);
+            return;
+        }
+        poster.setVisible(false);
+        showPlayButton(false);
+        mediaPlayer.play();
     }
 
     @FXML
     private void backToWishList() {
+        disposeVideo();
         try {
             SceneManager.showMain();
         } catch (IOException ex) {
             throw new IllegalStateException(ex);
+        }
+    }
+
+    private void setUpVideo() {
+        URL resource = App.class.getResource(VIDEO_RESOURCE);
+        if (resource == null) {
+            mediaFailed = true;
+            return;
+        }
+        try {
+            Media media = new Media(mediaUri(resource));
+            mediaPlayer = new MediaPlayer(media);
+            mediaView = new MediaView(mediaPlayer);
+            mediaView.setPreserveRatio(false);
+            fill(mediaView, media.getWidth(), media.getHeight());
+            mediaView.setOnMouseClicked(e -> playVideo());
+            videoContainer.getChildren().add(0, mediaView);
+
+            media.widthProperty().addListener((obs, old, value) -> applyVideoFit());
+            media.heightProperty().addListener((obs, old, value) -> applyVideoFit());
+            mediaPlayer.setOnReady(() -> {
+                applyVideoFit();
+                updateTime(mediaPlayer.getCurrentTime());
+            });
+            mediaPlayer.setOnError(() -> handleMediaError());
+            media.setOnError(() -> handleMediaError());
+            mediaPlayer.setOnEndOfMedia(() -> {
+                mediaPlayer.stop();
+                poster.setVisible(true);
+                showPlayButton(true);
+                updateTime(Duration.ZERO);
+            });
+            mediaPlayer.currentTimeProperty().addListener((obs, old, value) -> updateTime(value));
+            mediaPlayer.totalDurationProperty().addListener((obs, old, value) -> updateTime(mediaPlayer.getCurrentTime()));
+        } catch (RuntimeException ex) {
+            mediaFailed = true;
+            disposeVideo();
+        }
+    }
+
+    /**
+     * Covers the whole video card with the video, cropping the edges instead of
+     * stretching it, the same way catalog pictures fill their cards.
+     */
+    private static void fill(MediaView view, double mediaWidth, double mediaHeight) {
+        if (mediaWidth <= 0 || mediaHeight <= 0) {
+            view.setViewport(null);
+            view.setFitWidth(VIDEO_WIDTH);
+            view.setFitHeight(VIDEO_HEIGHT);
+            return;
+        }
+        double scale = Math.max(VIDEO_WIDTH / mediaWidth, VIDEO_HEIGHT / mediaHeight);
+        double cropWidth = VIDEO_WIDTH / scale;
+        double cropHeight = VIDEO_HEIGHT / scale;
+        view.setViewport(new Rectangle2D((mediaWidth - cropWidth) / 2,
+                (mediaHeight - cropHeight) / 2, cropWidth, cropHeight));
+        view.setFitWidth(VIDEO_WIDTH);
+        view.setFitHeight(VIDEO_HEIGHT);
+    }
+
+    private void applyVideoFit() {
+        MediaView view = mediaView;
+        MediaPlayer player = mediaPlayer;
+        if (view == null || player == null) {
+            return;
+        }
+        Media media = player.getMedia();
+        fill(view, media == null ? 0 : media.getWidth(), media == null ? 0 : media.getHeight());
+    }
+
+    private void handleMediaError() {
+        mediaFailed = true;
+        disposeVideo();
+        poster.setVisible(true);
+        showPlayButton(true);
+        videoTime.setText("0:00");
+    }
+
+    private static String mediaUri(URL resource) {
+        try {
+            Path path = Path.of(resource.toURI());
+            if (Files.isRegularFile(path)) {
+                return path.toUri().toString();
+            }
+        } catch (Exception ignored) {
+            // Fall through and copy the resource out of the jar/classpath.
+        }
+        try {
+            Path temp = Files.createTempFile("iwish-celebration-", ".mp4");
+            temp.toFile().deleteOnExit();
+            try (InputStream in = resource.openStream()) {
+                Files.copy(in, temp, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return temp.toUri().toString();
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not prepare the celebration video", ex);
+        }
+    }
+
+    private void updateTime(Duration current) {
+        if (mediaPlayer == null) {
+            videoTime.setText("0:00");
+            return;
+        }
+        Duration total = mediaPlayer.getTotalDuration();
+        if (current == null || current.lessThan(Duration.ZERO)) {
+            current = Duration.ZERO;
+        }
+        if (total == null || total.isUnknown() || total.isIndefinite() || total.lessThanOrEqualTo(Duration.ZERO)) {
+            videoTime.setText(formatTime(current));
+            return;
+        }
+        if (current.greaterThan(total)) {
+            current = total;
+        }
+        videoTime.setText(formatTime(current) + " / " + formatTime(total));
+    }
+
+    private static String formatTime(Duration duration) {
+        long seconds = Math.max(0L, (long) Math.floor(duration.toSeconds()));
+        return String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60);
+    }
+
+    private void showPlayButton(boolean visible) {
+        playButton.setVisible(visible);
+        playButton.setManaged(visible);
+    }
+
+    private void playFallbackCelebration() {
+        if (playButton.isDisabled()) {
+            return;
+        }
+        playButton.setDisable(true);
+        ScaleTransition bounce = new ScaleTransition(Duration.millis(320), poster);
+        bounce.setFromX(1.0);
+        bounce.setFromY(1.0);
+        bounce.setToX(1.05);
+        bounce.setToY(1.05);
+        bounce.setAutoReverse(true);
+        bounce.setCycleCount(6);
+        bounce.setOnFinished(e -> playButton.setDisable(false));
+        bounce.play();
+    }
+
+    private void disposeVideo() {
+        MediaPlayer player = mediaPlayer;
+        mediaPlayer = null;
+        if (player != null) {
+            try {
+                player.stop();
+            } catch (RuntimeException ignored) {
+            }
+            try {
+                player.dispose();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (mediaView != null) {
+            videoContainer.getChildren().remove(mediaView);
+            mediaView = null;
         }
     }
 

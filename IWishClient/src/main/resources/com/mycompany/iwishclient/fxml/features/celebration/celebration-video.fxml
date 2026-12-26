@@ -34,20 +34,24 @@
                         </ImageView>
                     </children>
                 </HBox>
-                <Label fx:id="celebrationTitle" alignment="CENTER" styleClass="celebration-title" text="Your desk lamp is on its way!" textAlignment="CENTER" wrapText="true" />
-                <Label alignment="CENTER" styleClass="celebration-subtitle" text="Omar, Mona and Youssef got it for you." textAlignment="CENTER" wrapText="true" />
+                <Label fx:id="celebrationTitle" alignment="CENTER" styleClass="celebration-title" text="Your gift is on its way!" textAlignment="CENTER" wrapText="true" />
+                <Label fx:id="celebrationSubtitle" alignment="CENTER" styleClass="celebration-subtitle" text="Your friends got it for you." textAlignment="CENTER" wrapText="true" />
                 <AnchorPane fx:id="videoContainer" styleClass="celebration-video">
                     <children>
-                        <Region styleClass="celebration-gift-box" AnchorPane.leftAnchor="215.0" AnchorPane.topAnchor="190.0" />
-                        <Region styleClass="celebration-gift-ribbon" AnchorPane.leftAnchor="304.0" AnchorPane.topAnchor="190.0" />
-                        <Region styleClass="celebration-gift-lid" AnchorPane.leftAnchor="200.0" AnchorPane.topAnchor="156.0" />
-                        <Region styleClass="celebration-gift-lid-ribbon" AnchorPane.leftAnchor="304.0" AnchorPane.topAnchor="156.0" />
-                        <ImageView fitHeight="108.0" fitWidth="126.0" pickOnBounds="false" preserveRatio="true" AnchorPane.leftAnchor="257.0" AnchorPane.topAnchor="70.0">
-                            <image>
-                                <Image url="@../../../images/bow.png" />
-                            </image>
-                        </ImageView>
-                        <Button mnemonicParsing="false" styleClass="celebration-play-button" AnchorPane.leftAnchor="282.0" AnchorPane.topAnchor="206.0">
+                        <AnchorPane fx:id="poster" prefHeight="360.0" prefWidth="640.0">
+                            <children>
+                                <Region styleClass="celebration-gift-box" AnchorPane.leftAnchor="215.0" AnchorPane.topAnchor="190.0" />
+                                <Region styleClass="celebration-gift-ribbon" AnchorPane.leftAnchor="304.0" AnchorPane.topAnchor="190.0" />
+                                <Region styleClass="celebration-gift-lid" AnchorPane.leftAnchor="200.0" AnchorPane.topAnchor="156.0" />
+                                <Region styleClass="celebration-gift-lid-ribbon" AnchorPane.leftAnchor="304.0" AnchorPane.topAnchor="156.0" />
+                                <ImageView fitHeight="108.0" fitWidth="126.0" pickOnBounds="false" preserveRatio="true" AnchorPane.leftAnchor="257.0" AnchorPane.topAnchor="70.0">
+                                    <image>
+                                        <Image url="@../../../images/bow.png" />
+                                    </image>
+                                </ImageView>
+                            </children>
+                        </AnchorPane>
+                        <Button fx:id="playButton" mnemonicParsing="false" onAction="#playVideo" styleClass="celebration-play-button" AnchorPane.leftAnchor="282.0" AnchorPane.topAnchor="206.0">
                             <graphic>
                                 <ImageView fitHeight="34.0" fitWidth="34.0" mouseTransparent="true" preserveRatio="true">
                                     <image>
@@ -56,7 +60,7 @@
                                 </ImageView>
                             </graphic>
                         </Button>
-                        <Label styleClass="celebration-video-time" text="0:12" AnchorPane.bottomAnchor="12.0" AnchorPane.rightAnchor="17.0" />
+                        <Label fx:id="videoTime" styleClass="celebration-video-time" text="0:00" AnchorPane.bottomAnchor="12.0" AnchorPane.rightAnchor="17.0" />
                     </children>
                 </AnchorPane>
                 <Button mnemonicParsing="false" onAction="#backToWishList" styleClass="button-primary" text="Back to my wish list" />
