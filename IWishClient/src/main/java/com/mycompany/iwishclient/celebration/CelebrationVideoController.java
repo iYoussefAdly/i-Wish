@@ -130,7 +130,9 @@ public class CelebrationVideoController {
         setUpVideo();
     }
 
-    /** Sets the wish name shown in "Your <wish> is on its way!". */
+    /**
+     * Sets the wish name shown in "Your <wish> is on its way!".
+     */
     public void setWishTitle(String wishTitle) {
         if (wishTitle == null || wishTitle.isBlank()) {
             return;
@@ -138,7 +140,9 @@ public class CelebrationVideoController {
         celebrationTitle.setText("Your " + wishTitle.trim().toLowerCase(Locale.US) + " is on its way!");
     }
 
-    /** Loads the real wish title and giver names for the owner's celebration. */
+    /**
+     * Loads the real wish title and giver names for the owner's celebration.
+     */
     public void setWish(long wishItemId, String fallbackTitle) {
         setWishTitle(fallbackTitle);
         if (wishItemId <= 0) {
@@ -213,7 +217,9 @@ public class CelebrationVideoController {
             fill(mediaView, media.getWidth(), media.getHeight());
             mediaView.setOnMouseClicked(e -> playVideo());
             videoContainer.getChildren().add(0, mediaView);
-
+            poster.setVisible(false);
+            showPlayButton(false);
+            mediaPlayer.setAutoPlay(true);
             media.widthProperty().addListener((obs, old, value) -> applyVideoFit());
             media.heightProperty().addListener((obs, old, value) -> applyVideoFit());
             mediaPlayer.setOnReady(() -> {
@@ -388,6 +394,7 @@ public class CelebrationVideoController {
     }
 
     private static final class ConfettiSpec {
+
         final double boxX;
         final double boxY;
         final double boxWidth;
