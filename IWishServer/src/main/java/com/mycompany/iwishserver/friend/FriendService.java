@@ -134,16 +134,56 @@ public class FriendService {
 
     public String removeFriend(long userId, long friendId) {
         String sql = "DELETE FROM friendship WHERE user_low_id = ? AND user_high_id = ? AND status = 'ACCEPTED'";
-        try (Connection connection = Database.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
-            preparedStatement.setLong(1, Math.min(userId, friendId));
-            preparedStatement.setLong(2, Math.max(userId, friendId));
-            return preparedStatement.executeUpdate() == 1 ? "OK" : "NOT_FOUND";
-
+        try (Connection connection = Database.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+                preparedStatement.setLong(1, Math.min(userId, friendId));
+                preparedStatement.setLong(2, Math.max(userId, friendId));
+                if (preparedStatement.executeUpdate() != 1) {
+                    connection.rollback();
+                    return "NOT_FOUND";
+                }
+                refund(connection, userId, friendId);
+                connection.commit();
+                return "OK";
+            } catch (SQLException ex) {
+                connection.rollback();
+                throw ex;
+            }
         } catch (SQLException ex) {
             System.out.println(ex.getErrorCode() + " - " + ex.getMessage());
             return "DB_ERROR";
         }
+    }
 
+    private void refund(Connection connection, long userId, long friendId) throws SQLException {
+        String sql = "SELECT co.contribution_id, co.contributor_id, co.amount, co.wish_item_id, "
+                + "wl.owner_id, ci.name AS item_name "
+                + "FROM contribution co "
+                + "JOIN wish_item wi ON wi.wish_item_id = co.wish_item_id "
+                + "JOIN wish_list wl ON wl.wish_list_id = wi.wish_list_id "
+                + "JOIN catalog_item ci ON ci.item_id = wi.item_id "
+                + "WHERE wi.status = 'ACTIVE' AND co.status = 'ACTIVE' "
+                + "AND ((wl.owner_id = ? AND co.contributor_id = ?) "
+                + "OR (wl.owner_id = ? AND co.contributor_id = ?)) FOR UPDATE";
+        try (PreparedStatement find = connection.prepareStatement(sql); PreparedStatement update = connection.prepareStatement(
+                "UPDATE contribution SET status = 'REFUNDED' WHERE contribution_id = ?")) {
+            find.setLong(1, userId);
+            find.setLong(2, friendId);
+            find.setLong(3, friendId);
+            find.setLong(4, userId);
+            try (ResultSet rs = find.executeQuery()) {
+                while (rs.next()) {
+                    update.setLong(1, rs.getLong("contribution_id"));
+                    update.executeUpdate();
+                    String body = "Your contribution of " + rs.getBigDecimal("amount").toPlainString()
+                            + " for \"" + rs.getString("item_name") + "\" has been refunded because you and "
+                            + nameOf(rs.getLong("owner_id")) + " are no longer friends.";
+                    notifications.create(connection, rs.getLong("contributor_id"),
+                            NotificationType.CONTRIBUTION_REFUNDED, userId, rs.getLong("wish_item_id"), body);
+                }
+            }
+        }
     }
 
     public String searchUsers(long userId, String text) {

@@ -51,7 +51,11 @@ public class FriendHandler implements RequestHandler {
                 }
                 case FriendActions.FRIEND_REMOVE: {
                     long other = read(payload).get("userId").getAsLong();
-                    return announce(service.removeFriend(userId, other), userId, other);
+                    String result = announce(service.removeFriend(userId, other), userId, other);
+                    if ("OK".equals(result)) {
+                        Notifier.broadcast("WISHLIST_CHANGED");
+                    }
+                    return result;
                 }
                 case FriendActions.FRIEND_SEARCH:
                     return service.searchUsers(userId, read(payload).get("query").getAsString());
