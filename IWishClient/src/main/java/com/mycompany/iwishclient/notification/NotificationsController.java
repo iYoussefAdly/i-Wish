@@ -100,7 +100,7 @@ public class NotificationsController implements Initializable {
 
         if (canCelebrate && wishItemId > 0) {
             String itemName = stringValue(item, "itemName");
-            Button watch = new Button("▶ Watch the video");
+            Button watch = new Button("▶ See what's inside");
             watch.getStyleClass().add("button-primary");
             watch.setMinWidth(Button.USE_PREF_SIZE);
             watch.setOnAction(e -> openCelebration(wishItemId, notificationId, itemName));

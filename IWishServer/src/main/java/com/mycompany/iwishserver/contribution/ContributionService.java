@@ -198,7 +198,7 @@ public class ContributionService {
                     }
 
                     String receivedBody = "Your wish \"" + wishItem.itemName()
-                            + "\" has been fully funded! Watch your celebration video to see who got it for you.";
+                            + "\" has been fully funded! A surprise from your friends is waiting for you.";
                     notificationService.create(
                             conn,
                             wishItem.ownerId(),

@@ -157,7 +157,7 @@ public class MyWishListController {
                 Label gift = new Label(giftFrom(item.givers()));
                 gift.getStyleClass().add("gift-from");
                 gift.setWrapText(true);
-                Button watch = new Button("▶ Watch the video");
+                Button watch = new Button("▶ See what's inside");
                 watch.getStyleClass().add("button-primary");
                 watch.setOnAction(e -> openCelebration(item.wishItemId(), item.name()));
                 VBox giftBox = new VBox(8, gift, watch);
@@ -178,7 +178,7 @@ public class MyWishListController {
         try {
             SceneManager.showCelebrationVideo(wishItemId, itemName);
         } catch (IOException ex) {
-            showFeedback("Could not open the celebration video. Please try again.", true);
+            showFeedback("Could not open your surprise. Please try again.", true);
         }
     }
 
