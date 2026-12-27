@@ -1,5 +1,6 @@
 package com.mycompany.iwishclient.friend;
 
+import com.mycompany.iwishclient.audio.Sound;
 import com.mycompany.iwishclient.contribution.ContributionResponse;
 import com.mycompany.iwishclient.contribution.ContributionService;
 import com.mycompany.iwishclient.feature.catalog.CatalogClientService;
@@ -138,6 +139,7 @@ public class FriendWishListController {
     public void setFriend(long friendId, String friendName) {
         this.friendId = friendId;
         this.friendName = (friendName == null || friendName.isBlank()) ? "your friend" : friendName.trim();
+        Sound.friendWishlistOpened();
         load();
     }
 
@@ -373,6 +375,7 @@ public class FriendWishListController {
         wish.raised = response.raised();
         wish.remaining = response.remaining();
         updateWishCard(wish);
+        Sound.chipInSent();
 
         closeChipDialog();
     }
