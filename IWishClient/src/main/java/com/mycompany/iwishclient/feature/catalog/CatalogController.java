@@ -6,6 +6,7 @@ import com.mycompany.iwishclient.friend.FriendEvents;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javafx.animation.PauseTransition;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.fxml.FXML;
@@ -13,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
+import javafx.util.Duration;
 
 public class CatalogController {
 
@@ -27,6 +29,7 @@ public class CatalogController {
     private final WishListService wishListService = new WishListService();
     private final Set<Long> addedItemIds = new HashSet<>();
     private Runnable onBack;
+    private final PauseTransition searchDelay = new PauseTransition(Duration.millis(300));
 
     public void setOnBack(Runnable onBack) {
         this.onBack = onBack;
@@ -38,6 +41,8 @@ public class CatalogController {
     private void initialize() {
         FriendEvents.CATALOG_CHANGES.addListener(new WeakChangeListener<>(onChanged));
         FriendEvents.WISHLIST_CHANGES.addListener(new WeakChangeListener<>(onChanged));
+        searchDelay.setOnFinished(e -> search());
+        searchField.textProperty().addListener((obs, old, value) -> searchDelay.playFromStart());
         reload();
     }
 
