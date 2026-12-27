@@ -17,7 +17,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.util.Duration;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -35,6 +37,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
@@ -54,7 +57,14 @@ public class ServerController {
     @FXML
     private Button stopButton;
     @FXML
-    private HBox problem;
+    private StackPane problem;
+    @FXML
+    private Label problemTitle;
+    @FXML
+    private Button problemButton;
+
+    // Keeps "Starting..." on screen long enough to be seen, even when the attempt fails at once.
+    private final PauseTransition retryDelay = new PauseTransition(Duration.seconds(1));
     @FXML
     private Label problemText;
     @FXML
@@ -172,7 +182,8 @@ public class ServerController {
             Database.stop();
             running = false;
             String reason = String.valueOf(e.getMessage()).replace(": bind", "");
-            showProblem("Could not start server on port " + PORT + ": " + reason);
+            showProblem("Server didn't start",
+                    "Could not start server on port " + PORT + ": " + reason, "Try again");
             addActivity("Failed to start server on port " + PORT + ": " + reason, true);
         }
         refresh();
@@ -218,7 +229,7 @@ public class ServerController {
     private void onAdd() {
         formMessage.setText("");
         if (!running) {
-            showProblem("Start the server before adding a gift");
+            showProblem("Server is stopped", "Start the server before adding a gift", "Start server");
             return;
         }
         if (!validateForm()) {
@@ -472,9 +483,32 @@ public class ServerController {
         }
     }
 
-    private void showProblem(String message) {
+    private void showProblem(String title, String message, String action) {
+        problemTitle.setText(title);
         problemText.setText(message);
+        problemButton.setText(action);
+        problemButton.setDisable(false);
         setShown(problem, true);
+        problemButton.requestFocus();
+    }
+
+    @FXML
+    private void retryStart() {
+        problemButton.setDisable(true);
+        problemButton.setText("Starting...");
+        retryDelay.setOnFinished(e -> {
+            onStart();
+            if (!running) {
+                problemText.setText("Still can't start the server on port " + PORT + ".");
+            }
+        });
+        retryDelay.playFromStart();
+    }
+
+    @FXML
+    private void closeProblem() {
+        retryDelay.stop();
+        setShown(problem, false);
     }
 
     private void setShown(Node node, boolean shown) {
