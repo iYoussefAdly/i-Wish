@@ -1,0 +1,381 @@
+@font-face {
+    src: url("../fonts/Rubik-Regular.ttf");
+}
+@font-face {
+    src: url("../fonts/Rubik-Medium.ttf");
+}
+@font-face {
+    src: url("../fonts/BalooBhaijaan2-Bold.ttf");
+}
+
+@font-face {
+    font-family: "Baloo Bhaijaan 2 ExtraBold";
+    src: url("../fonts/BalooBhaijaan2-ExtraBold.ttf");
+}
+
+.root {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 15px;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-accent: #0e6b57;
+}
+.window {
+    -fx-background-color: #eef5f1;
+    -fx-padding: 24 32 32 32;
+    -fx-spacing: 20;
+}
+.label {
+    -fx-text-fill: #16312c;
+}
+.title {
+    -fx-font-family: "Baloo Bhaijaan 2 ExtraBold";
+    -fx-font-size: 34px;
+    -fx-label-padding: 4 0 4 0;
+}
+.heading {
+    -fx-font-family: "Baloo Bhaijaan 2";
+    -fx-font-weight: bold;
+    -fx-font-size: 22px;
+    -fx-label-padding: 3 0 3 0;
+}
+.strong {
+    -fx-font-family: "Rubik Medium";
+}
+.field-label {
+    -fx-font-family: "Baloo Bhaijaan 2";
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+    -fx-label-padding: 4 0 4 0;
+}
+.muted {
+    -fx-text-fill: #546b65;
+    -fx-font-size: 13px;
+}
+
+.panel {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-padding: 24;
+    -fx-spacing: 14;
+}
+.form-scroll .panel {
+    -fx-padding: 14 24 10 24;
+    -fx-spacing: 7;
+}
+.form-scroll .panel .heading {
+    -fx-font-size: 20px;
+    -fx-label-padding: 0;
+}
+.form-scroll .panel .field-label {
+    -fx-label-padding: 0;
+}
+.problem {
+    -fx-background-color: #fff1cf;
+    -fx-background-radius: 12;
+    -fx-border-color: #f2d27a;
+    -fx-border-radius: 12;
+    -fx-padding: 12 18 12 18;
+}
+
+/* Buttons */
+.button {
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-font-family: "Rubik Medium";
+    -fx-min-height: 44;
+    -fx-padding: 0 20 0 20;
+    -fx-cursor: hand;
+}
+.primary {
+    -fx-background-color: #0e6b57;
+    -fx-text-fill: white;
+}
+.primary:hover {
+    -fx-background-color: #0a4f40;
+}
+.primary:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: #cfe1d8;
+    -fx-text-fill: #5d746d;
+}
+.primary.form-inactive {
+    -fx-opacity: 1;
+    -fx-background-color: #cfe1d8;
+    -fx-text-fill: #5d746d;
+}
+.primary.form-inactive:hover {
+    -fx-background-color: #c2d8ce;
+}
+.secondary {
+    -fx-background-color: white;
+    -fx-border-color: #d3e1db;
+    -fx-text-fill: #16312c;
+}
+.secondary:hover {
+    -fx-background-color: #dcefe6;
+}
+.danger {
+    -fx-background-color: white;
+    -fx-border-color: #d43a33;
+    -fx-text-fill: #d43a33;
+}
+.danger:hover {
+    -fx-background-color: #fde1df;
+}
+.danger:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: #cfe1d8;
+    -fx-border-color: transparent;
+    -fx-text-fill: #5d746d;
+}
+.link-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #d43a33;
+    -fx-padding: 0;
+    -fx-min-height: 0;
+    -fx-font-size: 13px;
+    -fx-underline: true;
+}
+
+/* Inputs */
+.text-field, .combo-box {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 10;
+    -fx-min-height: 44;
+}
+.text-field {
+    -fx-padding: 0 14 0 14;
+    -fx-text-fill: #16312c;
+    -fx-prompt-text-fill: #546b65;
+    -fx-highlight-fill: #dcefe6;
+    -fx-highlight-text-fill: #16312c;
+}
+.text-field:focused, .combo-box:focused {
+    -fx-border-color: #0e6b57;
+    -fx-border-width: 2;
+}
+.field-error {
+    -fx-text-fill: #d43a33;
+    -fx-font-size: 12px;
+    -fx-label-padding: 0;
+}
+.text-field.input-invalid, .combo-box.input-invalid,
+.text-field.input-invalid:focused, .combo-box.input-invalid:focused {
+    -fx-border-color: #d43a33;
+    -fx-border-width: 2;
+}
+.combo-box {
+    -fx-cursor: hand;
+}
+.combo-box > .list-cell {
+    -fx-padding: 10 14 10 14;
+    -fx-background-color: transparent;
+    -fx-text-fill: #16312c;
+}
+.combo-box > .arrow-button {
+    -fx-background-color: transparent;
+}
+.combo-box > .arrow-button > .arrow {
+    -fx-background-color: #546b65;
+}
+
+/* Tabs shown as pills */
+.tab-pane > .tab-header-area {
+    -fx-padding: 0 0 8 0;
+}
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-padding: 10 20 10 20;
+    -fx-cursor: hand;
+}
+.tab-pane .tab:selected {
+    -fx-background-color: #dcefe6;
+}
+.tab-pane .tab .tab-label {
+    -fx-font-family: "Baloo Bhaijaan 2";
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-label-padding: 0;
+    -fx-alignment: CENTER;
+    -fx-text-fill: #546b65;
+}
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #16312c;
+}
+.tab-pane .tab .focus-indicator {
+    -fx-border-color: transparent;
+}
+.tab-page {
+    -fx-padding: 16 0 0 0;
+}
+
+/* Lists */
+.list-view {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #16312c;
+    -fx-font-size: 14px;
+    -fx-padding: 4 0 4 0;
+}
+.row {
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 12;
+    -fx-padding: 10 14 10 14;
+}
+/* The open drop-down needs its own solid background */
+.combo-box-popup .list-view {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 10;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.18), 16, 0, 0, 4);
+}
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+}
+.combo-box-popup .list-view .list-cell:filled:hover, .combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: #dcefe6;
+    -fx-text-fill: #16312c;
+}
+
+/* Picture tile */
+.picture-button {
+    -fx-background-color: #f2f8f5;
+    -fx-background-radius: 12;
+    -fx-border-color: #7fb8a6;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-border-style: segments(6, 5);
+    -fx-padding: 0;
+    -fx-min-width: 124;
+    -fx-pref-width: 124;
+    -fx-max-width: 124;
+    -fx-min-height: 84;
+    -fx-pref-height: 84;
+    -fx-max-height: 84;
+}
+.picture-button:hover {
+    -fx-background-color: #dcefe6;
+}
+
+.picture-button.input-invalid, .picture-button.input-invalid:hover {
+    -fx-border-color: #d43a33;
+    -fx-border-width: 2;
+}
+
+.picture-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #0e6b57;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+/* Scrolling: transparent, thin bar without arrows */
+.form-scroll, .form-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+}
+.scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+}
+.scroll-bar:vertical .thumb {
+    -fx-background-color: #d3e1db;
+    -fx-background-radius: 4;
+}
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-padding: 0;
+}
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: " ";
+}
+
+.picture-remove {
+    -fx-background-color: #d43a33;
+    -fx-background-radius: 12;
+    -fx-text-fill: white;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 14px;
+    -fx-min-width: 24;
+    -fx-pref-width: 24;
+    -fx-min-height: 24;
+    -fx-pref-height: 24;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-translate-x: 6;
+    -fx-translate-y: -6;
+}
+.picture-remove:hover {
+    -fx-background-color: #b52f29;
+}
+
+.muted.picture-text-error {
+    -fx-text-fill: #d43a33;
+}
+
+/* Same overlay as the client's "Connection lost" screen */
+.button-accent {
+    -fx-background-color: #d43a33;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-pref-height: 44;
+    -fx-min-height: 44;
+    -fx-padding: 11 20 11 20;
+    -fx-cursor: hand;
+}
+.button-accent:hover {
+    -fx-background-color: #a82a25;
+}
+.offline-overlay {
+    -fx-background-color: rgba(22, 49, 44, 0.72);
+}
+.offline-card {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-padding: 36 36 24 36;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 30, 0, 0, 10);
+}
+.offline-icon {
+    -fx-background-color: #ffc53d;
+    -fx-background-radius: 999;
+    -fx-min-width: 68;
+    -fx-min-height: 68;
+    -fx-max-height: 68;
+}
+.offline-title {
+    -fx-font-family: "Baloo Bhaijaan 2";
+    -fx-font-size: 24px;
+}
+.offline-text {
+    -fx-text-fill: #5c6f68;
+}
+.offline-hint {
+    -fx-text-fill: #5c6f68;
+    -fx-font-size: 12px;
+}

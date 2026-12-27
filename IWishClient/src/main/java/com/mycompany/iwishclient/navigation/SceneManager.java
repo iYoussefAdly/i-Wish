@@ -9,11 +9,10 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.audio.Sound;
+import com.mycompany.iwishclient.celebration.CelebrationVideoController;
 
-/**
- * Switches top-level scenes. Sign in and create account are full screens.
- * Gift received will later be another full screen with no sidebar.
- */
+
 public final class SceneManager {
 
     public static final double DEFAULT_WIDTH = 1280;
@@ -43,10 +42,39 @@ public final class SceneManager {
         switchScene(load("fxml/layout/main.fxml"));
     }
 
+    public static void showCelebrationVideo() throws IOException {
+        openCelebration(null, null);
+    }
+
+    public static void showCelebrationVideo(String wishTitle) throws IOException {
+        openCelebration(null, wishTitle);
+    }
+
+    public static void showCelebrationVideo(long wishItemId, String fallbackTitle) throws IOException {
+        openCelebration(wishItemId, fallbackTitle);
+    }
+
+    private static void openCelebration(Long wishItemId, String fallbackTitle) throws IOException {
+        URL url = App.class.getResource("fxml/features/celebration/celebration-video.fxml");
+        if (url == null) {
+            throw new IOException("FXML resource not found: fxml/features/celebration/celebration-video.fxml");
+        }
+        FXMLLoader loader = new FXMLLoader(url);
+        Parent root = loader.load();
+        CelebrationVideoController controller = loader.getController();
+        if (wishItemId == null) {
+            controller.setWishTitle(fallbackTitle);
+        } else {
+            controller.setWish(wishItemId, fallbackTitle);
+        }
+        switchScene(root);
+    }
+
     public static void switchScene(Parent root) {
         if (stage == null) {
             throw new IllegalStateException("SceneManager.init must be called before switching scenes.");
         }
+        Sound.stopFriendWishlist();
         Scene scene = stage.getScene();
         if (scene == null) {
             scene = new Scene(root, DEFAULT_WIDTH, DEFAULT_HEIGHT);

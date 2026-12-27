@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishserver.ServerController">
+    <VBox styleClass="window">
+    <HBox alignment="CENTER_LEFT" spacing="14">
+        <ImageView fitWidth="35" preserveRatio="true"><image><Image url="@../images/bow.png" /></image></ImageView>
+        <Label minWidth="-Infinity" styleClass="title" text="i-Wish server" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="startButton" defaultButton="false" minWidth="-Infinity" onAction="#onStart" styleClass="primary" text="Start" />
+        <Button fx:id="stopButton" minWidth="-Infinity" onAction="#onStop" styleClass="danger" text="Stop" />
+    </HBox>
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab fx:id="catalogTab" text="Catalog">
+            <HBox spacing="24" styleClass="tab-page">
+                <VBox styleClass="panel" HBox.hgrow="ALWAYS">
+                    <Label styleClass="heading" text="All gifts in the catalog" />
+                    <TextField fx:id="searchField" promptText="Search by name or category" />
+                    <Label fx:id="catalogMessage" wrapText="true" />
+                    <ListView fx:id="catalogList" focusTraversable="false" minHeight="80" prefHeight="300" VBox.vgrow="ALWAYS">
+                        <placeholder><Label fx:id="catalogEmpty" styleClass="muted" text="Start the server to see the catalog." /></placeholder>
+                    </ListView>
+                </VBox>
+                <!-- Scrolls only when the window is too short for the whole form. -->
+                <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" maxWidth="408" minWidth="408" prefWidth="408" styleClass="form-scroll">
+                    <VBox maxWidth="400" minWidth="400" prefWidth="400" styleClass="panel">
+                        <Label styleClass="heading" text="Add a gift to the catalog" />
+                        <VBox spacing="2"><Label styleClass="field-label" text="Name" /><TextField fx:id="nameField" /><Label fx:id="nameError" styleClass="field-error" wrapText="true" managed="false" visible="false" /></VBox>
+                        <VBox spacing="4"><Label styleClass="field-label" text="Description (optional)" /><TextField fx:id="descriptionField" /></VBox>
+                        <HBox spacing="12">
+                            <VBox spacing="2" HBox.hgrow="ALWAYS"><Label styleClass="field-label" text="Category" /><ComboBox fx:id="categoryBox" maxWidth="Infinity" promptText="Choose" /><Label fx:id="categoryError" styleClass="field-error" wrapText="true" managed="false" visible="false" /></VBox>
+                            <VBox spacing="2" HBox.hgrow="ALWAYS"><Label styleClass="field-label" text="Price in EGP" /><TextField fx:id="priceField" /><Label fx:id="priceError" styleClass="field-error" wrapText="true" managed="false" visible="false" /></VBox>
+                        </HBox>
+                            <VBox spacing="4">
+                            <Label styleClass="field-label" text="Picture" />
+                            <HBox alignment="CENTER_LEFT" spacing="14">
+                                <StackPane minWidth="124" prefWidth="124" maxWidth="124" minHeight="84" prefHeight="84" maxHeight="84">
+                                    <Button fx:id="pictureButton" accessibleText="Choose a picture" mnemonicParsing="false" onAction="#choosePicture" styleClass="picture-button">
+                                        <graphic>
+                                            <StackPane>
+                                                <SVGPath fx:id="pictureIcon" content="M16 5h6 M19 2v6 M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5 M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21 M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0" scaleX="1.3" scaleY="1.3" styleClass="picture-icon" />
+                                           <ImageView fx:id="picturePreview" fitWidth="120" fitHeight="80" preserveRatio="false" />                                            </StackPane>
+                                        </graphic>
+                                    </Button>
+                                    <Button fx:id="removePictureButton" managed="false" mnemonicParsing="false" onAction="#removePicture" styleClass="picture-remove" text="✕" visible="false" StackPane.alignment="TOP_RIGHT" />
+                                </StackPane>
+                                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                                <Label fx:id="pictureText" styleClass="muted" text="Click the picture to choose a photo from this computer." wrapText="true" />
+                                </VBox>
+                             </HBox>
+                        </VBox>
+                        <Label fx:id="formMessage" wrapText="true" />
+                        <Button fx:id="addButton" maxWidth="Infinity" onAction="#onAdd" styleClass="primary" text="Add to catalog" />
+                    </VBox>
+                </ScrollPane>
+            </HBox>
+        </Tab>
+        <Tab fx:id="usersTab" text="Online users">
+            <HBox spacing="24" styleClass="tab-page">
+                <VBox styleClass="panel" HBox.hgrow="ALWAYS">
+                    <Label styleClass="heading" text="Online now" />
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll" VBox.vgrow="ALWAYS">
+                        <VBox fx:id="onlineBox" spacing="10" />
+                    </ScrollPane>
+                </VBox>
+                <VBox styleClass="panel" HBox.hgrow="ALWAYS">
+                    <Label styleClass="heading" text="Activity" />
+                    <ListView fx:id="activity" focusTraversable="false" minHeight="60" prefHeight="200" VBox.vgrow="ALWAYS" />
+                </VBox>
+            </HBox>
+        </Tab>
+    </TabPane>
+</VBox>
+    <StackPane fx:id="problem" styleClass="offline-overlay" visible="false">
+        <VBox alignment="CENTER" spacing="14" maxWidth="420" maxHeight="-Infinity" styleClass="offline-card">
+            <StackPane maxWidth="-Infinity" styleClass="offline-icon">
+                <ImageView fitHeight="30" fitWidth="30" preserveRatio="true"><image><Image url="@../images/icon-retry.png" /></image></ImageView>
+            </StackPane>
+            <Label fx:id="problemTitle" styleClass="offline-title" />
+            <Label fx:id="problemText" styleClass="offline-text" textAlignment="CENTER" wrapText="true" />
+            <Button fx:id="problemButton" maxWidth="Infinity" onAction="#retryStart" styleClass="button-accent" />
+            <Button maxWidth="Infinity" onAction="#closeProblem" styleClass="secondary" text="Close" />
+        </VBox>
+    </StackPane>
+</StackPane>

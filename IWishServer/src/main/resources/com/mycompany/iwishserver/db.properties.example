@@ -1,0 +1,15 @@
+# Copy this file to db.properties next to IWishServer.jar (or pass
+# -Diwish.db.config=/path/to/db.properties) and update the credentials for your MySQL.
+# For development, copy it to IWishServer/src/main/resources/com/mycompany/iwishserver/db.properties.
+# You can also skip db.properties and set these environment variables instead:
+#   IWISH_DB_URL, IWISH_DB_USER, IWISH_DB_PASSWORD
+db.url=jdbc:mysql://localhost:3306/iwish
+db.username=iwish
+db.password=iwish123
+
+# HikariCP pool settings
+db.pool.maximumPoolSize=10
+db.pool.minimumIdle=2
+db.pool.connectionTimeoutMs=10000
+db.pool.idleTimeoutMs=300000
+db.pool.maxLifetimeMs=1800000

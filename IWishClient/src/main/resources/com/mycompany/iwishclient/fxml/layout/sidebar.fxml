@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.StackPane?>
 
-<VBox maxHeight="Infinity" styleClass="sidebar" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.layout.SidebarController">
+<VBox maxHeight="Infinity" styleClass="sidebar" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.layout.SidebarController">
     <HBox alignment="CENTER_LEFT" styleClass="logo">
         <ImageView fitHeight="30.0" fitWidth="35.0" preserveRatio="true">
             <image>
@@ -29,49 +32,61 @@
                 </ImageView>
             </graphic>
         </Button>
-        <Button fx:id="findFriendsButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openFindFriends" styleClass="nav-item" text="Find friends">
-            <graphic>
-                <ImageView fitHeight="20.0" fitWidth="20.0" mouseTransparent="true" preserveRatio="true">
+        <StackPane>
+            <Button fx:id="findFriendsButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openFindFriends" styleClass="nav-item" text="Friends">
+                <graphic>
+                    <ImageView fitHeight="20.0" fitWidth="20.0" mouseTransparent="true" preserveRatio="true">
+                        <image>
+                            <Image url="@../../images/icon-user-plus.png" />
+                        </image>
+                    </ImageView>
+                </graphic>
+            </Button>
+            <Label fx:id="requestsBadge" managed="false" visible="false" mouseTransparent="true" styleClass="badge" StackPane.alignment="CENTER_RIGHT">
+                <StackPane.margin>
+                    <Insets right="12.0" />
+                </StackPane.margin>
+            </Label>
+        </StackPane>
+        <StackPane>
+            <Button fx:id="chatsButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openChats" styleClass="nav-item" text="Chats">
+                <graphic>
+                    <ImageView fitHeight="20.0" fitWidth="20.0" mouseTransparent="true" preserveRatio="true">
+                        <image>
+                            <Image url="@../../images/icon-send.png" />
+                        </image>
+                    </ImageView>
+                </graphic>
+            </Button>
+            <Label fx:id="chatsBadge" managed="false" visible="false" mouseTransparent="true" styleClass="badge" StackPane.alignment="CENTER_RIGHT">
+                <StackPane.margin>
+                    <Insets right="12.0" />
+                </StackPane.margin>
+            </Label>
+        </StackPane>
+    </VBox>
+
+    <VBox styleClass="sidebar-section" minHeight="0.0" VBox.vgrow="ALWAYS">
+        <Label styleClass="section-label" text="Wish lists" />
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" prefHeight="0.0" styleClass="page-scroll" VBox.vgrow="ALWAYS">
+            <content>
+                <VBox fx:id="friendsList" />
+            </content>
+        </ScrollPane>
+    </VBox>
+
+    <HBox fx:id="userArea" alignment="CENTER_LEFT" styleClass="user-area">
+        <HBox alignment="CENTER_LEFT" spacing="10.0" HBox.hgrow="ALWAYS" onMouseClicked="#openProfile" styleClass="profile-trigger">
+            <StackPane styleClass="avatar">
+                <ImageView fx:id="userAvatar" fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
                     <image>
-                        <Image url="@../../images/icon-user-plus.png" />
+                        <Image url="@../../images/avatars/avatar-gift.png" />
                     </image>
                 </ImageView>
-            </graphic>
-        </Button>
-    </VBox>
-
-    <VBox styleClass="sidebar-section">
-        <Label styleClass="section-label" text="Friends" />
-        <VBox fx:id="friendsList">
-            <Button fx:id="saraButton"
-        alignment="CENTER_LEFT"
-        maxWidth="Infinity"
-        mnemonicParsing="false"
-        onAction="#openFriendWishList"
-        styleClass="friend-item"
-        text="Sara">
-    <graphic>
-        <ImageView fitHeight="28.0" fitWidth="28.0" mouseTransparent="true" preserveRatio="true">
-            <image>
-                <Image url="@../../images/avatars/avatar-cat.png" />
-            </image>
-        </ImageView>
-    </graphic>
-</Button>
-        </VBox>
-    </VBox>
-
-    <VBox styleClass="sidebar-section">
-        <Label styleClass="section-label" text="Secret gift chats" />
-        <VBox fx:id="secretChatList" />
-    </VBox>
-
-    <Region VBox.vgrow="ALWAYS" />
-
-    <HBox fx:id="userArea" alignment="CENTER_LEFT" onMouseClicked="#openProfile" styleClass="user-area">
-        <Region styleClass="avatar" />
-        <Label maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
-        <Button mnemonicParsing="false" onMouseClicked="#logout" styleClass="icon-button">
+            </StackPane>
+            <Label fx:id="userNameLabel" maxWidth="Infinity" styleClass="user-name" text="User" HBox.hgrow="ALWAYS" />
+        </HBox>
+        <Button accessibleText="Log out" mnemonicParsing="false" onAction="#logout" styleClass="icon-button">
             <graphic>
                 <ImageView fitHeight="18.0" fitWidth="18.0" mouseTransparent="true" preserveRatio="true">
                     <image>

@@ -1,0 +1,19 @@
+# Maven build files (all modules)
+target/
+
+# NetBeans
+nbproject/private/
+
+# Compiled Java files
+*.class
+
+# macOS
+.DS_Store
+# Local database credentials
+db.properties
+
+# NetBeans lock files
+.LCK*
+
+# Packaged release output (jars are built with Maven)
+/release/
