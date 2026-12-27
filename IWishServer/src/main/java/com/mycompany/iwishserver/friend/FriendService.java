@@ -201,7 +201,8 @@ public class FriendService {
             for (int i = 1; i <= 4; i++) {
                 preparedStatement.setLong(i, userId);
             }
-            String pattern = "%" + text.trim() + "%";
+            String safe = text.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            String pattern = "%" + safe + "%";
             preparedStatement.setString(5, pattern);
             preparedStatement.setString(6, pattern);
             StringBuilder result = new StringBuilder();

@@ -28,7 +28,8 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import com.mycompany.iwishclient.friend.FriendEvents;
+import javafx.animation.PauseTransition;
+import javafx.util.Duration;
 
 /**
  * FXML Controller class
@@ -58,6 +59,7 @@ public class FindFriendsController implements Initializable {
     private VBox friendBox;
 
     private final FriendService service = new FriendService();
+        private final PauseTransition typing = new PauseTransition(Duration.millis(300));
 
     /**
      * Initializes the controller class.
@@ -84,7 +86,8 @@ public class FindFriendsController implements Initializable {
             }
         });
         friendFilter.textProperty().addListener((obs, old, text) -> filterFriends(text));
-
+        typing.setOnFinished(e -> search(null));
+        searchField.textProperty().addListener((obs, old, text) -> typing.playFromStart());
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onFriendsChanged));
     }
 
@@ -223,13 +226,19 @@ public class FindFriendsController implements Initializable {
 
     private void filterFriends(String text) {
         String wanted = text.trim().toLowerCase();
+        friendBox.getChildren().removeIf(node -> "no-match".equals(node.getId()));
         for (var row : friendBox.getChildren()) {
             boolean match = row.getUserData() == null || row.getUserData().toString().contains(wanted);
             row.setVisible(match);
             row.setManaged(match);
         }
+        boolean nothing = friendBox.getChildren().stream().noneMatch(node -> node.isVisible());
+        if (nothing && !wanted.isEmpty()) {
+            Label none = new Label("No friend matches \"" + text.trim() + "\".");
+            none.setId("no-match");
+            friendBox.getChildren().add(none);
+        }
     }
-
     public static StackPane withStatus(ImageView avatar, boolean online) {
         Region dot = new Region();
         dot.getStyleClass().addAll("status-dot", online ? "status-online" : "status-offline");
