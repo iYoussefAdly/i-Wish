@@ -189,7 +189,7 @@ public class ContributionService {
                         notificationService.create(
                                 conn,
                                 recipientId,
-                                NotificationType.GIFT_CONTRIBUTED,
+                                NotificationType.GIFT_CONTRIBUTION,
                                 contributorId,
                                 wishItemId,
                                 contributedBody
