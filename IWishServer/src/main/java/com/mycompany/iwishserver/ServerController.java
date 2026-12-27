@@ -121,7 +121,7 @@ public class ServerController {
     // ===== Lifecycle =====
     @FXML
     private void initialize() {
-        categoryBox.getItems().setAll("Electronics", "Home", "Games", "Books", "Fashion");
+        categoryBox.getItems().setAll("Electronics", "Home", "Games", "Books", "Fashion","Beauty");
 
         // the Add button depends on these fields, so it is checked again whenever one changes
         nameField.textProperty().addListener((o, a, b) -> refresh());
