@@ -80,7 +80,7 @@ public class FriendWishListController {
     private final CatalogClientService catalogService = new CatalogClientService();
     private final ChangeListener<Number> onChanged = (obs, old, value) -> {
         if (this.friendId > 0) {
-            load();
+            load(false);
         }
     };
     private final List<Wish> wishes = new ArrayList<>();
@@ -139,17 +139,21 @@ public class FriendWishListController {
     public void setFriend(long friendId, String friendName) {
         this.friendId = friendId;
         this.friendName = (friendName == null || friendName.isBlank()) ? "your friend" : friendName.trim();
-        Sound.friendWishlistOpened();
-        load();
+        load(true);
     }
 
     private void load() {
+        load(false);
+    }
+
+    private void load(boolean playSound) {
         wishes.clear();
         wishCards.getChildren().clear();
         hideMessage();
 
         WishListService.FriendWishList list = wishListService.getFriendList(friendId);
         if (list == null) {
+            Sound.stopFriendWishlist();
             showMessage("This friend doesn't have a wish list yet.");
             return;
         }
@@ -159,8 +163,12 @@ public class FriendWishListController {
 
         List<WishListService.WishItem> items = wishListService.getFriendItems(friendId);
         if (items.isEmpty()) {
+            Sound.stopFriendWishlist();
             showMessage("No wishes on " + this.friendName + "'s list yet.");
             return;
+        }
+        if (playSound) {
+            Sound.friendWishlistOpened();
         }
         for (WishListService.WishItem item : items) {
             wishCards.getChildren().add(buildCard(item));
