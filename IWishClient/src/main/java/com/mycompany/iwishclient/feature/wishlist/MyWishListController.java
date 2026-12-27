@@ -65,6 +65,7 @@ public class MyWishListController {
 
     @FXML
     private void save() {
+        hideFeedback();
         String text = titleField.getText().trim();
         if (text.isEmpty()) {
             showError("Please enter a name for your wish list");
@@ -82,6 +83,7 @@ public class MyWishListController {
 
     @FXML
     private void rename() {
+        hideFeedback();
         titleField.setText(currentList == null ? "" : currentList.title());
         saveButton.setText("Save name");
         show(createPane, true);
@@ -95,6 +97,7 @@ public class MyWishListController {
                 "All wishes will be removed and unfinished gifts will be refunded.", "Delete")) {
             return;
         }
+        hideFeedback();
         String result = service.deleteList();
         if ("ERROR".equals(result) || "OFFLINE".equals(result)) {
             showFeedback("Could not delete your wish list. Please try again.", true);
@@ -112,7 +115,6 @@ public class MyWishListController {
     }
 
     private void refresh() {
-        hideFeedback();
         boolean exists = currentList != null;
         show(createPane, !exists);
         show(listPane, exists);
@@ -133,6 +135,7 @@ public class MyWishListController {
                         "Remove " + item.name() + "?", "It will be removed from your wish list.", "Remove")) {
                     return;
                 }
+                hideFeedback();
                 WishListService.RemoveResult result = service.removeItem(item.wishItemId());
                 if (!result.ok()) {
                     String message = (result.message() == null || result.message().isBlank())

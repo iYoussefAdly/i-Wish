@@ -149,8 +149,8 @@ public class ClientHandler implements Runnable {
             case "WISH_LIST_SAVE":
             case "WISH_LIST_DELETE":
             case "WISH_ITEM_ADD":
-            case "WISH_ITEM_REMOVE":
                 return response.startsWith("OK");
+            case "WISH_ITEM_REMOVE":
             case "CONTRIBUTION_ADD":
                 return response.contains("\"ok\":true");
             default:
