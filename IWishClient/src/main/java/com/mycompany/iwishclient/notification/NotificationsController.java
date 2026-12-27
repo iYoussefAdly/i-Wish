@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
  */
 package com.mycompany.iwishclient.notification;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -58,6 +59,7 @@ public class NotificationsController implements Initializable {
         load();
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onChange));
     }
+
     private void load() {
         list.getChildren().clear();
         list.setMaxWidth(820);
@@ -182,7 +184,7 @@ public class NotificationsController implements Initializable {
         boolean recent = !when.toLocalDate().isBefore(LocalDate.now().minusDays(1));
         return when.format(DateTimeFormatter.ofPattern(recent ? "HH:mm" : "d MMM, HH:mm", Locale.ENGLISH));
     }
-   
+
     private Button answerButton(String text, String style, long actorId, boolean accept) {
         Button button = new Button(text);
         button.getStyleClass().add(style);
@@ -200,7 +202,7 @@ public class NotificationsController implements Initializable {
                 "icon-user-plus";
             case "FRIEND_ACCEPTED" ->
                 "icon-check";
-            case "GIFT_FUNDED" ->
+            case "GIFT_FUNDED", "GIFT_CONTRIBUTION" ->
                 "icon-heart";
             case "GIFT_RECEIVED" ->
                 "wrapped-gift";
@@ -219,6 +221,8 @@ public class NotificationsController implements Initializable {
                 "Request accepted";
             case "GIFT_FUNDED" ->
                 "Gift fully funded";
+            case "GIFT_CONTRIBUTION" ->
+                "A friend chipped in";
             case "GIFT_RECEIVED" ->
                 "Your gift is ready";
             case "CONTRIBUTION_REFUNDED" ->
