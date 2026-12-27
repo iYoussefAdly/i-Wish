@@ -1,8 +1,131 @@
+<div align="center">
+
 # i-Wish
 
-i-Wish is a Java 17+ desktop wishlist and gift-funding application built with JavaFX, MySQL, and a custom TCP protocol. Users create wish lists, add gifts from a catalog, share lists with friends, chip in on friends' wishes, chat, and receive notifications when gifts are funded, completed, or refunded.
+**A desktop wish list and group gifting application**
 
-## Modules
+Create a wish list, share it with friends, and fund gifts together.
+
+![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![JavaFX](https://img.shields.io/badge/JavaFX-21-blue)
+![MySQL](https://img.shields.io/badge/MySQL-8%2B-4479A1)
+![Maven](https://img.shields.io/badge/Build-Maven-C71A36)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/iYoussefAdly/i-Wish)
+
+<p><a href="#screenshots">Screenshots</a> · <a href="#features">Features</a> · <a href="#system-architecture">Architecture</a> · <a href="#database-design">Database</a> · <a href="#setup-and-run">Setup</a> · <a href="#contributors">Contributors</a></p>
+
+</div>
+
+## Table of Contents
+
+- [Screenshots](#screenshots)
+- [Overview](#overview)
+- [Features](#features)
+- [System Architecture](#system-architecture)
+- [Database Design](#database-design)
+- [Repository Structure](#repository-structure)
+- [Setup and Run](#setup-and-run)
+- [Contributors](#contributors)
+
+## Screenshots
+
+_Click a group to open it._
+
+<details open>
+<summary><b>Sign in and wish list</b></summary>
+<br>
+
+| Sign in | My wish list |
+| --- | --- |
+| <img src="docs/screenshots/sign-in.png" alt="Sign in" width="100%"> | <img src="docs/screenshots/my-wish-list.png" alt="My wish list" width="100%"> |
+
+</details>
+
+<details>
+<summary><b>Catalog and friend's wish list</b></summary>
+<br>
+
+| Gift catalog | Friend's wish list |
+| --- | --- |
+| <img src="docs/screenshots/catalog.png" alt="Gift catalog" width="100%"> | <img src="docs/screenshots/friend-wish-list.png" alt="Friend's wish list" width="100%"> |
+
+</details>
+
+<details>
+<summary><b>Friends and notifications</b></summary>
+<br>
+
+| Friends and requests | Notifications |
+| --- | --- |
+| <img src="docs/screenshots/friends.png" alt="Friends and requests" width="100%"> | <img src="docs/screenshots/notifications.png" alt="Notifications" width="100%"> |
+
+</details>
+
+<details>
+<summary><b>Chats</b></summary>
+<br>
+
+| Direct chat | Secret gift chat |
+| --- | --- |
+| <img src="docs/screenshots/chat.png" alt="Direct chat" width="100%"> | <img src="docs/screenshots/secret-gift-chat.png" alt="Secret gift chat" width="100%"> |
+
+</details>
+
+<details>
+<summary><b>Server Manager</b></summary>
+<br>
+
+<img src="docs/screenshots/server-catalog.png" alt="Server Manager catalog" width="70%">
+
+</details>
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## Overview
+
+i-Wish is a desktop application for wish lists and group gifting. Each user builds a wish list from a shared gift catalog. Friends can see the list and pay part of a gift until its full price is reached, and can plan the surprise in a chat that the owner cannot see.
+
+The system has two programs: a JavaFX client used by people, and a server with a management window that owns the MySQL database.
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| **Accounts** | Register, sign in, and choose an avatar. |
+| **Wish list** | Create a list and add gifts from the catalog, each with a picture and a fixed price. |
+| **Friends** | Search for people, send, accept or decline requests, remove friends, and see who is online. |
+| **Group gifting** | Pay part of a friend's wish. The wish is completed when the full price is reached. |
+| **Refunds** | Contributions are refunded when a funded wish is cancelled or two people stop being friends. |
+| **Chat** | Chat with friends, and plan surprises in a secret gift chat that the wish owner cannot see. |
+| **Notifications** | Friend requests, new contributions, funded gifts, and refunds. |
+| **Celebration** | The owner of a completed gift can open a celebration video. |
+| **Live updates** | The server pushes changes to open clients, so screens refresh without polling. |
+| **Server Manager** | Start and stop the server, manage the catalog, and see who is online. |
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## System Architecture
+
+<a href="docs/architecture-diagram.jpg">
+  <img src="docs/architecture-diagram.jpg" alt="i-Wish component diagram: client, transport, server and MySQL" width="100%">
+</a>
+
+_Component diagram generated with [GitDiagram](https://gitdiagram.com/iyoussefadly/i-wish). Click the image to enlarge it. For a guided tour of the code, see [DeepWiki](https://deepwiki.com/iYoussefAdly/i-Wish)._
+
+```mermaid
+flowchart LR
+    A[JavaFX client] -- "requests over TCP :5005" --> S[i-Wish server]
+    S -- "live events" --> A
+    S -- "JDBC (HikariCP)" --> D[(MySQL)]
+```
+
+The clients never access the database directly. Every operation goes through the server.
+
+<details>
+<summary><b>Modules</b></summary>
+<br>
 
 | Module | Description |
 | --- | --- |
@@ -11,13 +134,127 @@ i-Wish is a Java 17+ desktop wishlist and gift-funding application built with Ja
 | `IWishClient` | JavaFX desktop client |
 | `db` | Database schema and catalog/avatar seed scripts |
 
-## Prerequisites
+</details>
+
+<details>
+<summary><b>Wire protocol</b></summary>
+<br>
+
+- Requests are single UTF-8 lines.
+- Authenticated actions: `ACTION|userId|payload`
+- Auth actions: `AUTH_ACTION|payload` (for example `AUTH_LOGIN|email|password`)
+- Responses are single lines; most are plain text and newer actions return JSON.
+- `CATALOG_LIST` returns rows formatted as `itemId|name|description|category|price|hasPicture|imagePath`.
+- `PROFILE_UPDATE_AVATAR|userId|{"avatar":"lion"}` updates the avatar and returns `{"ok":true,"avatarId":8,"avatarName":"Lion","avatarImage":"avatar-lion.png"}` or `{"ok":false,"errorCode":"...","message":"..."}`.
+- Error codes used by newer actions include `VALIDATION`, `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `CONFLICT`, `AMOUNT_EXCEEDS_REMAINING`, and `INTERNAL`.
+
+</details>
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## Database Design
+
+MySQL database `iwish`, defined in [`db/01_schema.sql`](db/01_schema.sql): 12 tables and one view.
+
+```mermaid
+erDiagram
+    avatar ||--o{ user_app : "used by"
+    user_app ||--o| wish_list : owns
+    wish_list ||--o{ wish_item : contains
+    catalog_item ||--o{ wish_item : "chosen as"
+    catalog_item ||--o| catalog_picture : has
+    wish_item ||--o{ contribution : receives
+    user_app ||--o{ contribution : makes
+    user_app ||--o{ friendship : joins
+    user_app ||--o{ notification : receives
+    wish_item |o--o{ notification : "is about"
+    wish_item |o--o| conversation : "secret chat"
+    conversation ||--o{ conversation_member : has
+    user_app ||--o{ conversation_member : is
+    conversation ||--o{ message : contains
+    user_app ||--o{ message : sends
+```
+
+<details>
+<summary><b>Table descriptions</b></summary>
+<br>
+
+| Table | Purpose |
+| --- | --- |
+| `user_app` | Accounts: email, password, display name, birth date, avatar |
+| `avatar` | Available avatars |
+| `friendship` | Friend requests and friendships (`PENDING`, `ACCEPTED`) |
+| `catalog_item` | Gifts that can be wished for, with price and visibility |
+| `catalog_picture` | Pictures uploaded from the Server Manager |
+| `wish_list` | One wish list per user |
+| `wish_item` | A catalog gift on a wish list, with its fixed target price and status |
+| `contribution` | Payments toward a wish (`ACTIVE`, `REFUNDED`) |
+| `conversation` | A direct chat between two users or a secret gift chat for a wish |
+| `conversation_member` | Members of a conversation and their last read message |
+| `message` | Chat messages |
+| `notification` | Notifications and their read state |
+
+</details>
+
+The `wish_item_progress` view reports the funding progress of each wish.
+
+Design notes:
+
+- A friendship is stored once per pair of users, keyed by the lower and higher user ID.
+- A unique request key on each contribution prevents the same payment from being recorded twice.
+- The target price is copied to the wish when it is added, so later catalog price changes do not affect it.
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## Repository Structure
+
+<details>
+<summary><b>Show the folder tree</b></summary>
+<br>
+
+```
+i-Wish/
+├── Common/                 shared model classes
+├── IWishServer/
+│   └── src/main/
+│       ├── java/…/iwishserver/
+│       │   ├── auth/  profile/  friend/  wishlist/  catalog/
+│       │   ├── contribution/  chat/  notification/  db/
+│       │   └── TcpServer, ClientHandler, ServerController, App
+│       └── resources/      Server Manager FXML, CSS, images
+├── IWishClient/
+│   └── src/main/
+│       ├── java/…/iwishclient/
+│       │   ├── auth/  account/  layout/  navigation/  network/
+│       │   ├── friend/  feature/  contribution/  chat/  notification/
+│       │   └── celebration/  audio/
+│       └── resources/      FXML, CSS, fonts, images, video
+├── db/                     schema and seed scripts
+├── docs/screenshots/       images used in this README
+└── pom.xml                 parent Maven project
+```
+
+</details>
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## Setup and Run
+
+_Follow the steps in order. Click a step to open it._
+
+<details>
+<summary><b>Prerequisites</b></summary>
+<br>
 
 - JDK 17 or newer
 - Maven 3.9+
 - MySQL 8+
 
-## 1. Set up the database
+</details>
+
+<details>
+<summary><b>1. Set up the database</b></summary>
+<br>
 
 Start MySQL on `localhost:3306`, then apply the schema and seed scripts:
 
@@ -45,7 +282,11 @@ Configure the server's database connection. Copy `IWishServer/src/main/resources
 
 `db.properties` is ignored by git and should not be committed.
 
-## 2. Build
+</details>
+
+<details>
+<summary><b>2. Build</b></summary>
+<br>
 
 From the repository root:
 
@@ -55,9 +296,13 @@ mvn clean install -DskipTests
 
 This builds `Common`, `IWishServer`, and `IWishClient`. In NetBeans you can also open the project and run **Clean and Build**.
 
-## 3. Run
+</details>
 
-### Server
+<details>
+<summary><b>3. Run</b></summary>
+<br>
+
+#### Server
 
 Run `com.mycompany.iwishserver.App` (the Server Manager window) and press **Start**, or run it from the command line:
 
@@ -67,7 +312,7 @@ mvn -pl IWishServer javafx:run
 
 The TCP server starts when you press **Start** in the Server Manager window and listens on port `5005`.
 
-### Client
+#### Client
 
 ```bash
 mvn -pl IWishClient javafx:run
@@ -81,7 +326,11 @@ IWISH_HOST=192.168.1.20 IWISH_PORT=5005 mvn -pl IWishClient javafx:run
 
 You can also set `-Diwish.host=... -Diwish.port=...` as JVM options, or use the **Change** button next to the server address on the sign-in screen to update it for the current run.
 
-## 4. Packaged jars
+</details>
+
+<details>
+<summary><b>4. Packaged jars</b></summary>
+<br>
 
 `mvn clean install -DskipTests` also builds two self-contained jars with Maven Shade:
 
@@ -100,31 +349,46 @@ Run the server jar from the release folder so it can find `./db.properties`. Dat
 
 A typical release folder contains `IWishServer.jar`, `IWishClient.jar`, `db.properties.example`, a short `README.txt`, and the `db/` scripts. The client connects to `127.0.0.1:5005` by default; use `-Diwish.host=... -Diwish.port=...` or `IWISH_HOST` / `IWISH_PORT` for a remote server.
 
-## 5. Features
+</details>
 
-- **Accounts:** register and sign in with an avatar.
-- **Profile:** open it from the user area at the bottom of the sidebar, choose an avatar, and save it; the sidebar updates immediately.
-- **Wish list & catalog:** create a wish list, browse/search the catalog, and add gifts. Wish cards show gift images.
-- **Friends:** search users, send/accept friend requests, and open a friend's wish list.
-- **Chip in:** contribute to a friend's wish. When a wish is completed, the owner and contributors are notified.
-- **Refunds:** removing a wish with active contributions cancels it, refunds contributors, and sends refund notifications.
-- **Chats & notifications:** direct chat with friends plus unread badges and a notifications badge/panel.
+<details>
+<summary><b>Connecting two computers</b></summary>
+<br>
 
-## 6. Wire protocol overview
+1. Connect both computers to the same network.
+2. On the server computer, start MySQL, open the Server Manager and press **Start**.
+3. Find the server computer's IP address: `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows.
+4. On the other computer, open the client, press **Change** on the sign-in screen, and enter that IP address and port `5005`.
 
-- Requests are single UTF-8 lines.
-- Authenticated actions: `ACTION|userId|payload`
-- Auth actions: `AUTH_ACTION|payload` (for example `AUTH_LOGIN|email|password`)
-- Responses are single lines; most are plain text and newer actions return JSON.
-- `CATALOG_LIST` returns rows formatted as `itemId|name|description|category|price|hasPicture|imagePath`.
-- `PROFILE_UPDATE_AVATAR|userId|{"avatar":"lion"}` updates the avatar and returns `{"ok":true,"avatarId":8,"avatarName":"Lion","avatarImage":"avatar-lion.png"}` or `{"ok":false,"errorCode":"...","message":"..."}`.
-- Error codes used by newer actions include `VALIDATION`, `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `CONFLICT`, `AMOUNT_EXCEEDS_REMAINING`, and `INTERNAL`.
+Only the server computer needs MySQL. If the client cannot connect, allow Java through the server computer's firewall. Some public or campus networks block traffic between devices; a phone hotspot works around this.
 
-## 7. Project layout
+</details>
 
-```
-Common/        shared model classes
-IWishServer/   server GUI, TCP server, handlers, services, SQL access
-IWishClient/   JavaFX client (FXML, controllers, CSS, images)
-db/            schema and seed scripts
-```
+<details>
+<summary><b>Troubleshooting</b></summary>
+<br>
+
+| Problem | What to check |
+| --- | --- |
+| `UnsupportedClassVersionError` | Run the jar with Java 17 or newer (`java -version`). |
+| `Communications link failure` when pressing **Start** | MySQL is not running, or the database URL is wrong. |
+| Port `5005` is already in use | Another copy of the server is still running. |
+| The client cannot reach the server | The server is started, the IP address is correct, and the firewall allows Java. |
+| The celebration video does not play on Windows N | Install the Media Feature Pack. |
+
+</details>
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
+
+## Contributors
+
+<table>
+<tr>
+<td align="center"><a href="https://github.com/Rana2113"><img src="https://github.com/Rana2113.png?size=100" width="100" alt="Rana Mustafa"><br><b>Rana Mustafa</b></a><br>@Rana2113</td>
+<td align="center"><a href="https://github.com/marina-habib-boshra"><img src="https://github.com/marina-habib-boshra.png?size=100" width="100" alt="Marina Habib"><br><b>Marina Habib</b></a><br>@marina-habib-boshra</td>
+<td align="center"><a href="https://github.com/iYoussefAdly"><img src="https://github.com/iYoussefAdly.png?size=100" width="100" alt="Youssef Adly"><br><b>Youssef Adly</b></a><br>@iYoussefAdly</td>
+<td align="center"><a href="https://github.com/Aldsouki"><img src="https://github.com/Aldsouki.png?size=100" width="100" alt="Ahmed Aldsouki"><br><b>Ahmed Aldsouki</b></a><br>@Aldsouki</td>
+</tr>
+</table>
+
+<p align="right"><a href="#i-wish">↑ Back to top</a></p>
