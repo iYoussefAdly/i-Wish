@@ -6,6 +6,8 @@ import com.mycompany.iwishserver.catalog.CatalogPictureService;
 import com.mycompany.iwishserver.catalog.CatalogService;
 import com.mycompany.iwishserver.db.Database;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.time.LocalTime;
@@ -32,7 +34,6 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.Tab;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -45,12 +46,17 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
 
 public class ServerController {
 
     private static final int PORT = TcpServer.PORT;
     private static final DateTimeFormatter MINUTES = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
     private static final String PICTURE_HINT = "Click the picture to choose a photo from this computer.";
+    private final Map<Long, Image> thumbnails = new HashMap<>();
 
     @FXML
     private Button startButton;
@@ -173,6 +179,7 @@ public class ServerController {
             Database.start();
             tcpServer.start();
             running = true;
+            importBundledPictures();
             loadCatalog();
         } catch (Exception e) {
             if (tcpServer != null) {
@@ -200,6 +207,7 @@ public class ServerController {
         onlineBox.getChildren().clear();
         activity.getItems().clear();
         onlineClients.clear();
+        thumbnails.clear();
         refresh();
     }
 
@@ -596,6 +604,31 @@ public class ServerController {
         return javafx.embed.swing.SwingFXUtils.toFXImage(buffer, null);
     }
 
+    private Image thumbnail(long itemId) {
+        return thumbnails.computeIfAbsent(itemId, id -> {
+            byte[] data = CatalogPictureService.get(id);
+            if (data == null || data.length == 0) {
+                return new Image(getClass().getResource("images/bow.png").toExternalForm());
+            }
+            return new Image(new ByteArrayInputStream(data), 112, 112, true, true);
+        });
+    }
+
+    private void importBundledPictures() {
+        for (CatalogItemDto item : catalogService.findAll()) {
+            if (item.image() == null || CatalogPictureService.get(item.itemId()) != null) {
+                continue;
+            }
+            try (InputStream in = getClass().getResourceAsStream("images/" + item.image())) {
+                if (in != null) {
+                    CatalogPictureService.save(item.itemId(), in.readAllBytes());
+                }
+            } catch (IOException e) {
+                addActivity("Picture import failed: " + e.getMessage(), true);
+            }
+        }
+    }
+
     // ===== Catalog list cell =====
     /**
      * One gift row: name and details, price, Hide/Show and Delete.
@@ -608,6 +641,7 @@ public class ServerController {
         private final Button toggle = new Button();
         private final Button delete = new Button("Delete");
         private final HBox row;
+        private final ImageView picture = new ImageView();
 
         CatalogCell() {
             name.getStyleClass().add("strong");
@@ -624,7 +658,13 @@ public class ServerController {
             VBox text = new VBox(2, name, details);
             text.setMinWidth(0);
             HBox.setHgrow(text, Priority.ALWAYS);
-            row = new HBox(14, text, price, toggle, delete);
+            picture.setFitWidth(56);
+            picture.setFitHeight(56);
+            picture.setPreserveRatio(true);
+            StackPane pictureBox = new StackPane(picture);
+            pictureBox.setMinSize(56, 56);
+            pictureBox.setMaxSize(56, 56);
+            row = new HBox(14, pictureBox, text, price, toggle, delete);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("row");
             setPrefWidth(0);
@@ -637,6 +677,7 @@ public class ServerController {
                 setGraphic(null);
                 return;
             }
+            picture.setImage(thumbnail(item.itemId()));
             name.setText(item.name());
             String category = item.category() == null ? "No category" : item.category();
 
@@ -647,4 +688,5 @@ public class ServerController {
             setGraphic(row);
         }
     }
+
 }
