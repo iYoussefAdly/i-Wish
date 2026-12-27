@@ -1597,3 +1597,85 @@
     -fx-pref-height: 0;
     -fx-shape: "";
 }
+
+.notif-section {
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+    -fx-padding: 8 0 0 4;
+}
+.notif {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 14;
+    -fx-padding: 14 12 14 16;
+    -fx-alignment: top-left;
+}
+.notif:hover {
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.10), 14, 0, 0, 4);
+}
+.notif-new {
+    -fx-background-color: #fffbf0;
+    -fx-border-color: #ffc53d;
+}
+.notif-icon {
+    -fx-background-color: #dcefe6;
+    -fx-background-radius: 22;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-max-width: 44;
+    -fx-max-height: 44;
+}
+.notif-friend-accepted {
+    -fx-background-color: #0e6b57;
+}
+.notif-gift-funded {
+    -fx-background-color: #f8cfd8;
+}
+.notif-gift-received {
+    -fx-background-color: #ffe08f;
+}
+.notif-contribution-refunded {
+    -fx-background-color: #c4e2f5;
+}
+.notif-dot {
+    -fx-background-color: #d43a33;
+    -fx-background-radius: 4;
+    -fx-min-width: 8;
+    -fx-min-height: 8;
+    -fx-max-width: 8;
+    -fx-max-height: 8;
+}
+.notif-body {
+    -fx-text-fill: #546b65;
+    -fx-font-size: 14px;
+}
+.notif-time {
+    -fx-text-fill: #7d918b;
+    -fx-font-size: 12px;
+    -fx-padding: 3 0 0 0;
+}
+.notif-actions {
+    -fx-padding: 8 0 0 0;
+}
+.notif-actions .notif-action {
+    -fx-font-size: 13px;
+    -fx-min-height: 34;
+    -fx-pref-height: 34;
+    -fx-padding: 6 18;
+}
+.notif-delete {
+    -fx-background-color: transparent;
+    -fx-background-radius: 14;
+    -fx-text-fill: #7d918b;
+    -fx-font-size: 12px;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.notif-delete:hover {
+    -fx-background-color: #fbe3e1;
+    -fx-text-fill: #d43a33;
+}

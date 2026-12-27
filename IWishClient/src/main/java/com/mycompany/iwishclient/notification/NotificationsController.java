@@ -3,7 +3,12 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/javafx/FXMLController.java to edit this template
  */
 package com.mycompany.iwishclient.notification;
-
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mycompany.iwishclient.friend.FriendEvents;
@@ -53,11 +58,22 @@ public class NotificationsController implements Initializable {
         load();
         FriendEvents.CHANGES.addListener(new WeakChangeListener<>(onChange));
     }
-
     private void load() {
         list.getChildren().clear();
+        list.setMaxWidth(820);
+        list.setSpacing(8);
+        list.setStyle("-fx-padding: 0 14 12 0;");
+        String section = "";
         for (JsonElement element : service.listNotifications()) {
-            list.getChildren().add(row(element.getAsJsonObject()));
+            JsonObject item = element.getAsJsonObject();
+            String day = section(createdAt(item));
+            if (!day.equals(section)) {
+                section = day;
+                Label header = new Label(day);
+                header.getStyleClass().add("notif-section");
+                list.getChildren().add(header);
+            }
+            list.getChildren().add(row(item));
         }
         boolean empty = list.getChildren().isEmpty();
         emptyHint.setVisible(empty);
@@ -66,6 +82,9 @@ public class NotificationsController implements Initializable {
 
     private HBox row(JsonObject item) {
         String type = item.get("type").getAsString();
+        long notificationId = item.get("notificationId").getAsLong();
+        long wishItemId = longValue(item, "wishItemId");
+        boolean unread = !item.get("isRead").getAsBoolean();
 
         ImageView picture = new ImageView(new Image(getClass().getResource(
                 "/com/mycompany/iwishclient/images/" + icon(type) + ".png").toExternalForm()));
@@ -73,21 +92,22 @@ public class NotificationsController implements Initializable {
         picture.setFitHeight(20);
         picture.setPreserveRatio(true);
         StackPane iconBox = new StackPane(picture);
-        iconBox.getStyleClass().add("notice-icon");
+        iconBox.getStyleClass().addAll("notif-icon", "notif-" + type.toLowerCase(Locale.ROOT).replace('_', '-'));
 
         Label title = new Label(title(type));
         title.getStyleClass().add("body-strong");
+        Region dot = new Region();
+        dot.getStyleClass().add("notif-dot");
+        dot.setVisible(unread);
+        dot.setManaged(unread);
+        HBox titleLine = new HBox(8, title, dot);
+        titleLine.setAlignment(Pos.CENTER_LEFT);
+
         Label body = new Label(item.get("body").getAsString());
-        body.getStyleClass().add("muted");
+        body.getStyleClass().add("notif-body");
         body.setWrapText(true);
-        VBox text = new VBox(3, title, body);
+        VBox text = new VBox(4, titleLine, body);
         HBox.setHgrow(text, Priority.ALWAYS);
-
-        HBox row = new HBox(14, iconBox, text);
-
-        long notificationId = item.get("notificationId").getAsLong();
-        boolean canCelebrate = booleanValue(item, "canCelebrate");
-        long wishItemId = longValue(item, "wishItemId");
 
         if (item.get("canRespond").getAsBoolean()) {
             long actorId = item.get("actorId").getAsLong();
@@ -95,54 +115,74 @@ public class NotificationsController implements Initializable {
             Button decline = answerButton("Decline", "button-secondary", actorId, false);
             accept.addEventHandler(ActionEvent.ACTION, e -> markRead(notificationId));
             decline.addEventHandler(ActionEvent.ACTION, e -> markRead(notificationId));
-            row.getChildren().addAll(accept, decline);
+            text.getChildren().add(actions(accept, decline));
         }
 
-        if (canCelebrate && wishItemId > 0) {
+        if (booleanValue(item, "canCelebrate") && wishItemId > 0) {
             String itemName = stringValue(item, "itemName");
             Button watch = new Button("▶ See what's inside");
             watch.getStyleClass().add("button-primary");
-            watch.setMinWidth(Button.USE_PREF_SIZE);
             watch.setOnAction(e -> openCelebration(wishItemId, notificationId, itemName));
-            row.getChildren().add(watch);
-
-            text.setCursor(Cursor.HAND);
-            text.setOnMouseClicked(e -> {
-                e.consume();
-                openCelebration(wishItemId, notificationId, itemName);
-            });
-            iconBox.setCursor(Cursor.HAND);
-            iconBox.setOnMouseClicked(e -> {
-                e.consume();
-                openCelebration(wishItemId, notificationId, itemName);
-            });
+            text.getChildren().add(actions(watch));
+            for (Node target : new Node[]{text, iconBox}) {
+                target.setCursor(Cursor.HAND);
+                target.setOnMouseClicked(e -> {
+                    e.consume();
+                    openCelebration(wishItemId, notificationId, itemName);
+                });
+            }
         }
 
-        String createdAt = item.get("createdAt").getAsString();
-        Label time = new Label(createdAt.substring(0, Math.min(16, createdAt.length())));
-        time.getStyleClass().add("muted");
+        Label time = new Label(time(createdAt(item)));
+        time.getStyleClass().add("notif-time");
         time.setMinWidth(Label.USE_PREF_SIZE);
-        row.getChildren().add(time);
-        long deleteId = notificationId;
+
         Button delete = new Button("✕");
-        delete.getStyleClass().add("button-danger");
+        delete.getStyleClass().add("notif-delete");
         delete.setMinWidth(Button.USE_PREF_SIZE);
         delete.setOnAction(e -> {
-            service.delete(deleteId);
+            service.delete(notificationId);
             FriendEvents.CHANGES.set(FriendEvents.CHANGES.get() + 1);
         });
-        row.getChildren().add(delete);
 
-        boolean unread = !item.get("isRead").getAsBoolean();
-        row.getStyleClass().add(unread ? "notice-unread" : "notice");
-        row.setAlignment(Pos.CENTER_LEFT);
+        HBox row = new HBox(14, iconBox, text, time, delete);
+        row.getStyleClass().add("notif");
         if (unread) {
+            row.getStyleClass().add("notif-new");
             row.setCursor(Cursor.HAND);
             row.setOnMouseClicked(e -> markRead(notificationId));
         }
+        delete.visibleProperty().bind(row.hoverProperty().or(delete.focusedProperty()));
         return row;
     }
 
+    private HBox actions(Button... buttons) {
+        for (Button button : buttons) {
+            button.getStyleClass().add("notif-action");
+            button.setMinWidth(Button.USE_PREF_SIZE);
+        }
+        HBox box = new HBox(8, buttons);
+        box.getStyleClass().add("notif-actions");
+        return box;
+    }
+
+    private static LocalDateTime createdAt(JsonObject item) {
+        return LocalDateTime.parse(item.get("createdAt").getAsString().substring(0, 16).replace(' ', 'T'));
+    }
+
+    private static String section(LocalDateTime when) {
+        LocalDate today = LocalDate.now();
+        if (when.toLocalDate().equals(today)) {
+            return "Today";
+        }
+        return when.toLocalDate().equals(today.minusDays(1)) ? "Yesterday" : "Earlier";
+    }
+
+    private static String time(LocalDateTime when) {
+        boolean recent = !when.toLocalDate().isBefore(LocalDate.now().minusDays(1));
+        return when.format(DateTimeFormatter.ofPattern(recent ? "HH:mm" : "d MMM, HH:mm", Locale.ENGLISH));
+    }
+   
     private Button answerButton(String text, String style, long actorId, boolean accept) {
         Button button = new Button(text);
         button.getStyleClass().add(style);
