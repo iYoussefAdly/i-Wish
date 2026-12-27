@@ -158,6 +158,15 @@ public class SidebarController {
 
     @FXML
     private void logout() {
+        User user = Session.getCurrentUser();
+        var connection = Session.getServerConnection();
+        if (user != null && connection != null) {
+            try {
+                connection.sendLine("AUTH_LOGOUT|" + user.displayName());
+            } catch (IOException ignored) {
+            }
+        }
+
         FriendEvents.stop();
         Session.clear();
         try {

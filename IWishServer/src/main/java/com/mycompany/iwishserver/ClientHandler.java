@@ -77,7 +77,7 @@ public class ClientHandler implements Runnable {
     @Override
     public void run() {
         String clientAddress = clientSocket.getInetAddress().getHostAddress() + ":" + clientSocket.getPort();
-         if (onConnect != null) {
+        if (onConnect != null) {
             onConnect.accept(clientAddress);
         }
         try (Socket socket = clientSocket; BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))) {
@@ -93,6 +93,12 @@ public class ClientHandler implements Runnable {
                         Notifier.subscribe(this.userId, out);
                         listening = true;
                         Notifier.broadcast("FRIENDS_CHANGED");
+                        continue;
+                    }
+                    if (line.startsWith("AUTH_LOGOUT|")) {
+                        if (logger != null) {
+                            logger.accept(line.split("\\|", 2)[1] + " signed out");
+                        }
                         continue;
                     }
                     String action = line.split("\\|", 2)[0].trim();
@@ -116,7 +122,7 @@ public class ClientHandler implements Runnable {
             if (activeClients != null) {
                 activeClients.remove(clientSocket);
             }
-             if (onDisconnect != null) {
+            if (onDisconnect != null) {
                 onDisconnect.accept(clientAddress);
             }
         }
