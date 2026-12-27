@@ -22,42 +22,95 @@ public final class Sound {
             "/com/mycompany/iwishclient/audio/chip-in.m4a";
     private static final double VOLUME = 0.9;
 
+    private static MediaPlayer friendWishlistPlayer;
+
     private Sound() {
     }
 
-    /** Plays when a user opens a friend's wish list. */
+    /**
+     * Plays the friend-wishlist sound from the beginning. It plays only while
+     * that screen is open; {@link #stopFriendWishlist()} is called when the
+     * user navigates to another screen.
+     */
     public static void friendWishlistOpened() {
-        play(FRIEND_WISHLIST_OPEN);
+        stopFriendWishlist();
+        MediaPlayer player = createPlayer(FRIEND_WISHLIST_OPEN);
+        if (player == null) {
+            return;
+        }
+        friendWishlistPlayer = player;
+        Runnable finish = () -> {
+            if (friendWishlistPlayer == player) {
+                friendWishlistPlayer = null;
+            }
+            dispose(player);
+        };
+        player.setOnEndOfMedia(finish);
+        player.setOnError(finish);
+        player.getMedia().setOnError(finish);
+        try {
+            player.play();
+        } catch (RuntimeException ex) {
+            finish.run();
+        }
+    }
+
+    /** Stops the friend-wishlist sound, e.g. when leaving that screen. */
+    public static void stopFriendWishlist() {
+        MediaPlayer player = friendWishlistPlayer;
+        friendWishlistPlayer = null;
+        if (player != null) {
+            dispose(player);
+        }
     }
 
     /** Plays when a chip-in was accepted by the server. */
     public static void chipInSent() {
-        play(CHIP_IN);
+        playOnce(CHIP_IN);
     }
 
-    private static void play(String resourcePath) {
+    private static void playOnce(String resourcePath) {
+        MediaPlayer player = createPlayer(resourcePath);
+        if (player == null) {
+            return;
+        }
+        Runnable finish = () -> dispose(player);
+        player.setOnEndOfMedia(finish);
+        player.setOnError(finish);
+        player.getMedia().setOnError(finish);
+        try {
+            player.play();
+        } catch (RuntimeException ex) {
+            finish.run();
+        }
+    }
+
+    private static MediaPlayer createPlayer(String resourcePath) {
         String uri = mediaUri(resourcePath);
         if (uri == null) {
-            return;
+            return null;
         }
         try {
             Media media = new Media(uri);
             MediaPlayer player = new MediaPlayer(media);
             player.setVolume(VOLUME);
-            Runnable dispose = () -> {
-                try {
-                    player.stop();
-                } catch (RuntimeException ignored) {
-                    // Already stopped or disposed.
-                }
-                player.dispose();
-            };
-            player.setOnEndOfMedia(dispose);
-            player.setOnError(dispose);
-            media.setOnError(dispose);
-            player.play();
+            return player;
         } catch (RuntimeException ex) {
             // Sound is a nice-to-have; keep the UI working when media fails.
+            return null;
+        }
+    }
+
+    private static void dispose(MediaPlayer player) {
+        try {
+            player.stop();
+        } catch (RuntimeException ignored) {
+            // Already stopped or disposed.
+        }
+        try {
+            player.dispose();
+        } catch (RuntimeException ignored) {
+            // Already disposed.
         }
     }
 

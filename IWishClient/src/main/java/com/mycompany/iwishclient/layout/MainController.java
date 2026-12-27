@@ -2,6 +2,7 @@ package com.mycompany.iwishclient.layout;
 
 import com.mycompany.iwishclient.App;
 import com.mycompany.iwishclient.account.AccountController;
+import com.mycompany.iwishclient.audio.Sound;
 import com.mycompany.iwishclient.chat.ChatTabsController;
 import com.mycompany.iwishclient.feature.catalog.CatalogController;
 import com.mycompany.iwishclient.feature.wishlist.MyWishListController;
@@ -74,6 +75,7 @@ public class MainController {
     }
 
     public void loadContent(Node content) {
+        Sound.stopFriendWishlist();
         contentHost.getChildren().setAll(content);
     }
 

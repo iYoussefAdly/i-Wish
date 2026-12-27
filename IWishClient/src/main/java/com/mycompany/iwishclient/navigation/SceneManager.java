@@ -9,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import com.mycompany.iwishclient.App;
+import com.mycompany.iwishclient.audio.Sound;
 import com.mycompany.iwishclient.celebration.CelebrationVideoController;
 
 
@@ -73,6 +74,7 @@ public final class SceneManager {
         if (stage == null) {
             throw new IllegalStateException("SceneManager.init must be called before switching scenes.");
         }
+        Sound.stopFriendWishlist();
         Scene scene = stage.getScene();
         if (scene == null) {
             scene = new Scene(root, DEFAULT_WIDTH, DEFAULT_HEIGHT);
