@@ -14,3 +14,6 @@ db.properties
 
 # NetBeans lock files
 .LCK*
+
+# Packaged release output (jars are built with Maven)
+/release/

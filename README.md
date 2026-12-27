@@ -65,7 +65,7 @@ Run `com.mycompany.iwishserver.App` (the Server Manager window) and press **Star
 mvn -pl IWishServer javafx:run
 ```
 
-For a headless server, run `com.mycompany.iwishserver.TcpServer` from the IDE (or with the project classpath). It starts the database pool, listens on port `5005`, and stops when you press Enter.
+The TCP server starts when you press **Start** in the Server Manager window and listens on port `5005`.
 
 ### Client
 
@@ -81,7 +81,26 @@ IWISH_HOST=192.168.1.20 IWISH_PORT=5005 mvn -pl IWishClient javafx:run
 
 You can also set `-Diwish.host=... -Diwish.port=...` as JVM options, or use the **Change** button next to the server address on the sign-in screen to update it for the current run.
 
-## 4. Features
+## 4. Packaged jars
+
+`mvn clean install -DskipTests` also builds two self-contained jars with Maven Shade:
+
+- `IWishServer/target/IWishServer.jar` — run with `java -jar IWishServer.jar`
+- `IWishClient/target/IWishClient.jar` — run with `java -jar IWishClient.jar`
+
+Both jars use a plain `Launcher` main class, so they start with `java -jar` without a separate JavaFX installation. JavaFX native libraries are platform specific: build the jars on the OS/architecture where they will run (Windows, macOS Intel, macOS Apple Silicon, Linux).
+
+Run the server jar from the release folder so it can find `./db.properties`. Database settings are resolved in this order:
+
+1. `IWISH_DB_URL`, `IWISH_DB_USER`, `IWISH_DB_PASSWORD` environment variables (override any source)
+2. the file passed with `-Diwish.db.config=/path/to/db.properties`
+3. `./db.properties` in the working directory
+4. `db.properties` on the classpath (development builds only; it is excluded from the jar)
+5. built-in defaults
+
+A typical release folder contains `IWishServer.jar`, `IWishClient.jar`, `db.properties.example`, a short `README.txt`, and the `db/` scripts. The client connects to `127.0.0.1:5005` by default; use `-Diwish.host=... -Diwish.port=...` or `IWISH_HOST` / `IWISH_PORT` for a remote server.
+
+## 5. Features
 
 - **Accounts:** register and sign in with an avatar.
 - **Profile:** open it from the user area at the bottom of the sidebar, choose an avatar, and save it; the sidebar updates immediately.
@@ -91,7 +110,7 @@ You can also set `-Diwish.host=... -Diwish.port=...` as JVM options, or use the 
 - **Refunds:** removing a wish with active contributions cancels it, refunds contributors, and sends refund notifications.
 - **Chats & notifications:** direct chat with friends plus unread badges and a notifications badge/panel.
 
-## 5. Wire protocol overview
+## 6. Wire protocol overview
 
 - Requests are single UTF-8 lines.
 - Authenticated actions: `ACTION|userId|payload`
@@ -101,7 +120,7 @@ You can also set `-Diwish.host=... -Diwish.port=...` as JVM options, or use the 
 - `PROFILE_UPDATE_AVATAR|userId|{"avatar":"lion"}` updates the avatar and returns `{"ok":true,"avatarId":8,"avatarName":"Lion","avatarImage":"avatar-lion.png"}` or `{"ok":false,"errorCode":"...","message":"..."}`.
 - Error codes used by newer actions include `VALIDATION`, `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `CONFLICT`, `AMOUNT_EXCEEDS_REMAINING`, and `INTERNAL`.
 
-## 6. Project layout
+## 7. Project layout
 
 ```
 Common/        shared model classes

@@ -2,6 +2,8 @@ package com.mycompany.iwishserver.db;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
 
 public record DatabaseConfig(
@@ -16,15 +18,38 @@ public record DatabaseConfig(
         ) {
 
     private static final String RESOURCE = "/com/mycompany/iwishserver/db.properties";
+    private static final String CONFIG_FILE_PROPERTY = "iwish.db.config";
+    private static final String DEFAULT_CONFIG_FILE = "db.properties";
 
+    /**
+     * Loads the database settings in this order:
+     * <ol>
+     *   <li>the file given with {@code -Diwish.db.config=/path/to/db.properties}, if set;</li>
+     *   <li>{@code ./db.properties} in the working directory, if present;</li>
+     *   <li>{@code db.properties} on the classpath, if present;</li>
+     *   <li>the built-in defaults.</li>
+     * </ol>
+     * Environment variables ({@code IWISH_DB_URL}, {@code IWISH_DB_USER},
+     * {@code IWISH_DB_PASSWORD}) override the url, username and password from
+     * any of these sources.
+     */
     public static DatabaseConfig load() {
         Properties properties = new Properties();
-        try (InputStream in = DatabaseConfig.class.getResourceAsStream(RESOURCE)) {
-            if (in != null) {
-                properties.load(in);
+        String configuredPath = System.getProperty(CONFIG_FILE_PROPERTY);
+        if (configuredPath != null && !configuredPath.isBlank()) {
+            Path path = Path.of(configuredPath.trim());
+            if (!Files.isRegularFile(path)) {
+                throw new IllegalStateException(
+                        "Database configuration file not found: " + path.toAbsolutePath());
             }
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not read database configuration: " + RESOURCE, e);
+            loadFile(path, properties);
+        } else {
+            Path workingDirectoryFile = Path.of(DEFAULT_CONFIG_FILE);
+            if (Files.isRegularFile(workingDirectoryFile)) {
+                loadFile(workingDirectoryFile, properties);
+            } else {
+                loadClasspath(properties);
+            }
         }
 
         return new DatabaseConfig(
@@ -37,6 +62,25 @@ public record DatabaseConfig(
                 longValue(properties, "db.pool.idleTimeoutMs", 300_000L),
                 longValue(properties, "db.pool.maxLifetimeMs", 1_800_000L)
         );
+    }
+
+    private static void loadFile(Path path, Properties properties) {
+        try (InputStream in = Files.newInputStream(path)) {
+            properties.load(in);
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Could not read database configuration: " + path.toAbsolutePath(), e);
+        }
+    }
+
+    private static void loadClasspath(Properties properties) {
+        try (InputStream in = DatabaseConfig.class.getResourceAsStream(RESOURCE)) {
+            if (in != null) {
+                properties.load(in);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read database configuration: " + RESOURCE, e);
+        }
     }
 
     private static String value(Properties properties, String propertyKey, String envKey, String fallback) {

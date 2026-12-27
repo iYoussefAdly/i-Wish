@@ -1,4 +1,6 @@
-# Copy this file to db.properties and update the credentials for your local MySQL.
+# Copy this file to db.properties next to IWishServer.jar (or pass
+# -Diwish.db.config=/path/to/db.properties) and update the credentials for your MySQL.
+# For development, copy it to IWishServer/src/main/resources/com/mycompany/iwishserver/db.properties.
 # You can also skip db.properties and set these environment variables instead:
 #   IWISH_DB_URL, IWISH_DB_USER, IWISH_DB_PASSWORD
 db.url=jdbc:mysql://localhost:3306/iwish
