@@ -32,15 +32,22 @@
                 </ImageView>
             </graphic>
         </Button>
-        <Button fx:id="findFriendsButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openFindFriends" styleClass="nav-item" text="Find friends">
-            <graphic>
-                <ImageView fitHeight="20.0" fitWidth="20.0" mouseTransparent="true" preserveRatio="true">
-                    <image>
-                        <Image url="@../../images/icon-user-plus.png" />
-                    </image>
-                </ImageView>
-            </graphic>
-        </Button>
+        <StackPane>
+            <Button fx:id="findFriendsButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openFindFriends" styleClass="nav-item" text="Friends">
+                <graphic>
+                    <ImageView fitHeight="20.0" fitWidth="20.0" mouseTransparent="true" preserveRatio="true">
+                        <image>
+                            <Image url="@../../images/icon-user-plus.png" />
+                        </image>
+                    </ImageView>
+                </graphic>
+            </Button>
+            <Label fx:id="requestsBadge" managed="false" visible="false" mouseTransparent="true" styleClass="badge" StackPane.alignment="CENTER_RIGHT">
+                <StackPane.margin>
+                    <Insets right="12.0" />
+                </StackPane.margin>
+            </Label>
+        </StackPane>
         <StackPane>
             <Button fx:id="chatsButton" alignment="CENTER_LEFT" maxWidth="Infinity" mnemonicParsing="false" onAction="#openChats" styleClass="nav-item" text="Chats">
                 <graphic>
@@ -60,7 +67,7 @@
     </VBox>
 
     <VBox styleClass="sidebar-section" minHeight="0.0" VBox.vgrow="ALWAYS">
-        <Label styleClass="section-label" text="Friends" />
+        <Label styleClass="section-label" text="Wish lists" />
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0.0" prefHeight="0.0" styleClass="page-scroll" VBox.vgrow="ALWAYS">
             <content>
                 <VBox fx:id="friendsList" />
