@@ -16,16 +16,14 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox styleClass="window" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishserver.ServerController">
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishserver.ServerController">
+    <VBox styleClass="window">
     <HBox alignment="CENTER_LEFT" spacing="14">
         <ImageView fitWidth="35" preserveRatio="true"><image><Image url="@../images/bow.png" /></image></ImageView>
         <Label minWidth="-Infinity" styleClass="title" text="i-Wish server" />
         <Region HBox.hgrow="ALWAYS" />
         <Button fx:id="startButton" defaultButton="false" minWidth="-Infinity" onAction="#onStart" styleClass="primary" text="Start" />
         <Button fx:id="stopButton" minWidth="-Infinity" onAction="#onStop" styleClass="danger" text="Stop" />
-    </HBox>
-    <HBox fx:id="problem" alignment="CENTER_LEFT" managed="false" styleClass="problem" visible="false">
-        <Label fx:id="problemText" styleClass="strong" wrapText="true" />
     </HBox>
     <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
         <Tab fx:id="catalogTab" text="Catalog">
@@ -88,3 +86,15 @@
         </Tab>
     </TabPane>
 </VBox>
+    <StackPane fx:id="problem" styleClass="offline-overlay" visible="false">
+        <VBox alignment="CENTER" spacing="14" maxWidth="420" maxHeight="-Infinity" styleClass="offline-card">
+            <StackPane maxWidth="-Infinity" styleClass="offline-icon">
+                <ImageView fitHeight="30" fitWidth="30" preserveRatio="true"><image><Image url="@../images/icon-retry.png" /></image></ImageView>
+            </StackPane>
+            <Label fx:id="problemTitle" styleClass="offline-title" />
+            <Label fx:id="problemText" styleClass="offline-text" textAlignment="CENTER" wrapText="true" />
+            <Button fx:id="problemButton" maxWidth="Infinity" onAction="#retryStart" styleClass="button-accent" />
+            <Button maxWidth="Infinity" onAction="#closeProblem" styleClass="secondary" text="Close" />
+        </VBox>
+    </StackPane>
+</StackPane>

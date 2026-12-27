@@ -334,3 +334,48 @@
 .muted.picture-text-error {
     -fx-text-fill: #d43a33;
 }
+
+/* Same overlay as the client's "Connection lost" screen */
+.button-accent {
+    -fx-background-color: #d43a33;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+    -fx-font-family: "Rubik Medium";
+    -fx-font-size: 15px;
+    -fx-pref-height: 44;
+    -fx-min-height: 44;
+    -fx-padding: 11 20 11 20;
+    -fx-cursor: hand;
+}
+.button-accent:hover {
+    -fx-background-color: #a82a25;
+}
+.offline-overlay {
+    -fx-background-color: rgba(22, 49, 44, 0.72);
+}
+.offline-card {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-padding: 36 36 24 36;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 30, 0, 0, 10);
+}
+.offline-icon {
+    -fx-background-color: #ffc53d;
+    -fx-background-radius: 999;
+    -fx-min-width: 68;
+    -fx-min-height: 68;
+    -fx-max-height: 68;
+}
+.offline-title {
+    -fx-font-family: "Baloo Bhaijaan 2";
+    -fx-font-size: 24px;
+}
+.offline-text {
+    -fx-text-fill: #5c6f68;
+}
+.offline-hint {
+    -fx-text-fill: #5c6f68;
+    -fx-font-size: 12px;
+}
