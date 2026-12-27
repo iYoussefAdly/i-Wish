@@ -12,6 +12,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +36,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
@@ -46,8 +46,7 @@ import javafx.stage.Window;
 public class ServerController {
 
     private static final int PORT = TcpServer.PORT;
-    private static final DateTimeFormatter SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final DateTimeFormatter MINUTES = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter MINUTES = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
     private static final String PICTURE_HINT = "Click the picture to choose a photo from this computer.";
 
     @FXML
@@ -58,9 +57,6 @@ public class ServerController {
     private HBox problem;
     @FXML
     private Label problemText;
-
-    @FXML
-    private Tab catalogTab;
     @FXML
     private TextField searchField;
     @FXML
@@ -98,9 +94,6 @@ public class ServerController {
     private Label formMessage;
     @FXML
     private Button addButton;
-
-    @FXML
-    private Tab usersTab;
     @FXML
     private VBox onlineBox;
     @FXML
@@ -121,7 +114,7 @@ public class ServerController {
     // ===== Lifecycle =====
     @FXML
     private void initialize() {
-        categoryBox.getItems().setAll("Electronics", "Home", "Games", "Art", "Fashion","Beauty");
+        categoryBox.getItems().setAll("Electronics", "Home", "Games", "Art", "Fashion", "Beauty");
 
         // the Add button depends on these fields, so it is checked again whenever one changes
         nameField.textProperty().addListener((o, a, b) -> refresh());
@@ -178,10 +171,9 @@ public class ServerController {
             }
             Database.stop();
             running = false;
-            problemText.setText("Could not start server on port " + PORT + ": " + e.getMessage());
-            problem.setVisible(true);
-            problem.setManaged(true);
-            addActivity("Failed to start server on port " + PORT + ": " + e.getMessage(), true);
+            String reason = String.valueOf(e.getMessage()).replace(": bind", "");
+            showProblem("Could not start server on port " + PORT + ": " + reason);
+            addActivity("Failed to start server on port " + PORT + ": " + reason, true);
         }
         refresh();
     }
@@ -499,7 +491,7 @@ public class ServerController {
     }
 
     private void addActivity(String text, boolean error) {
-        String line = LocalTime.now().format(SECONDS) + "  " + text + (error ? "  [error]" : "");
+        String line = LocalTime.now().format(MINUTES) + "  " + text;
         activity.getItems().add(line);
         activity.scrollTo(activity.getItems().size() - 1);
     }
@@ -560,7 +552,7 @@ public class ServerController {
             return null;
         }
 
-        int size = 128;    
+        int size = 128;
         var buffer = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         var g = buffer.createGraphics();
         g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
