@@ -18,7 +18,8 @@ public class CatalogClientService {
     public record CatalogEntry(CatalogItemDto item, boolean hasPicture) { }
 
     private final Map<Long, CatalogItemDto> cache = new HashMap<>();
-    private final Map<Long, Image> pictures = new HashMap<>();
+    // static: kept while the app is open, so each picture is downloaded once
+    private static final Map<Long, Image> pictures = new HashMap<>();
 
     private String request(String line) {
         ServerConnection connection = Session.getServerConnection();
@@ -59,6 +60,10 @@ public class CatalogClientService {
             result.add(new CatalogEntry(item, "1".equals(f[5])));
         }
         return result;
+    }
+
+    public Image cachedPicture(long itemId) {
+        return pictures.get(itemId);
     }
 
     public Image picture(long itemId) {
