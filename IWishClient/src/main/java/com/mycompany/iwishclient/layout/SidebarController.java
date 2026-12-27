@@ -55,6 +55,16 @@ public class SidebarController {
 
     @FXML
     private Label chatsBadge;
+    @FXML
+    private Label requestsBadge;
+
+    private void updateRequestsBadge() {
+        String requests = friendService.listRequests();
+        int count = requests.isEmpty() ? 0 : requests.split(",").length;
+        requestsBadge.setText(count > 99 ? "99+" : String.valueOf(count));
+        requestsBadge.setVisible(count > 0);
+        requestsBadge.setManaged(count > 0);
+    }
 
     private final ChatService chatService = new ChatService();
     private final ChangeListener<String> onChatMessage = (obs, old, value) -> updateChatsBadge();
@@ -106,6 +116,7 @@ public class SidebarController {
     }
 
     private void loadFriends() {
+        updateRequestsBadge();
         friendsList.getChildren().clear();
 
         String response = friendService.listFriends();
