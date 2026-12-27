@@ -1,6 +1,6 @@
 # i-Wish
 
-i-Wish is a Java 21 desktop wishlist and gift-funding application built with JavaFX, MySQL, and a custom TCP protocol. Users create wish lists, add gifts from a catalog, share lists with friends, chip in on friends' wishes, chat, and receive notifications when gifts are funded, completed, or refunded.
+i-Wish is a Java 17+ desktop wishlist and gift-funding application built with JavaFX, MySQL, and a custom TCP protocol. Users create wish lists, add gifts from a catalog, share lists with friends, chip in on friends' wishes, chat, and receive notifications when gifts are funded, completed, or refunded.
 
 ## Modules
 
@@ -13,7 +13,7 @@ i-Wish is a Java 21 desktop wishlist and gift-funding application built with Jav
 
 ## Prerequisites
 
-- JDK 21
+- JDK 17 or newer
 - Maven 3.9+
 - MySQL 8+
 
@@ -88,7 +88,7 @@ You can also set `-Diwish.host=... -Diwish.port=...` as JVM options, or use the 
 - `IWishServer/target/IWishServer.jar` — run with `java -jar IWishServer.jar`
 - `IWishClient/target/IWishClient.jar` — run with `java -jar IWishClient.jar`
 
-Both jars use a plain `Launcher` main class, so they start with `java -jar` without a separate JavaFX installation. JavaFX native libraries are platform specific: build the jars on the OS/architecture where they will run (Windows, macOS Intel, macOS Apple Silicon, Linux).
+Both jars use a plain `Launcher` main class and target Java 17, so they run with `java -jar` (or a double-click when Java 17+ is the default runtime) without a separate JavaFX installation. JavaFX native libraries are platform specific: build the jars on the OS/architecture where they will run (Windows, macOS Intel, macOS Apple Silicon, Linux).
 
 Run the server jar from the release folder so it can find `./db.properties`. Database settings are resolved in this order:
 
