@@ -41,6 +41,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.control.TextArea;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.text.Text;
 
 /**
  * FXML Controller class
@@ -66,7 +70,7 @@ public class ChatController implements Initializable {
     @FXML
     private HBox composer;
     @FXML
-    private TextField input;
+    private TextArea input;
     @FXML
     private Button sendButton;
     @FXML
@@ -98,6 +102,7 @@ public class ChatController implements Initializable {
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        growingInput(input, sendButton::fire);
         show(giftPanel, false);      // used later by the secret gift chat
         show(olderButton, false);
         friendList.setItems(shownFriends);
@@ -117,6 +122,7 @@ public class ChatController implements Initializable {
         for (var item : service.summary()) {
             JsonObject chat = item.getAsJsonObject();
             chats.put(chat.get("friendId").getAsLong(), chat);
+            
         }
 
         List<Friend> loaded = new ArrayList<>();
@@ -131,13 +137,13 @@ public class ChatController implements Initializable {
                 if (chat == null) {
                     loaded.add(new Friend(id, parts[1], avatarId, 0, "", "", 0, online));
                 } else {
-                    boolean mine = chat.get("senderId").getAsLong() == Session.getCurrentUser().id();
-                    loaded.add(new Friend(id, parts[1], avatarId,
-                            chat.get("messageId").getAsLong(),
-                            (mine ? "You: " : "") + chat.get("body").getAsString(),
-                            chat.get("sentAt").getAsString(),
-                            chat.get("unread").getAsInt(), online));
-                }
+    boolean mine = chat.get("senderId").getAsLong() == Session.getCurrentUser().id();
+    loaded.add(new Friend(id, parts[1], avatarId,
+            chat.get("messageId").getAsLong(),
+            (mine ? "You: " : "") + chat.get("body").getAsString().replace('\n', ' '),
+            chat.get("sentAt").getAsString(),
+            chat.get("unread").getAsInt(), online));
+}
             }
         }
         loaded.sort(Comparator.comparingLong(Friend::lastMessageId).reversed()
@@ -225,10 +231,7 @@ public class ChatController implements Initializable {
     }
 
     private String shortTime(String sentAt) {
-        if (sentAt.length() < 16) {
-            return sentAt;
-        }
-        return sentAt.startsWith(LocalDate.now().toString()) ? sentAt.substring(11, 16) : sentAt.substring(5, 10);
+       return sentAt.startsWith(LocalDate.now().toString()) ? clock(sentAt) : sentAt.substring(5, 10);
     }
 
     private void markRead() {
@@ -331,7 +334,7 @@ public class ChatController implements Initializable {
         text.getStyleClass().add("bubble-text");
         text.setWrapText(true);
         String sentAt = message.get("sentAt").getAsString();
-        Label time = new Label(sentAt.length() < 16 ? sentAt : sentAt.substring(11, 16));
+       Label time = new Label(sentAt.length() < 16 ? sentAt : clock(sentAt));
         time.getStyleClass().add("bubble-time");
 
         VBox box = new VBox(4, text, time);
@@ -366,4 +369,34 @@ public class ChatController implements Initializable {
         node.setVisible(visible);
         node.setManaged(visible);
     }
+
+    static void growingInput(TextArea input, Runnable send) {
+        input.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ENTER) {
+                e.consume();
+                if (e.isShiftDown()) {
+                    input.replaceSelection("\n");
+                } else {
+                    send.run();
+                }
+            }
+        });
+        Text measure = new Text();
+        Runnable resize = () -> {
+            measure.setFont(input.getFont());
+            measure.setWrappingWidth(Math.max(1, input.getWidth() - 48));
+            measure.setText(input.getText() + " ");
+            double height = measure.getLayoutBounds().getHeight() + 26;
+            input.setPrefHeight(Math.max(46, Math.min(112, height)));
+        };
+        input.setMinHeight(Region.USE_PREF_SIZE);
+        input.setPrefHeight(46);
+        input.textProperty().addListener((obs, old, text) -> resize.run());
+        input.widthProperty().addListener((obs, old, width) -> resize.run());
+    }
+    
+    static String clock(String sentAt) {
+    return java.time.LocalTime.parse(sentAt.substring(11, 16))
+            .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH));
+}
 }

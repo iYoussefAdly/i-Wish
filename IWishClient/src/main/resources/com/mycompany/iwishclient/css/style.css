@@ -1736,3 +1736,58 @@
     -fx-opacity: 0.55;
     -fx-cursor: default;
 }
+.chat-composer .text-area .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+    -fx-padding: 6 1 6 1;
+}
+.chat-composer .text-area .scroll-bar .track,
+.chat-composer .text-area .scroll-bar .track-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.chat-composer .text-area .scroll-bar .thumb {
+    -fx-background-color: #b9cfc6;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+}
+.chat-composer .text-area .scroll-bar .thumb:hover,
+.chat-composer .text-area .scroll-bar .thumb:pressed {
+    -fx-background-color: #0e6b57;
+}
+.chat-composer .text-area .scroll-bar .increment-button,
+.chat-composer .text-area .scroll-bar .decrement-button,
+.chat-composer .text-area .scroll-bar .increment-arrow,
+.chat-composer .text-area .scroll-bar .decrement-arrow {
+    -fx-pref-height: 0;
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-shape: "";
+}
+.night .chat-composer .text-area .scroll-bar .thumb {
+    -fx-background-color: #6a63b0;
+}
+.chat-composer .text-area {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 14px;
+    -fx-background-color: #eef5f1;
+    -fx-background-radius: 23;
+    -fx-border-color: #d3e1db;
+    -fx-border-radius: 23;
+    -fx-padding: 3 10 3 10;
+}
+.chat-composer .text-area:focused {
+    -fx-background-color: white;
+    -fx-border-color: #0e6b57;
+}
+.chat-composer .text-area .scroll-pane,
+.chat-composer .text-area .viewport,
+.chat-composer .text-area .content {
+    -fx-background-color: transparent;
+}
+.night .chat-composer .text-area {
+    -fx-background-color: #312d5e;
+    -fx-border-color: #47418a;
+    -fx-text-fill: #f4f2ff;
+    -fx-prompt-text-fill: #bdb8e3;
+}

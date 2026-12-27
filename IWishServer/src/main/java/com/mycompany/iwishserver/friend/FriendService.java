@@ -38,7 +38,7 @@ public class FriendService {
                         result.append(",");
                     }
                     result.append(rs.getLong("user_id")).append(":")
-                            .append(rs.getString("display_name")).append(":")
+                            .append(rs.getString("display_name").replaceAll("[,:]", " ")).append(":")
                             .append(rs.getLong("avatar_id")).append(":")
                             .append(Notifier.isOnline(rs.getLong("user_id")) ? 1 : 0);
                 }
@@ -67,7 +67,7 @@ public class FriendService {
                         result.append(",");
                     }
                     result.append(rs.getLong("user_id")).append(":")
-                            .append(rs.getString("display_name")).append(":")
+                            .append(rs.getString("display_name").replaceAll("[,:]", " ")).append(":")
                             .append(rs.getLong("avatar_id"));
                 }
             }
@@ -212,7 +212,7 @@ public class FriendService {
                         result.append(",");
                     }
                     result.append(rs.getLong("user_id")).append(":")
-                            .append(rs.getString("display_name")).append(":")
+                           .append(rs.getString("display_name").replaceAll("[,:]", " ")).append(":")
                             .append(rs.getLong("avatar_id")).append(":")
                             .append(rs.getString("relation"));
                 }

@@ -15,7 +15,5 @@ public class App extends Application {
         SceneManager.showSignIn();
     }
 
-    public static void main(String[] args) {
-        launch(args);
-    }
+   
 }

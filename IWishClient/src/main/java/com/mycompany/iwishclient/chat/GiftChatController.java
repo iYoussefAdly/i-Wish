@@ -30,6 +30,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.control.TextArea;
 
 /**
  *
@@ -58,7 +59,7 @@ public class GiftChatController implements Initializable {
     @FXML
     private HBox composer;
     @FXML
-    private TextField input;
+    private TextArea input;
     @FXML
     private Button sendButton;
 
@@ -79,10 +80,11 @@ public class GiftChatController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        ChatController.growingInput(input, sendButton::fire);
         show(olderButton, false);
         giftList.setItems(shownGifts);
         giftList.setCellFactory(list -> giftCell());
-        giftList.setPlaceholder(new Label("No friends' wish items yet."));
+        giftList.setPlaceholder(new Label("A secret chat opens once you and another friend chip in."));
         giftSearch.textProperty().addListener((obs, old, text) -> {
             String wanted = text.trim().toLowerCase();
             shownGifts.setPredicate(gift -> gift.itemName().toLowerCase().contains(wanted)
@@ -124,7 +126,7 @@ public class GiftChatController implements Initializable {
             show(chatHeader, false);
             show(scroll, false);
             hint(gifts.isEmpty()
-                    ? "Add friends with wish items to plan a secret gift."
+                    ? "A secret chat opens once you and another friend chip in."
                     : "Choose a friend's wish item to plan a secret surprise.\nThe person you are buying for can't see it.");
         }
     }
@@ -193,7 +195,7 @@ public class GiftChatController implements Initializable {
         if (sentAt.length() < 16) {
             return sentAt;
         }
-        return sentAt.startsWith(LocalDate.now().toString()) ? sentAt.substring(11, 16) : sentAt.substring(5, 10);
+        return sentAt.startsWith(LocalDate.now().toString()) ? ChatController.clock(sentAt) : sentAt.substring(5, 10);
     }
 
     private void markRead() {
@@ -304,7 +306,7 @@ public class GiftChatController implements Initializable {
         text.setWrapText(true);
 
         String sentAt = message.get("sentAt").getAsString();
-        Label time = new Label(sentAt.length() < 16 ? sentAt : sentAt.substring(11, 16));
+        Label time = new Label(sentAt.length() < 16 ? sentAt : ChatController.clock(sentAt));
         time.getStyleClass().add("bubble-time");
 
         box.getChildren().addAll(text, time);

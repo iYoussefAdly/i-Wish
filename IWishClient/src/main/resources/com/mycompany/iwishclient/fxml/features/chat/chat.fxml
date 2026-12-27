@@ -11,6 +11,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.TextArea?>
 
 <HBox spacing="20" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.iwishclient.chat.ChatController">
     <VBox minWidth="300" prefWidth="300" maxWidth="300" spacing="10" styleClass="chat-panel, chat-side">
@@ -29,8 +30,8 @@
             </ScrollPane>
             <Label fx:id="emptyHint" mouseTransparent="true" styleClass="muted-body" />
         </StackPane>
-        <HBox fx:id="composer" alignment="CENTER_LEFT" spacing="10" styleClass="chat-composer">
-            <TextField fx:id="input" onAction="#send" promptText="Write a message" HBox.hgrow="ALWAYS" />
+        <HBox fx:id="composer" alignment="BOTTOM_LEFT" spacing="10" styleClass="chat-composer">
+            <TextArea fx:id="input" promptText="Write a message" wrapText="true" prefRowCount="1" HBox.hgrow="ALWAYS" />
             <Button fx:id="sendButton" minWidth="-Infinity" onAction="#send" styleClass="button-primary" text="Send">
                 <graphic>
                     <ImageView fitHeight="18.0" fitWidth="18.0" preserveRatio="true" mouseTransparent="true">

@@ -32,7 +32,9 @@ public class GiftChatService {
             + "WHERE wi.wish_item_id = ? AND wi.status = 'ACTIVE' "
             + "AND EXISTS (SELECT 1 FROM contribution co WHERE co.wish_item_id = wi.wish_item_id "
             + "AND co.status = 'ACTIVE' AND co.contributor_id = "
-            + "CASE WHEN f.user_low_id = wl.owner_id THEN f.user_high_id ELSE f.user_low_id END)";
+            + "CASE WHEN f.user_low_id = wl.owner_id THEN f.user_high_id ELSE f.user_low_id END) "
+            + "AND (SELECT COUNT(DISTINCT cn.contributor_id) FROM contribution cn "
+            + "WHERE cn.wish_item_id = wi.wish_item_id AND cn.status = 'ACTIVE') >= 2";
 
     public String list(long userId) {
         String sql = "SELECT wi.wish_item_id, ci.name AS item_name, o.user_id AS owner_id, o.display_name AS owner_name, "
@@ -51,6 +53,8 @@ public class GiftChatService {
                 + "WHERE f.status = 'ACCEPTED' AND (f.user_low_id = ? OR f.user_high_id = ?) "
                 + "AND EXISTS (SELECT 1 FROM contribution co WHERE co.wish_item_id = wi.wish_item_id "
                 + "AND co.status = 'ACTIVE' AND co.contributor_id = ?) "
+                + "AND (SELECT COUNT(DISTINCT cn.contributor_id) FROM contribution cn "
+                + "WHERE cn.wish_item_id = wi.wish_item_id AND cn.status = 'ACTIVE') >= 2 "
                 + "ORDER BY m.message_id DESC, o.display_name, ci.name";
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             for (int i = 1; i <= 6; i++) {
