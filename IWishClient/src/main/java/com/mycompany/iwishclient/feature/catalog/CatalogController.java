@@ -3,6 +3,8 @@ package com.mycompany.iwishclient.feature.catalog;
 import com.mycompany.common.model.CatalogItemDto;
 import com.mycompany.iwishclient.feature.wishlist.WishListService;
 import com.mycompany.iwishclient.friend.FriendEvents;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -13,7 +15,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 public class CatalogController {
@@ -29,6 +33,7 @@ public class CatalogController {
     private final WishListService wishListService = new WishListService();
     private final Set<Long> addedItemIds = new HashSet<>();
     private Runnable onBack;
+    private int generation;
     private final PauseTransition searchDelay = new PauseTransition(Duration.millis(300));
 
     public void setOnBack(Runnable onBack) {
@@ -63,9 +68,12 @@ public class CatalogController {
 
     @FXML
     private void search() {
+        searchDelay.stop();
         hideMessage();
         String text = searchField.getText() == null ? "" : searchField.getText().trim();
         cards.getChildren().clear();
+        int current = ++generation;
+        Deque<Runnable> missingPictures = new ArrayDeque<>();
         List<CatalogClientService.CatalogEntry> entries = catalogService.list(text);
         if (entries.isEmpty()) {
             cards.getChildren().add(new Label("Nothing matches. Try another word."));
@@ -89,9 +97,36 @@ public class CatalogController {
                     showMessage("Could not add this gift (" + result + ").");
                 }
             });
-            cards.getChildren().add(WishCards.card(item, add,
-                    entry.hasPicture() ? catalogService.picture(item.itemId()) : null));
+            Image cached = catalogService.cachedPicture(item.itemId());
+            VBox card = WishCards.card(item, add, cached);
+            cards.getChildren().add(card);
+            if (entry.hasPicture() && cached == null) {
+                missingPictures.add(() -> {
+                    Image picture = catalogService.picture(item.itemId());
+                    int index = cards.getChildren().indexOf(card);
+                    if (picture != null && index >= 0) {
+                        cards.getChildren().set(index, WishCards.card(item, add, picture));
+                    }
+                });
+            }
         }
+        loadNextPicture(missingPictures, current);
+    }
+
+    // One picture at a time, with a short pause so the screen can redraw in between.
+    private void loadNextPicture(Deque<Runnable> queue, int current) {
+        if (queue.isEmpty()) {
+            return;
+        }
+        PauseTransition pause = new PauseTransition(Duration.millis(15));
+        pause.setOnFinished(e -> {
+            if (current != generation || cards.getScene() == null) {
+                return; // a newer search started, or the screen was closed
+            }
+            queue.poll().run();
+            loadNextPicture(queue, current);
+        });
+        pause.play();
     }
 
     private void showMessage(String text) {
