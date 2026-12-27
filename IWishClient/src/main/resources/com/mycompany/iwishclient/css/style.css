@@ -1679,3 +1679,7 @@
     -fx-background-color: #fbe3e1;
     -fx-text-fill: #d43a33;
 }
+
+.notif-gift-contribution {
+    -fx-background-color: #f8cfd8;
+}
