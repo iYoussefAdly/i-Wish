@@ -47,6 +47,7 @@ public class CelebrationVideoController {
     private static final double VIDEO_HEIGHT = 360.0;
     private static final double VIDEO_ARC = 40.0;
     private static final String VIDEO_RESOURCE = "/com/mycompany/iwishclient/videos/celebration.mp4";
+    private static final String AUDIO_RESOURCE = "/com/mycompany/iwishclient/videos/celebration.mp3";
 
     private static final ConfettiSpec[] CONFETTI_SPECS = {
         new ConfettiSpec(0.07, 712.03, 17.894, 19.077, 10.314, 16.106, -36.7, "confetti-ribbon"),
@@ -121,6 +122,7 @@ public class CelebrationVideoController {
 
     private final CelebrationService celebrationService = new CelebrationService();
     private MediaPlayer mediaPlayer;
+    private MediaPlayer audioPlayer;
     private MediaView mediaView;
     private boolean mediaFailed;
     private final List<Animation> animations = new ArrayList<>();
@@ -252,12 +254,19 @@ public class CelebrationVideoController {
         MediaPlayer.Status status = mediaPlayer.getStatus();
         if (status == MediaPlayer.Status.PLAYING) {
             mediaPlayer.pause();
+            if (audioPlayer != null) {
+                audioPlayer.pause();
+            }
             showPlayButton(true);
             return;
         }
         poster.setVisible(false);
         showPlayButton(false);
         mediaPlayer.play();
+        if (audioPlayer != null) {
+            audioPlayer.seek(mediaPlayer.getCurrentTime());
+            audioPlayer.play();
+        }
     }
 
     @FXML
@@ -293,18 +302,26 @@ public class CelebrationVideoController {
             mediaPlayer.setOnReady(() -> {
                 applyVideoFit();
                 updateTime(mediaPlayer.getCurrentTime());
+                if (audioPlayer != null) {
+                    audioPlayer.play();
+                }
             });
             mediaPlayer.setOnError(() -> handleMediaError());
             media.setOnError(() -> handleMediaError());
             mediaPlayer.setOnEndOfMedia(() -> {
                 mediaPlayer.stop();
+                if (audioPlayer != null) {
+                    audioPlayer.stop();
+                }
                 poster.setVisible(true);
                 showPlayButton(true);
                 updateTime(Duration.ZERO);
             });
             mediaPlayer.currentTimeProperty().addListener((obs, old, value) -> updateTime(value));
             mediaPlayer.totalDurationProperty().addListener((obs, old, value) -> updateTime(mediaPlayer.getCurrentTime()));
+            setUpAudio();
         } catch (RuntimeException ex) {
+            System.out.println("Video error"+ex);
             mediaFailed = true;
             disposeVideo();
         }
@@ -341,6 +358,7 @@ public class CelebrationVideoController {
     }
 
     private void handleMediaError() {
+        System.out.println("Video error: " + (mediaPlayer == null ? null : mediaPlayer.getError()));
         mediaFailed = true;
         disposeVideo();
         poster.setVisible(true);
@@ -348,7 +366,33 @@ public class CelebrationVideoController {
         videoTime.setText("0:00");
     }
 
+    private void setUpAudio() {
+        URL resource = App.class.getResource(AUDIO_RESOURCE);
+        if (resource == null) {
+            return;
+        }
+        try {
+            Media audio = new Media(mediaUri(resource, ".mp3"));
+            MediaPlayer player = new MediaPlayer(audio);
+            player.setAutoPlay(true);
+            audioPlayer = player;
+            player.setOnError(() -> {
+                audioPlayer = null;
+                try {
+                    player.dispose();
+                } catch (RuntimeException ignored) {
+                }
+            });
+        } catch (RuntimeException ex) {
+            audioPlayer = null;
+        }
+    }
+
     private static String mediaUri(URL resource) {
+        return mediaUri(resource, ".mp4");
+    }
+
+    private static String mediaUri(URL resource, String suffix) {
         try {
             Path path = Path.of(resource.toURI());
             if (Files.isRegularFile(path)) {
@@ -358,14 +402,14 @@ public class CelebrationVideoController {
             // Fall through and copy the resource out of the jar/classpath.
         }
         try {
-            Path temp = Files.createTempFile("iwish-celebration-", ".mp4");
+            Path temp = Files.createTempFile("iwish-celebration-", suffix);
             temp.toFile().deleteOnExit();
             try (InputStream in = resource.openStream()) {
                 Files.copy(in, temp, StandardCopyOption.REPLACE_EXISTING);
             }
             return temp.toUri().toString();
         } catch (IOException ex) {
-            throw new IllegalStateException("Could not prepare the celebration video", ex);
+            throw new IllegalStateException("Could not prepare the celebration media", ex);
         }
     }
 
@@ -415,6 +459,18 @@ public class CelebrationVideoController {
     }
 
     private void disposeVideo() {
+        MediaPlayer audio = audioPlayer;
+        audioPlayer = null;
+        if (audio != null) {
+            try {
+                audio.stop();
+            } catch (RuntimeException ignored) {
+            }
+            try {
+                audio.dispose();
+            } catch (RuntimeException ignored) {
+            }
+        }
         MediaPlayer player = mediaPlayer;
         mediaPlayer = null;
         if (player != null) {
