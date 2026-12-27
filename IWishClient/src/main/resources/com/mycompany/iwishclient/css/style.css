@@ -1683,3 +1683,53 @@
 .notif-gift-contribution {
     -fx-background-color: #f8cfd8;
 }
+
+/* ===== Server address dialog ===== */
+
+.server-dialog {
+    -fx-spacing: 16;
+    -fx-effect: dropshadow(gaussian, rgba(22, 49, 44, 0.22), 24, 0, 0, 8);
+}
+
+.server-dialog-icon {
+    -fx-background-color: #dcefe6;
+    -fx-background-radius: 10;
+    -fx-min-width: 40;
+    -fx-min-height: 40;
+    -fx-pref-width: 40;
+    -fx-pref-height: 40;
+    -fx-max-width: 40;
+    -fx-max-height: 40;
+}
+
+.server-dialog-icon-glyph {
+    -fx-fill: #0e6b57;
+}
+
+.server-dialog-title {
+    -fx-font-family: "Baloo Bhaijaan 2 SemiBold";
+    -fx-font-size: 20px;
+    -fx-text-fill: #16312c;
+}
+
+.server-dialog-subtitle {
+    -fx-font-family: "Rubik";
+    -fx-font-size: 13px;
+    -fx-text-fill: #546b65;
+}
+
+.server-dialog-divider {
+    -fx-background-color: #e4eee9;
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+}
+
+.server-dialog-actions {
+    -fx-padding: 4 0 0 0;
+}
+
+.server-dialog .button-primary:disabled {
+    -fx-opacity: 0.55;
+    -fx-cursor: default;
+}
