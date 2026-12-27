@@ -206,6 +206,8 @@ public class NotificationsController implements Initializable {
                 "icon-heart";
             case "GIFT_RECEIVED" ->
                 "wrapped-gift";
+            case "GIFT_CONTRIBUTED" ->
+                "icon-heart";
             case "CONTRIBUTION_REFUNDED" ->
                 "icon-retry";
             default ->
@@ -225,6 +227,8 @@ public class NotificationsController implements Initializable {
                 "A friend chipped in";
             case "GIFT_RECEIVED" ->
                 "Your gift is ready";
+            case "GIFT_CONTRIBUTED" ->
+                "New contribution";
             case "CONTRIBUTION_REFUNDED" ->
                 "Contribution refunded";
             default ->

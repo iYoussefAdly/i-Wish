@@ -16,13 +16,14 @@ import javafx.scene.media.MediaPlayer;
  */
 public final class Sound {
 
-    private static final String FRIEND_WISHLIST_OPEN =
-            "/com/mycompany/iwishclient/audio/wishlist-open.m4a";
-    private static final String CHIP_IN =
-            "/com/mycompany/iwishclient/audio/chip-in.m4a";
+    private static final String FRIEND_WISHLIST_OPEN
+            = "/com/mycompany/iwishclient/audio/wishlist-open.m4a";
+    private static final String CHIP_IN
+            = "/com/mycompany/iwishclient/audio/chip-in.m4a";
     private static final double VOLUME = 0.9;
 
     private static MediaPlayer friendWishlistPlayer;
+    private static MediaPlayer chipInPlayer;
 
     private Sound() {
     }
@@ -55,7 +56,9 @@ public final class Sound {
         }
     }
 
-    /** Stops the friend-wishlist sound, e.g. when leaving that screen. */
+    /**
+     * Stops the friend-wishlist sound, e.g. when leaving that screen.
+     */
     public static void stopFriendWishlist() {
         MediaPlayer player = friendWishlistPlayer;
         friendWishlistPlayer = null;
@@ -64,17 +67,35 @@ public final class Sound {
         }
     }
 
-    /** Plays when a chip-in was accepted by the server. */
-    public static void chipInSent() {
-        playOnce(CHIP_IN);
+    /**
+     * Stops the chip-in sound if it is currently playing.
+     */
+    public static void stopChipIn() {
+        MediaPlayer player = chipInPlayer;
+        chipInPlayer = null;
+        if (player != null) {
+            dispose(player);
+        }
     }
 
-    private static void playOnce(String resourcePath) {
-        MediaPlayer player = createPlayer(resourcePath);
+    /**
+     * Plays when a chip-in was accepted by the server. Stops any previous
+     * friend-wishlist or chip-in sound first.
+     */
+    public static void chipInSent() {
+        stopFriendWishlist();
+        stopChipIn();
+        MediaPlayer player = createPlayer(CHIP_IN);
         if (player == null) {
             return;
         }
-        Runnable finish = () -> dispose(player);
+        chipInPlayer = player;
+        Runnable finish = () -> {
+            if (chipInPlayer == player) {
+                chipInPlayer = null;
+            }
+            dispose(player);
+        };
         player.setOnEndOfMedia(finish);
         player.setOnError(finish);
         player.getMedia().setOnError(finish);

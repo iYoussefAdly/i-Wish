@@ -157,6 +157,47 @@ public class ContributionService {
                 BigDecimal newRemaining = wishItem.targetPrice().subtract(newRaised);
                 boolean completed = newRaised.compareTo(wishItem.targetPrice()) == 0;
 
+                // Locking (current) read so contributions committed by other
+                // transactions are visible even under REPEATABLE READ.
+                Set<Long> contributorIds = new LinkedHashSet<>();
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT contributor_id FROM contribution "
+                        + "WHERE wish_item_id = ? AND status = 'ACTIVE' "
+                        + "ORDER BY contribution_id FOR UPDATE")) {
+                    ps.setLong(1, wishItemId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            contributorIds.add(rs.getLong("contributor_id"));
+                        }
+                    }
+                }
+
+                // Tell the other people who already contributed to this gift
+                // that this contributor also chipped in.
+                if (!completed) {
+                    String actorName = null;
+                    for (Long recipientId : contributorIds) {
+                        if (recipientId.longValue() == contributorId) {
+                            continue;
+                        }
+                        if (actorName == null) {
+                            actorName = findDisplayName(conn, contributorId);
+                        }
+                        String contributedBody = actorName + " also chipped in " + amount.toPlainString()
+                                + " EGP for \"" + wishItem.itemName() + "\", a gift you contributed to.";
+
+                        notificationService.create(
+                                conn,
+                                recipientId,
+                                NotificationType.GIFT_CONTRIBUTED,
+                                contributorId,
+                                wishItemId,
+                                contributedBody
+                        );
+                        notifyRecipients.add(recipientId);
+                    }
+                }
+
                 if (completed) {
                     try (PreparedStatement ps = conn.prepareStatement(
                             "UPDATE wish_item "
@@ -170,17 +211,6 @@ public class ContributionService {
                             LOG.error("Expected 1 wish_item row updated to COMPLETED for wishItemId={}, got {}",
                                     wishItemId, updated);
                             return ContributionResult.failure("INTERNAL", "Could not save the contribution.");
-                        }
-                    }
-                    Set<Long> contributorIds = new LinkedHashSet<>();
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "SELECT contributor_id FROM contribution "
-                            + "WHERE wish_item_id = ? AND status = 'ACTIVE' FOR UPDATE")) {
-                        ps.setLong(1, wishItemId);
-                        try (ResultSet rs = ps.executeQuery()) {
-                            while (rs.next()) {
-                                contributorIds.add(rs.getLong("contributor_id"));
-                            }
                         }
                     }
 
@@ -385,6 +415,16 @@ public class ContributionService {
         BigDecimal remaining = targetPrice.subtract(raised);
         boolean completed = "COMPLETED".equals(status);
         return ContributionResult.success(raised.setScale(2), remaining.setScale(2), completed);
+    }
+
+    private String findDisplayName(Connection conn, long userId) throws SQLException {
+        String sql = "SELECT display_name FROM user_app WHERE user_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("display_name") : "A friend";
+            }
+        }
     }
 
     private WishItemRow lockWishItem(Connection conn, long wishItemId) throws SQLException {

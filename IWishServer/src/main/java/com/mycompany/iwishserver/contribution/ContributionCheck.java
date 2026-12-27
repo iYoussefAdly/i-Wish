@@ -29,6 +29,7 @@ public class ContributionCheck {
     private static final String OWNER_EMAIL = "check-owner@iwish.test";
     private static final String USER_A_EMAIL = "check-a@iwish.test";
     private static final String USER_B_EMAIL = "check-b@iwish.test";
+    private static final String USER_C_EMAIL = "check-c@iwish.test";
     private static final String CATALOG_ITEM_NAME = "Check item";
 
     private static int failures = 0;
@@ -43,6 +44,7 @@ public class ContributionCheck {
             long ownerId = insertUser(OWNER_EMAIL, "check_owner");
             long userAId = insertUser(USER_A_EMAIL, "check_a");
             long userBId = insertUser(USER_B_EMAIL, "check_b");
+            long userCId = insertUser(USER_C_EMAIL, "check_c");
 
             long catalogItemId = insertCatalogItem(CATALOG_ITEM_NAME, new BigDecimal("1000.00"));
             long wishListId = insertWishList(ownerId, "Check List");
@@ -110,8 +112,13 @@ public class ContributionCheck {
                     countNotifications(wi1, "GIFT_FUNDED", userAId) == 1
                     && countNotifications(wi1, "GIFT_FUNDED", userBId) == 1
                     && countNotifications(wi1, "GIFT_FUNDED", null) == 2);
-            check("7. DB WI1 total notifications = 3",
-                    countNotifications(wi1, null, null) == 3);
+            check("7. DB WI1 GIFT_CONTRIBUTED = 1 for A only (A paid before B)",
+                    countNotifications(wi1, "GIFT_CONTRIBUTED", userAId) == 1
+                    && countNotifications(wi1, "GIFT_CONTRIBUTED", userBId) == 0
+                    && countNotifications(wi1, "GIFT_CONTRIBUTED", ownerId) == 0
+                    && countNotifications(wi1, "GIFT_CONTRIBUTED", null) == 1);
+            check("7. DB WI1 total notifications = 4",
+                    countNotifications(wi1, null, null) == 4);
 
             checkError("8a. A 10 new key after completion",
                     service.contribute(userAId, wi1, "10.00", UUID.randomUUID().toString()), "CONFLICT");
@@ -124,7 +131,8 @@ public class ContributionCheck {
             check("8b. DB WI1 notifications unchanged (no duplicates)",
                     countNotifications(wi1, "GIFT_RECEIVED", ownerId) == 1
                     && countNotifications(wi1, "GIFT_FUNDED", null) == 2
-                    && countNotifications(wi1, null, null) == 3);
+                    && countNotifications(wi1, "GIFT_CONTRIBUTED", null) == 1
+                    && countNotifications(wi1, null, null) == 4);
             ContributionResult[] r9 = runConcurrent(
                     () -> service.contribute(userAId, wi2, "800.00", UUID.randomUUID().toString()),
                     () -> service.contribute(userBId, wi2, "800.00", UUID.randomUUID().toString())
@@ -164,6 +172,8 @@ public class ContributionCheck {
             int funded11 = countNotifications(wi4, "GIFT_FUNDED", null);
             check("11. DB WI4 GIFT_RECEIVED = 1 & GIFT_FUNDED = 2",
                     received11 == 1 && funded11 == 2);
+            check("11. DB WI4 GIFT_CONTRIBUTED = 1 (to the contributor who paid first)",
+                    countNotifications(wi4, "GIFT_CONTRIBUTED", null) == 1);
             checkError("12. cancel requesterId=0", service.cancelWishItem(0, wi5), "UNAUTHENTICATED");
             checkError("12. cancel wishItemId=0", service.cancelWishItem(ownerId, 0), "VALIDATION");
             checkError("12. cancel non-existent", service.cancelWishItem(ownerId, 999999999L), "NOT_FOUND");
@@ -183,6 +193,9 @@ public class ContributionCheck {
                     && countContributions(wi5, "REFUNDED") == 2
                     && countNotifications(wi5, "CONTRIBUTION_REFUNDED", userAId) == 1
                     && countNotifications(wi5, "CONTRIBUTION_REFUNDED", userBId) == 1);
+            check("14. DB WI5 GIFT_CONTRIBUTED = 1 for A (from B)",
+                    countNotifications(wi5, "GIFT_CONTRIBUTED", userAId) == 1
+                    && countNotifications(wi5, "GIFT_CONTRIBUTED", userBId) == 0);
 
             checkError("15. cancel WI5 again (already cancelled)", service.cancelWishItem(ownerId, wi5), "CONFLICT");
 
@@ -309,6 +322,45 @@ public class ContributionCheck {
             check("19. DB WI8 notifications GIFT_FUNDED=2 & GIFT_RECEIVED=1",
                     countNotifications(wi8, "GIFT_FUNDED", null) == 2
                     && countNotifications(wi8, "GIFT_RECEIVED", ownerId) == 1);
+            check("19. DB WI8 GIFT_CONTRIBUTED = 1 for A (from B)",
+                    countNotifications(wi8, "GIFT_CONTRIBUTED", userAId) == 1
+                    && countNotifications(wi8, "GIFT_CONTRIBUTED", userBId) == 0);
+
+            long wi9 = insertWishItem(wishListId, catalogItemId, new BigDecimal("1000.00"));
+            String key9a = UUID.randomUUID().toString();
+            String key9b = UUID.randomUUID().toString();
+            String key9c = UUID.randomUUID().toString();
+            ContributionResult r9a = service.contribute(userAId, wi9, "100.00", key9a);
+            check("20. WI9 A 100 ok", r9a.ok() && !r9a.completed());
+            check("20. WI9 first contributor gets no GIFT_CONTRIBUTED",
+                    countNotifications(wi9, "GIFT_CONTRIBUTED", null) == 0);
+            ContributionResult r9a2 = service.contribute(userAId, wi9, "100.00", UUID.randomUUID().toString());
+            check("20. WI9 A contributes again: still no GIFT_CONTRIBUTED",
+                    r9a2.ok() && countNotifications(wi9, "GIFT_CONTRIBUTED", null) == 0);
+            ContributionResult r9b = service.contribute(userBId, wi9, "100.00", key9b);
+            check("20. WI9 B 100 notifies only A",
+                    r9b.ok()
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", userAId) == 1
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", userBId) == 0
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", userCId) == 0);
+            ContributionResult r9c = service.contribute(userCId, wi9, "100.00", key9c);
+            check("20. WI9 C 100 notifies A and B (not C or owner)",
+                    r9c.ok()
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", userAId) == 2
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", userBId) == 1
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", userCId) == 0
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", ownerId) == 0
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", null) == 3);
+            check("20. WI9 GIFT_CONTRIBUTED actors: A from B and C, B from C",
+                    countDistinctActors(wi9, "GIFT_CONTRIBUTED", userAId) == 2
+                    && countDistinctActors(wi9, "GIFT_CONTRIBUTED", userBId) == 1
+                    && countNotificationsFromActor(wi9, "GIFT_CONTRIBUTED", userBId, userCId) == 1
+                    && countNotificationsFromActor(wi9, "GIFT_CONTRIBUTED", userAId, userBId) == 1
+                    && countNotificationsFromActor(wi9, "GIFT_CONTRIBUTED", userAId, userCId) == 1);
+            ContributionResult r9cReplay = service.contribute(userCId, wi9, "100.00", key9c);
+            check("20. WI9 replay C key adds no notifications",
+                    r9cReplay.ok()
+                    && countNotifications(wi9, "GIFT_CONTRIBUTED", null) == 3);
 
         } finally {
             cleanup();
@@ -376,7 +428,8 @@ public class ContributionCheck {
 
     private static void cleanup() {
         try (Connection conn = Database.getConnection()) {
-            String userEmails = "'" + OWNER_EMAIL + "','" + USER_A_EMAIL + "','" + USER_B_EMAIL + "'";
+            String userEmails = "'" + OWNER_EMAIL + "','" + USER_A_EMAIL + "','"
+                    + USER_B_EMAIL + "','" + USER_C_EMAIL + "'";
 
             try (Statement st = conn.createStatement()) {
                 st.executeUpdate(
@@ -527,6 +580,34 @@ public class ContributionCheck {
             if (recipientId != null) {
                 ps.setLong(idx, recipientId);
             }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    private static int countDistinctActors(long wishItemId, String type, long recipientId) throws SQLException {
+        String sql = "SELECT COUNT(DISTINCT actor_id) FROM notification "
+                + "WHERE wish_item_id = ? AND type = ? AND recipient_id = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            ps.setString(2, type);
+            ps.setLong(3, recipientId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    private static int countNotificationsFromActor(long wishItemId, String type,
+            long recipientId, long actorId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM notification "
+                + "WHERE wish_item_id = ? AND type = ? AND recipient_id = ? AND actor_id = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, wishItemId);
+            ps.setString(2, type);
+            ps.setLong(3, recipientId);
+            ps.setLong(4, actorId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
             }

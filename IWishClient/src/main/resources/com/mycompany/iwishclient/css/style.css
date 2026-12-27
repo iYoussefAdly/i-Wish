@@ -1636,6 +1636,9 @@
 .notif-gift-received {
     -fx-background-color: #ffe08f;
 }
+.notif-gift-contributed {
+    -fx-background-color: #dcefe6;
+}
 .notif-contribution-refunded {
     -fx-background-color: #c4e2f5;
 }
