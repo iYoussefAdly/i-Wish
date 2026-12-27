@@ -248,7 +248,7 @@ public class ServerController {
             resetForm();
             loadCatalog();
             Notifier.broadcast("CATALOG_CHANGED");
-            addActivity("Added to catalog: " + created.name() + " (#" + created.itemId() + ")", false);
+            addActivity("Added to catalog: " + created.name(), false);
             showAlert(Alert.AlertType.INFORMATION, "Gift added", null,
                     created.name() + " was added to the catalog.");
         } catch (Exception e) {
@@ -538,7 +538,7 @@ public class ServerController {
             if (!onlineBox.getChildren().contains(client.row())) {
                 onlineBox.getChildren().add(client.row());
             }
-            addActivity(displayName + " signed in (" + clientAddress + ")", false);
+            addActivity(displayName + " signed in  ", false);
         }
     }
 
@@ -560,7 +560,7 @@ public class ServerController {
             return null;
         }
 
-        int size = 128;   // أكبر من 32 عشان تفضل واضحة
+        int size = 128;    
         var buffer = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         var g = buffer.createGraphics();
         g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
