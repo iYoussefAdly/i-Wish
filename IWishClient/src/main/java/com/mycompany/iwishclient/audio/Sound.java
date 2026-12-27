@@ -65,6 +65,7 @@ public final class Sound {
         if (player != null) {
             dispose(player);
         }
+         stopChipIn();
     }
 
     /**
