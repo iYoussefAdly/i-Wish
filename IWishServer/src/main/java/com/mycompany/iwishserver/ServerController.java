@@ -208,6 +208,7 @@ public class ServerController {
         activity.getItems().clear();
         onlineClients.clear();
         thumbnails.clear();
+        loadCatalog(); // database is closed now, so this empties the list
         refresh();
     }
 
@@ -605,6 +606,9 @@ public class ServerController {
     }
 
     private Image thumbnail(long itemId) {
+        if (!Database.isStarted()) {
+            return new Image(getClass().getResource("images/bow.png").toExternalForm());
+        }
         return thumbnails.computeIfAbsent(itemId, id -> {
             byte[] data = CatalogPictureService.get(id);
             if (data == null || data.length == 0) {
