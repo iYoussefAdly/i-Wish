@@ -174,28 +174,26 @@ public class ContributionService {
 
                 // Tell the other people who already contributed to this gift
                 // that this contributor also chipped in.
-                if (!completed) {
-                    String actorName = null;
-                    for (Long recipientId : contributorIds) {
-                        if (recipientId.longValue() == contributorId) {
-                            continue;
-                        }
-                        if (actorName == null) {
-                            actorName = findDisplayName(conn, contributorId);
-                        }
-                        String contributedBody = actorName + " also chipped in " + amount.toPlainString()
-                                + " EGP for \"" + wishItem.itemName() + "\", a gift you contributed to.";
-
-                        notificationService.create(
-                                conn,
-                                recipientId,
-                                NotificationType.GIFT_CONTRIBUTION,
-                                contributorId,
-                                wishItemId,
-                                contributedBody
-                        );
-                        notifyRecipients.add(recipientId);
+                String actorName = null;
+                for (Long recipientId : contributorIds) {
+                    if (recipientId.longValue() == contributorId) {
+                        continue;
                     }
+                    if (actorName == null) {
+                        actorName = findDisplayName(conn, contributorId);
+                    }
+                    String contributedBody = actorName + " also chipped in " + amount.toPlainString()
+                            + " EGP for \"" + wishItem.itemName() + "\", a gift you contributed to.";
+
+                    notificationService.create(
+                            conn,
+                            recipientId,
+                            NotificationType.GIFT_CONTRIBUTION,
+                            contributorId,
+                            wishItemId,
+                            contributedBody
+                    );
+                    notifyRecipients.add(recipientId);
                 }
 
                 if (completed) {
