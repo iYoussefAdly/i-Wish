@@ -1636,8 +1636,8 @@
 .notif-gift-received {
     -fx-background-color: #ffe08f;
 }
-.notif-gift-contributed {
-    -fx-background-color: #dcefe6;
+.notif-gift-contribution {
+    -fx-background-color: #f8cfd8;
 }
 .notif-contribution-refunded {
     -fx-background-color: #c4e2f5;
@@ -1681,10 +1681,6 @@
 .notif-delete:hover {
     -fx-background-color: #fbe3e1;
     -fx-text-fill: #d43a33;
-}
-
-.notif-gift-contribution {
-    -fx-background-color: #f8cfd8;
 }
 
 /* ===== Server address dialog ===== */
